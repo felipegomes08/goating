@@ -32,6 +32,7 @@ const GRUPO: Record<string, string> = {
   denuncia_chat: "turma",
   pendente: "organizador",
   liga: "turma",
+  destaque: "turma",
   avaliar: "avaliacao",
   avaliar_fim: "avaliacao",
   mvp: "avaliacao",

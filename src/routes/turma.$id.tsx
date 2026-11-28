@@ -25,6 +25,7 @@ import { usePerfil, useSession } from "@/hooks/use-session";
 import { useFeed } from "@/hooks/use-feed";
 import { AvisosDeAvaliacao, pendentesDeAvaliacao } from "@/components/goating/aviso-avaliacao";
 import { PeladasDaTurma } from "@/components/goating/peladas-da-turma";
+import { StoriesDaTurma } from "@/components/goating/stories/stories-da-turma";
 import { useChatsNaoLidos } from "@/hooks/use-chat";
 import { AbaLiga } from "@/components/goating/liga/aba-liga";
 import {
@@ -77,7 +78,7 @@ export const Route = createFileRoute("/turma/$id")({
   ssr: false,
   validateSearch: (
     search: Record<string, unknown>,
-  ): { aba?: Aba | undefined; c?: string | undefined } => ({
+  ): { aba?: Aba | undefined; c?: string | undefined; story?: string | undefined } => ({
     aba:
       search["aba"] === "liga"
         ? "liga"
@@ -90,6 +91,11 @@ export const Route = createFileRoute("/turma/$id")({
               : undefined,
     // código do link de convite: com ele a pessoa entra direto, sem ele vira pedido
     c: typeof search["c"] === "string" ? search["c"] : undefined,
+    // destaques pra abrir direto (link da notificação): "mes:2026-10", "ano:2026", "liga:<id>"
+    story:
+      typeof search["story"] === "string" && /^(mes|ano|liga):[\w-]{1,40}$/.test(search["story"])
+        ? search["story"]
+        : undefined,
   }),
   head: () => ({ meta: [{ title: "Turma · Goating" }] }),
   component: PaginaDaTurma,
@@ -105,7 +111,7 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 
 function PaginaDaTurma() {
   const { id } = useParams({ from: "/turma/$id" });
-  const { aba: abaDaUrl, c: codigo } = useSearch({ from: "/turma/$id" });
+  const { aba: abaDaUrl, c: codigo, story: storyDaUrl } = useSearch({ from: "/turma/$id" });
   const { userId, carregando } = useSession();
   // o mesmo feed da tela inicial (já em cache): diz quais peladas da turma falta eu avaliar
   const { data: perfil, isLoading: carregandoPerfil } = usePerfil(userId);
@@ -634,6 +640,13 @@ function PaginaDaTurma() {
       </header>
 
       <div className="space-y-3 p-4">
+        <StoriesDaTurma
+          crewId={id}
+          turma={dados.nome}
+          escudo={escudo}
+          userId={userId}
+          abrir={storyDaUrl}
+        />
         <AvisosDeAvaliacao peladas={faltaAvaliar} />
         {(souMembro || souDono) && (
           <Button asChild className="w-full justify-between" variant="outline">

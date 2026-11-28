@@ -112,14 +112,14 @@ function medalhao(ctx: Ctx, mvps: number) {
   });
 }
 
-const ALTURA = 1920;
+export const ALTURA = 1920;
 /** até onde vai a foto */
 const ALTURA_DA_FOTO = 1160;
 const ESCURO = "#03100B";
 /** inclinação da faixa da manchete */
 const INCLINACAO = -0.055;
 
-function iniciais(nome: string) {
+export function iniciais(nome: string) {
   const partes = nome.trim().split(/\s+/);
   return (
     (partes[0]?.[0] ?? "") + (partes.length > 1 ? (partes.at(-1)?.[0] ?? "") : "")
@@ -127,13 +127,13 @@ function iniciais(nome: string) {
 }
 
 /** Nome comprido não cabe em letra grande: fica o primeiro e o último. */
-function nomeCurto(nome: string) {
+export function nomeCurto(nome: string) {
   const partes = nome.trim().split(/\s+/);
   return partes.length > 2 ? `${partes[0]} ${partes.at(-1)}` : nome.trim();
 }
 
 /** A foto do jogador ocupando o topo inteiro, tingida na cor do tier e sumindo no escuro embaixo. */
-function retrato(ctx: Ctx, foto: ImageBitmap | null, nome: string, brilho: string) {
+export function retrato(ctx: Ctx, foto: ImageBitmap | null, nome: string, brilho: string) {
   const base = ctx.createLinearGradient(0, 0, 0, ALTURA);
   base.addColorStop(0, "#04130D");
   base.addColorStop(0.5, VERDE);
@@ -194,7 +194,7 @@ function retrato(ctx: Ctx, foto: ImageBitmap | null, nome: string, brilho: strin
 }
 
 /** Holofotes cruzando a foto, riscos de velocidade e faíscas nas bordas. */
-function efeitos(ctx: Ctx, brilho: string) {
+export function efeitos(ctx: Ctx, brilho: string) {
   ctx.save();
   ctx.globalCompositeOperation = "lighter";
   [-0.42, -0.2, 0.2, 0.42].forEach((inclinacao, i) => {
@@ -239,18 +239,26 @@ function efeitos(ctx: Ctx, brilho: string) {
   }
 }
 
-/** "MVP" vazado gigante atrás, e a faixa inclinada na cor do tier com a manchete. */
-function manchete(ctx: Ctx, brilho: string) {
+/**
+ * "MVP" vazado gigante atrás, e a faixa inclinada na cor do tier com a manchete. Os destaques da
+ * turma usam a mesma faixa com outro texto ("ARTILHEIRO DO MÊS") e outra palavra atrás.
+ */
+export function manchete(ctx: Ctx, brilho: string, texto = "MVP DA PARTIDA", marca = "MVP") {
   const centroY = 1010;
   ctx.save();
   ctx.translate(LARGURA / 2, centroY);
   ctx.rotate(INCLINACAO);
 
   ctx.font = fonte(900, 380);
+  // palavra comprida (ex.: "GOLEIRO") diminui pra caber na largura
+  const larguraDaMarca = ctx.measureText(marca).width;
+  if (larguraDaMarca > LARGURA * 1.05) {
+    ctx.font = fonte(900, Math.floor((380 * LARGURA * 1.05) / larguraDaMarca));
+  }
   ctx.textAlign = "center";
   ctx.lineWidth = 5;
   ctx.strokeStyle = comAlfa(brilho, 0.38);
-  ctx.strokeText("MVP", 0, -70);
+  ctx.strokeText(marca, 0, -70);
 
   // sombra da faixa, deslocada, na cor clara
   ctx.fillStyle = comAlfa(BRANCO, 0.16);
@@ -269,7 +277,7 @@ function manchete(ctx: Ctx, brilho: string) {
   ctx.fillStyle = faixa;
   ctx.fillRect(-LARGURA, 0, LARGURA * 2, 124);
   ctx.globalAlpha = 1;
-  escrever(ctx, "MVP DA PARTIDA", 0, 91, {
+  escrever(ctx, texto, 0, 91, {
     peso: 900,
     tamanho: 84,
     cor: "#04130D",

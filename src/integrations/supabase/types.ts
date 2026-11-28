@@ -899,6 +899,57 @@ export type Database = {
         };
         Relationships: [];
       };
+      destaques: {
+        Row: {
+          categoria: string;
+          crew_id: string;
+          criado_em: string;
+          detalhe: string;
+          id: string;
+          member_id: string;
+          nome: string;
+          referencia: string;
+          tipo: string;
+          titulo: string;
+          user_id: string | null;
+          valor: number;
+        };
+        Insert: {
+          categoria: string;
+          crew_id: string;
+          criado_em?: string;
+          detalhe: string;
+          id?: string;
+          member_id: string;
+          nome: string;
+          referencia: string;
+          tipo: string;
+          titulo: string;
+          user_id?: string | null;
+          valor: number;
+        };
+        Update: {
+          categoria?: string;
+          crew_id?: string;
+          criado_em?: string;
+          detalhe?: string;
+          id?: string;
+          member_id?: string;
+          nome?: string;
+          referencia?: string;
+          tipo?: string;
+          titulo?: string;
+          user_id?: string | null;
+          valor?: number;
+        };
+        Relationships: [];
+      };
+      destaques_vistos: {
+        Row: { crew_id: string; grupo: string; user_id: string; visto_em: string };
+        Insert: { crew_id: string; grupo: string; user_id: string; visto_em?: string };
+        Update: { crew_id?: string; grupo?: string; user_id?: string; visto_em?: string };
+        Relationships: [];
+      };
       premios_de_liga: {
         Row: {
           categoria: string;
@@ -1138,6 +1189,7 @@ export type Database = {
         Returns: string | null;
       };
       placar_ao_vivo: { Args: { p_match_id: string }; Returns: Json };
+      marcar_destaque_visto: { Args: { p_crew_id: string; p_grupo: string }; Returns: undefined };
       crew_stats: {
         Args: { p_ate?: string; p_crew_id: string; p_desde?: string };
         Returns: {
