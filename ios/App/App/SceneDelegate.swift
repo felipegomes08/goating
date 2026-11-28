@@ -24,10 +24,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /// A tela do app sem o "elástico" do iPhone: arrastar além do topo ou do fim não solta a página
-/// (o cabeçalho e a barra de baixo ficam parados).
+/// (o cabeçalho e a barra de baixo ficam parados). E com o gesto de voltar do iPhone: arrastar
+/// da borda esquerda pra direita volta pra tela anterior, como nos apps nativos.
 class GoatingViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         webView?.scrollView.bounces = false
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }

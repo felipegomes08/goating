@@ -3,7 +3,6 @@ import { House, Plus, Trophy, User, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import { useChatsNaoLidos } from "@/hooks/use-chat";
-import { vibrar } from "@/lib/placar/alarme";
 
 /**
  * Barra de abas no estilo bolha do iOS: uma pílula flutuante e translúcida, a aba ativa ganha a
@@ -29,7 +28,6 @@ export function BottomNav() {
 
   return (
     <nav
-      onClick={() => vibrar(8)}
       className="pointer-events-none sticky bottom-0 z-30 px-3 pt-2 pb-[max(var(--sa-bottom),0.75rem)]"
     >
       <div className="pointer-events-auto mx-auto flex h-16 w-full max-w-[460px] items-stretch rounded-full border border-border/60 bg-card/80 p-1.5 shadow-[0_8px_30px_rgba(15,61,46,0.18)] backdrop-blur-xl">
