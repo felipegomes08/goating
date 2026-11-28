@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,7 +11,8 @@ const LOJA = {
   android: "market://details?id=br.com.goating.app",
 };
 
-const CHAVE_ADIADA = "goating-versao-adiada";
+/** Depois de "Depois", não volta enquanto a pessoa só foi ali (compartilhar, abrir a loja). */
+const PAUSA_MS = 10 * 60_000;
 
 /** -1 se a < b, 0 se iguais, 1 se a > b ("1.0.2" contra "1.0.10"). */
 export function compararVersoes(a: string, b: string) {
@@ -28,17 +29,22 @@ type Versoes = { versao_atual: string; versao_minima: string };
 
 /**
  * No app do celular: se a loja já tem uma versão mais nova que a instalada, mostra o aviso com o
- * botão pra atualizar. "Depois" esconde até sair outra versão; abaixo da versão mínima não fecha.
+ * botão pra atualizar. Aparece toda vez que o app abre (ou volta do fundo) até a pessoa atualizar;
+ * "Depois" só fecha por agora. Abaixo da versão mínima não fecha.
  * A versão da loja vem da tabela versoes_do_app (atualizada quando a versão nova vai pro ar).
  */
 export function AvisoDeVersao() {
   const [aviso, setAviso] = useState<{ nova: string; obrigatoria: boolean } | null>(null);
   const plataforma = Capacitor.getPlatform() === "ios" ? "ios" : "android";
 
+  const fechadoEm = useRef(0);
+
   useEffect(() => {
     if (!noApp()) return;
     let cancelado = false;
-    void (async () => {
+    let tirarOuvinte: (() => void) | undefined;
+
+    async function conferir() {
       try {
         const { App } = await import("@capacitor/app");
         const [{ version }, { data }] = await Promise.all([
@@ -51,31 +57,30 @@ export function AvisoDeVersao() {
         ]);
         if (cancelado || !data || compararVersoes(version, data.versao_atual) >= 0) return;
         const obrigatoria = compararVersoes(version, data.versao_minima) < 0;
-        let adiada: string | null = null;
-        try {
-          adiada = localStorage.getItem(CHAVE_ADIADA);
-        } catch {
-          // sem armazenamento: mostra
-        }
-        if (!obrigatoria && adiada === data.versao_atual) return;
+        if (!obrigatoria && Date.now() - fechadoEm.current < PAUSA_MS) return;
         setAviso({ nova: data.versao_atual, obrigatoria });
       } catch {
         // sem internet ou sem resposta: tenta de novo na próxima abertura
       }
-    })();
+    }
+
+    void conferir();
+    // voltou do fundo: confere de novo
+    void import("@capacitor/app").then(async ({ App }) => {
+      const ouvinte = await App.addListener("resume", () => void conferir());
+      if (cancelado) void ouvinte.remove();
+      else tirarOuvinte = () => void ouvinte.remove();
+    });
     return () => {
       cancelado = true;
+      tirarOuvinte?.();
     };
   }, [plataforma]);
 
   if (!aviso) return null;
 
   function depois() {
-    try {
-      localStorage.setItem(CHAVE_ADIADA, aviso!.nova);
-    } catch {
-      // sem armazenamento: só fecha
-    }
+    fechadoEm.current = Date.now();
     setAviso(null);
   }
 
