@@ -27,16 +27,14 @@ export function BottomNav() {
   const noPerfil = pathname.startsWith("/perfil");
 
   return (
-    <nav
-      className="pointer-events-none sticky bottom-0 z-30 px-3 pt-2 pb-[max(var(--sa-bottom),0.75rem)]"
-    >
+    <nav className="pointer-events-none sticky bottom-0 z-30 px-3 pt-2 pb-[max(var(--sa-bottom),0.75rem)]">
       <div className="pointer-events-auto mx-auto flex h-16 w-full max-w-[460px] items-stretch rounded-full border border-border/60 bg-card/80 p-1.5 shadow-[0_8px_30px_rgba(15,61,46,0.18)] backdrop-blur-xl">
         <Link to="/" className={aba(noFeed)}>
           <House className="size-[22px]" strokeWidth={traco(noFeed)} />
           Feed
         </Link>
 
-        <Link to="/turmas" className={aba(nasTurmas)}>
+        <Link to="/turmas" data-tour="nav-turmas" className={aba(nasTurmas)}>
           <span className="relative">
             <Users className="size-[22px]" strokeWidth={traco(nasTurmas)} />
             {/* mensagens não lidas nos chats das turmas */}
@@ -52,6 +50,7 @@ export function BottomNav() {
         <div className="flex flex-1 items-center justify-center">
           <Link
             to="/criar"
+            data-tour="nav-criar"
             aria-label="Criar pelada"
             className="flex size-12 items-center justify-center rounded-full bg-primary shadow-md transition-transform active:scale-90"
           >
@@ -59,12 +58,17 @@ export function BottomNav() {
           </Link>
         </div>
 
-        <Link to="/ranking" search={{ aba: "cidade" }} className={aba(noRanking)}>
+        <Link
+          to="/ranking"
+          search={{ aba: "cidade" }}
+          data-tour="nav-ranking"
+          className={aba(noRanking)}
+        >
           <Trophy className="size-[22px]" strokeWidth={traco(noRanking)} />
           Ranking
         </Link>
 
-        <Link to="/perfil" className={aba(noPerfil)}>
+        <Link to="/perfil" data-tour="nav-perfil" className={aba(noPerfil)}>
           <User className="size-[22px]" strokeWidth={traco(noPerfil)} />
           Perfil
         </Link>

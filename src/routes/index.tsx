@@ -97,6 +97,7 @@ function Feed() {
                 search={s === "campeonatos" ? { secao: s } : {}}
                 replace
                 aria-current={ativa ? "page" : undefined}
+                data-tour={s === "campeonatos" ? "aba-campeonatos" : undefined}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-extrabold transition-colors",
                   ativa
@@ -119,7 +120,7 @@ function Feed() {
         {!vendoCampeonatos && (
           <>
             {/* o que é essa lista, em uma frase */}
-            <div>
+            <div data-tour="feed">
               <h1 className="flex items-center gap-1.5 text-lg leading-tight font-extrabold text-primary-foreground">
                 {cidade ? (
                   <>

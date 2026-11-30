@@ -1,16 +1,17 @@
 import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Plus, Shield, Users } from "lucide-react";
+import { MapPin, Plus, Shield, Users } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, usePerfil } from "@/hooks/use-session";
-import { useMinhasTurmas } from "@/hooks/use-turmas";
+import { useMinhasTurmas, useTurmasDaCidade } from "@/hooks/use-turmas";
 import { useChatsNaoLidos } from "@/hooks/use-chat";
 import { BottomNav } from "@/components/goating/bottom-nav";
 import { Sino } from "@/components/goating/sino";
 import { PuxarParaAtualizar } from "@/components/goating/puxar-para-atualizar";
 import { CartaoTurma } from "@/components/goating/cartao-turma";
+import { CartaoTurmaDaCidade } from "@/components/goating/cartao-turma-da-cidade";
 import { RedeDeJogadores } from "@/components/goating/rede-de-jogadores";
 import { EmBreve } from "@/components/goating/em-breve";
 import { Segmentos, TituloGrande, classeSegmento } from "@/components/goating/titulo-grande";
@@ -47,6 +48,7 @@ function MinhasTurmas() {
   const { userId, carregando } = useSession();
   const { data: perfil } = usePerfil(userId);
   const turmas = useMinhasTurmas(userId);
+  const daCidade = useTurmasDaCidade(perfil?.cidade, userId);
   const chats = useChatsNaoLidos(userId);
   const [criando, setCriando] = useState(false);
   const [nome, setNome] = useState("");
@@ -95,7 +97,12 @@ function MinhasTurmas() {
         acao={
           <span className="flex shrink-0 items-center gap-2">
             {!criando && !vendoJogadores && !vendoTimes && (
-              <Button size="sm" className="shrink-0" onClick={() => setCriando(true)}>
+              <Button
+                size="sm"
+                className="shrink-0"
+                data-tour="criar-turma"
+                onClick={() => setCriando(true)}
+              >
                 <Plus /> Criar
               </Button>
             )}
@@ -177,20 +184,21 @@ function MinhasTurmas() {
           </div>
         ) : null}
 
+        <Secao titulo="Suas turmas" />
         {carregando || turmas.isLoading ? (
           [0, 1].map((i) => <Skeleton key={i} className="h-32 w-full rounded-3xl" />)
         ) : turmas.isError ? (
-          <p className="mt-10 text-center text-sm text-muted-foreground">
+          <p className="py-6 text-center text-sm text-muted-foreground">
             Não conseguimos carregar suas turmas.
           </p>
         ) : (turmas.data ?? []).length === 0 ? (
-          <div className="mt-10 space-y-2 text-center">
-            <Users className="mx-auto size-10 text-muted-foreground" />
+          <div className="space-y-2 rounded-3xl bg-card px-4 py-6 text-center shadow-[var(--shadow-card)]">
+            <Users className="mx-auto size-9 text-muted-foreground" />
             <p className="text-base font-semibold text-foreground">
               Você ainda não está em nenhuma turma
             </p>
             <p className="text-sm text-muted-foreground">
-              Crie a do seu futebol, ou peça o link da turma pra quem organiza.
+              Crie a do seu futebol, ou peça pra entrar numa da cidade aqui embaixo.
             </p>
           </div>
         ) : (
@@ -202,7 +210,41 @@ function MinhasTurmas() {
             />
           ))
         )}
+
+        {/* turmas ativas da cidade em que eu não estou, com quem eu sigo nelas */}
+        {!perfil?.cidade ? (
+          !carregando && perfil ? (
+            <Link
+              to="/perfil"
+              className="mt-2 flex items-center gap-2 rounded-2xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground"
+            >
+              <MapPin className="size-4 shrink-0" />
+              Escolha sua cidade no perfil pra ver as turmas perto de você.
+            </Link>
+          ) : null
+        ) : daCidade.isLoading ? (
+          <Skeleton className="mt-4 h-24 w-full rounded-3xl" />
+        ) : (daCidade.data ?? []).length > 0 ? (
+          <>
+            <Secao
+              titulo={`Turmas em ${perfil.cidade.split(" - ")[0]}`}
+              subtitulo="As mais ativas agora. Toque pra ver e pedir pra entrar."
+            />
+            {(daCidade.data ?? []).map((t) => (
+              <CartaoTurmaDaCidade key={t.crew_id} turma={t} />
+            ))}
+          </>
+        ) : null}
       </>
     );
   }
+}
+
+function Secao({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
+  return (
+    <div className="px-1 pt-3 first:pt-0">
+      <h2 className="text-lg font-extrabold text-foreground">{titulo}</h2>
+      {subtitulo && <p className="text-xs text-muted-foreground">{subtitulo}</p>}
+    </div>
+  );
 }

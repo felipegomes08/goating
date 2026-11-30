@@ -1,5 +1,6 @@
 import "@/lib/polyfills";
 import { AvisoDeVersao } from "@/components/goating/aviso-de-versao";
+import { TutorialDeInicio } from "@/components/goating/tutorial/tutorial-de-inicio";
 import { LinksNoApp } from "@/components/goating/links-no-app";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
@@ -157,6 +158,7 @@ function RootComponent() {
       <CadastroObrigatorio />
       <ChatAoVivo />
       <AvisoDeVersao />
+      <TutorialDeInicio />
       <LinksNoApp />
       <Outlet />
       <Toaster position="top-center" richColors />

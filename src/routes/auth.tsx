@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CampoSenha } from "@/components/goating/campo-senha";
 import { createFileRoute, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { MailCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -378,9 +379,8 @@ function AuthPage() {
 
           <div className="mb-2">
             <Label htmlFor="senha">Senha</Label>
-            <Input
+            <CampoSenha
               id="senha"
-              type="password"
               value={senha}
               onChange={(e) => setSenha(e.target.value)}
               required

@@ -33,6 +33,7 @@ import {
 import { TabelaTimes } from "@/components/goating/tabela-times";
 import { TelaAoVivo } from "@/components/goating/placar-ao-vivo";
 import { usePlacarAoVivo } from "@/hooks/use-placar-ao-vivo";
+import { TourDoPlacar } from "@/components/goating/tutorial/tours-da-pelada";
 import { EntradaDeJogador } from "@/components/goating/entrada-de-jogador";
 import { carregarElenco, podeGerirPelada, type LinhaElenco } from "@/lib/placar/dados";
 import {
@@ -1236,7 +1237,7 @@ function PlacarDaPelada() {
             <span className="order-2 text-3xl font-bold text-muted-foreground">×</span>
           </div>
 
-          <div className="grid grid-cols-[1fr_auto] gap-2">
+          <div data-tour="placar-relogio" className="grid grid-cols-[1fr_auto] gap-2">
             <div
               className={cn(
                 "flex flex-col items-center justify-center rounded-2xl py-2",
@@ -1271,6 +1272,7 @@ function PlacarDaPelada() {
               <Button
                 variant="outline"
                 className="flex-1"
+                data-tour="placar-encerrar"
                 onClick={() => (ultimoTempo ? setFolha({ tipo: "encerrar" }) : proximoTempo())}
               >
                 {ultimoTempo ? "Encerrar jogo" : `Ir p/ ${atual.tempo + 1}º T`}
@@ -1279,7 +1281,8 @@ function PlacarDaPelada() {
           </div>
         </section>
 
-        <section>
+        <TourDoPlacar />
+        <section data-tour="placar-jogadores">
           <p className="mb-2 text-xs text-muted-foreground">
             Toque no nome de quem fez o gol. O + marca assistência, defesa épica e cartão.
           </p>

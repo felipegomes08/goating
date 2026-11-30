@@ -33,6 +33,7 @@ const GRUPO: Record<string, string> = {
   pendente: "organizador",
   liga: "turma",
   destaque: "turma",
+  turma_parada: "turma",
   avaliar: "avaliacao",
   avaliar_fim: "avaliacao",
   mvp: "avaliacao",

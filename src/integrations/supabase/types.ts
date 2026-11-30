@@ -104,6 +104,7 @@ export type Database = {
       crews: {
         Row: {
           aceita_pedidos: boolean;
+          aviso_exclusao_em: string | null;
           janela_avaliacao_horas: number;
           avaliacoes: number;
           capa_url: string | null;
@@ -118,6 +119,7 @@ export type Database = {
         };
         Insert: {
           aceita_pedidos?: boolean;
+          aviso_exclusao_em?: string | null;
           janela_avaliacao_horas?: number;
           avaliacoes?: number;
           capa_url?: string | null;
@@ -132,6 +134,7 @@ export type Database = {
         };
         Update: {
           aceita_pedidos?: boolean;
+          aviso_exclusao_em?: string | null;
           janela_avaliacao_horas?: number;
           avaliacoes?: number;
           capa_url?: string | null;
@@ -1084,6 +1087,7 @@ export type Database = {
           push_desligados: string[];
           tier_pendente: string | null;
           tier_reconhecido: string | null;
+          tutoriais_vistos: string[];
           vezes_mvp: number;
           xp: number;
         };
@@ -1109,6 +1113,7 @@ export type Database = {
           push_desligados?: string[];
           tier_pendente?: string | null;
           tier_reconhecido?: string | null;
+          tutoriais_vistos?: string[];
           vezes_mvp?: number;
           xp?: number;
         };
@@ -1134,6 +1139,7 @@ export type Database = {
           push_desligados?: string[];
           tier_pendente?: string | null;
           tier_reconhecido?: string | null;
+          tutoriais_vistos?: string[];
           vezes_mvp?: number;
           xp?: number;
         };
@@ -1265,6 +1271,23 @@ export type Database = {
         }[];
       };
       pedir_entrada_na_turma: { Args: { p_crew_id: string }; Returns: undefined };
+      turmas_da_cidade: {
+        Args: { p_cidade: string };
+        Returns: {
+          aceita_pedidos: boolean;
+          capa_url: string | null;
+          crew_id: string;
+          escudo_url: string | null;
+          membros: number;
+          nome: string;
+          nota: number | null;
+          peladas_finalizadas: number;
+          proxima_pelada: string | null;
+          seguidos: Json;
+          seguidos_total: number;
+          ultima_pelada: string | null;
+        }[];
+      };
       ranking_de_turmas: {
         Args: { p_cidade: string };
         Returns: {

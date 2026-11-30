@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { CampoSenha } from "@/components/goating/campo-senha";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -107,9 +108,8 @@ function RedefinirSenha() {
             <p className="text-sm text-muted-foreground">Escolha sua nova senha.</p>
             <div>
               <Label htmlFor="senha-nova">Nova senha</Label>
-              <Input
+              <CampoSenha
                 id="senha-nova"
-                type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
@@ -119,9 +119,8 @@ function RedefinirSenha() {
             </div>
             <div>
               <Label htmlFor="senha-confirmar">Confirmar nova senha</Label>
-              <Input
+              <CampoSenha
                 id="senha-confirmar"
-                type="password"
                 value={confirmarSenha}
                 onChange={(e) => setConfirmarSenha(e.target.value)}
                 required

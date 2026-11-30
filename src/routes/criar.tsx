@@ -301,7 +301,7 @@ function CriarPelada() {
       </header>
 
       <div className="flex-1 space-y-4 p-5">
-        <div className="flex gap-1 rounded-xl bg-secondary p-1">
+        <div data-tour="criar-pelada" className="flex gap-1 rounded-xl bg-secondary p-1">
           {(
             [
               { id: "agendar", rotulo: "Agendar pelada" },

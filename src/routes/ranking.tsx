@@ -381,22 +381,24 @@ function Ranking() {
             {!vendoTurmas && (
               <>
                 {!buscando && (
-                  <OrdemDoRanking
-                    ordem={ordem}
-                    posicoes={posicoes}
-                    onMudar={(o, novas) =>
-                      void navigate({
-                        to: "/ranking",
-                        search: {
-                          aba,
-                          ...(ver ? { ver } : {}),
-                          ...(o === "overall" ? { ordem: "overall" as const } : {}),
-                          ...(novas.length ? { pos: novas.join(",") } : {}),
-                        },
-                        replace: true,
-                      })
-                    }
-                  />
+                  <div data-tour="ranking-ordem">
+                    <OrdemDoRanking
+                      ordem={ordem}
+                      posicoes={posicoes}
+                      onMudar={(o, novas) =>
+                        void navigate({
+                          to: "/ranking",
+                          search: {
+                            aba,
+                            ...(ver ? { ver } : {}),
+                            ...(o === "overall" ? { ordem: "overall" as const } : {}),
+                            ...(novas.length ? { pos: novas.join(",") } : {}),
+                          },
+                          replace: true,
+                        })
+                      }
+                    />
+                  </div>
                 )}
                 {!buscando && !liberado && (
                   <p className="rounded-2xl bg-mint-soft p-3 text-xs font-medium text-primary">

@@ -1,7 +1,17 @@
 import { type CSSProperties, useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Camera, Crown, Info, LogOut, Pencil, Share2, Sparkles, Users } from "lucide-react";
+import {
+  Camera,
+  Crown,
+  GraduationCap,
+  Info,
+  LogOut,
+  Pencil,
+  Share2,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { esquecerPushNoApp } from "@/lib/nativo";
@@ -16,6 +26,7 @@ import { CidadeCombobox } from "@/components/goating/cidade-combobox";
 import { CampoCelular } from "@/components/goating/campo-celular";
 import { ComentariosDoJogador } from "@/components/goating/comentarios-do-jogador";
 import { ExcluirConta } from "@/components/goating/excluir-conta";
+import { useTutorial } from "@/hooks/use-tutorial";
 import { FolhaCartao } from "@/components/goating/folha-cartao";
 import { AuraTier } from "@/components/goating/aura-tier";
 import { GaleriaDeMvps } from "@/components/goating/galeria-de-mvps";
@@ -71,6 +82,7 @@ function Perfil() {
   const { data: perfil, isLoading } = usePerfil(userId);
   const numeros = useNumerosDoJogador(userId);
   const celularSalvo = useCelular(userId);
+  const tutorial = useTutorial();
 
   const [nome, setNome] = useState("");
   const [cidade, setCidade] = useState("");
@@ -342,7 +354,7 @@ function Perfil() {
           </Button>
         </div>
 
-        <div className="relative mt-5">
+        <div data-tour="perfil-carta" className="relative mt-5">
           <PlayerCard
             nome={perfil.nome_exibicao}
             posicao={perfil.posicao_preferida}
@@ -619,6 +631,17 @@ function Perfil() {
             </>
           )}
         </section>
+
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={async () => {
+            await tutorial.rever();
+            void navigate({ to: "/" });
+          }}
+        >
+          <GraduationCap className="mr-2 size-4" /> Rever tutorial
+        </Button>
 
         <Button asChild variant="secondary" className="w-full">
           <Link to="/">Voltar ao feed</Link>

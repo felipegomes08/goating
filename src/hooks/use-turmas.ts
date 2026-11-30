@@ -199,3 +199,46 @@ export function useGoleirosDaLiga(
 }
 
 export type LinhaGoleiro = NonNullable<ReturnType<typeof useGoleirosDaTurma>["data"]>[number];
+
+export type SeguidoNaTurma = { nome: string; fotoUrl: string | null };
+
+/**
+ * Turmas ativas da cidade em que eu não estou (pelada nos últimos 14 dias, marcada pra frente ou
+ * turma nova), com quem eu sigo em cada uma e as fotos já assinadas.
+ */
+export function useTurmasDaCidade(cidade: string | null | undefined, userId: string | null) {
+  return useQuery({
+    queryKey: ["turmas-da-cidade", cidade, userId],
+    enabled: !!cidade && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("turmas_da_cidade", { p_cidade: cidade! });
+      if (error) throw error;
+      const linhas = data.map((t) => ({
+        ...t,
+        seguidos: (Array.isArray(t.seguidos) ? t.seguidos : []) as {
+          nome: string;
+          foto_url: string | null;
+        }[],
+      }));
+      const caminhos = [
+        ...new Set(
+          linhas.flatMap((t) => t.seguidos.flatMap((s) => (s.foto_url ? [s.foto_url] : []))),
+        ),
+      ];
+      const { data: assinadas } = caminhos.length
+        ? await supabase.storage.from("avatars").createSignedUrls(caminhos, 3600)
+        : { data: [] as { path: string | null; signedUrl: string }[] };
+      const fotoDe = (caminho: string | null) =>
+        caminho ? ((assinadas ?? []).find((a) => a.path === caminho)?.signedUrl ?? null) : null;
+      return linhas.map((t) => ({
+        ...t,
+        seguidos: t.seguidos.map((s): SeguidoNaTurma => ({
+          nome: s.nome,
+          fotoUrl: fotoDe(s.foto_url),
+        })),
+      }));
+    },
+  });
+}
+
+export type TurmaDaCidade = NonNullable<ReturnType<typeof useTurmasDaCidade>["data"]>[number];

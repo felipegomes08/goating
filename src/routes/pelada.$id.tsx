@@ -42,6 +42,7 @@ import { TierBadge } from "@/components/goating/tier-badge";
 import { SeloPremium } from "@/components/goating/selo-premium";
 import { ehPremium } from "@/lib/premium";
 import { origemDoSite } from "@/lib/site";
+import { TourDaPelada } from "@/components/goating/tutorial/tours-da-pelada";
 import {
   JANELA_AVALIACAO_TEXTO,
   chamarPraAvaliar,
@@ -509,6 +510,7 @@ function DetalhePelada() {
           <Button
             variant="outline"
             className="w-full"
+            data-tour="pelada-convite"
             onClick={() => {
               void navigator.clipboard.writeText(linkConvite);
               toast.success("Link de convite copiado!");
@@ -553,7 +555,7 @@ function DetalhePelada() {
           </section>
         )}
 
-        <section>
+        <section data-tour="pelada-confirmados">
           <h2 className="mb-2 text-sm font-bold text-foreground">
             {finalizada ? "Jogaram" : "Confirmados"} ({aprovados.length})
           </h2>
@@ -643,6 +645,7 @@ function DetalhePelada() {
           <Button
             variant="outline"
             className="w-full"
+            data-tour="pelada-lista-chat"
             disabled={ocupado}
             onClick={async () => {
               setOcupado(true);
@@ -712,7 +715,11 @@ function DetalhePelada() {
         )}
       </div>
 
-      <div className="sticky bottom-0 mt-auto space-y-2 border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
+      {podeGerir && pelada.status === "agendada" && <TourDaPelada />}
+      <div
+        data-tour="pelada-acoes"
+        className="sticky bottom-0 mt-auto space-y-2 border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]"
+      >
         {finalizada && podeGerir && temPlacar && (
           <Button asChild variant="ghost" className="w-full">
             <Link to="/pelada/$id/placar" params={{ id }}>

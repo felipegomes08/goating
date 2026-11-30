@@ -29,6 +29,7 @@ import { Route as LigaIdRouteImport } from './routes/liga.$id'
 import { Route as PTokenRouteImport } from './routes/p.$token'
 import { Route as PeladaIdRouteImport } from './routes/pelada.$id'
 import { Route as TurmaIdRouteImport } from './routes/turma.$id'
+import { Route as TutorialPlacarRouteImport } from './routes/tutorial.placar'
 import { Route as PeladaIdAoVivoRouteImport } from './routes/pelada.$id_.ao-vivo'
 import { Route as PeladaIdAvaliarRouteImport } from './routes/pelada.$id_.avaliar'
 import { Route as PeladaIdEditarRouteImport } from './routes/pelada.$id_.editar'
@@ -137,6 +138,11 @@ const TurmaIdRoute = TurmaIdRouteImport.update({
   path: '/turma/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TutorialPlacarRoute = TutorialPlacarRouteImport.update({
+  id: '/tutorial/placar',
+  path: '/tutorial/placar',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PeladaIdAoVivoRoute = PeladaIdAoVivoRouteImport.update({
   id: '/pelada/$id_/ao-vivo',
   path: '/pelada/$id/ao-vivo',
@@ -194,6 +200,7 @@ export interface FileRoutesByFullPath {
   '/p/$token': typeof PTokenRoute
   '/pelada/$id': typeof PeladaIdRoute
   '/turma/$id': typeof TurmaIdRoute
+  '/tutorial/placar': typeof TutorialPlacarRoute
   '/pelada/$id/ao-vivo': typeof PeladaIdAoVivoRoute
   '/pelada/$id/avaliar': typeof PeladaIdAvaliarRoute
   '/pelada/$id/editar': typeof PeladaIdEditarRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/p/$token': typeof PTokenRoute
   '/pelada/$id': typeof PeladaIdRoute
   '/turma/$id': typeof TurmaIdRoute
+  '/tutorial/placar': typeof TutorialPlacarRoute
   '/pelada/$id/ao-vivo': typeof PeladaIdAoVivoRoute
   '/pelada/$id/avaliar': typeof PeladaIdAvaliarRoute
   '/pelada/$id/editar': typeof PeladaIdEditarRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/p/$token': typeof PTokenRoute
   '/pelada/$id': typeof PeladaIdRoute
   '/turma/$id': typeof TurmaIdRoute
+  '/tutorial/placar': typeof TutorialPlacarRoute
   '/pelada/$id_/ao-vivo': typeof PeladaIdAoVivoRoute
   '/pelada/$id_/avaliar': typeof PeladaIdAvaliarRoute
   '/pelada/$id_/editar': typeof PeladaIdEditarRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
     | '/p/$token'
     | '/pelada/$id'
     | '/turma/$id'
+    | '/tutorial/placar'
     | '/pelada/$id/ao-vivo'
     | '/pelada/$id/avaliar'
     | '/pelada/$id/editar'
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
     | '/p/$token'
     | '/pelada/$id'
     | '/turma/$id'
+    | '/tutorial/placar'
     | '/pelada/$id/ao-vivo'
     | '/pelada/$id/avaliar'
     | '/pelada/$id/editar'
@@ -342,6 +353,7 @@ export interface FileRouteTypes {
     | '/p/$token'
     | '/pelada/$id'
     | '/turma/$id'
+    | '/tutorial/placar'
     | '/pelada/$id_/ao-vivo'
     | '/pelada/$id_/avaliar'
     | '/pelada/$id_/editar'
@@ -372,6 +384,7 @@ export interface RootRouteChildren {
   PTokenRoute: typeof PTokenRoute
   PeladaIdRoute: typeof PeladaIdRoute
   TurmaIdRoute: typeof TurmaIdRoute
+  TutorialPlacarRoute: typeof TutorialPlacarRoute
   PeladaIdAoVivoRoute: typeof PeladaIdAoVivoRoute
   PeladaIdAvaliarRoute: typeof PeladaIdAvaliarRoute
   PeladaIdEditarRoute: typeof PeladaIdEditarRoute
@@ -523,6 +536,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TurmaIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tutorial/placar': {
+      id: '/tutorial/placar'
+      path: '/tutorial/placar'
+      fullPath: '/tutorial/placar'
+      preLoaderRoute: typeof TutorialPlacarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pelada/$id_/ao-vivo': {
       id: '/pelada/$id_/ao-vivo'
       path: '/pelada/$id/ao-vivo'
@@ -596,6 +616,7 @@ const rootRouteChildren: RootRouteChildren = {
   PTokenRoute: PTokenRoute,
   PeladaIdRoute: PeladaIdRoute,
   TurmaIdRoute: TurmaIdRoute,
+  TutorialPlacarRoute: TutorialPlacarRoute,
   PeladaIdAoVivoRoute: PeladaIdAoVivoRoute,
   PeladaIdAvaliarRoute: PeladaIdAvaliarRoute,
   PeladaIdEditarRoute: PeladaIdEditarRoute,
