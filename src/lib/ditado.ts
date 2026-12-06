@@ -27,9 +27,14 @@ function reconhecedorWeb(): (new () => ReconhecedorWeb) | null {
   );
 }
 
+/**
+ * O plugin do Capacitor é um Proxy que responde a qualquer propriedade, inclusive `then`: se ele
+ * for devolvido direto de uma função async, o `await` acha que é uma promessa e fica esperando pra
+ * sempre. Por isso vai embrulhado num objeto.
+ */
 async function pluginNativo() {
   const { SpeechRecognition } = await import("@capacitor-community/speech-recognition");
-  return SpeechRecognition;
+  return { voz: SpeechRecognition };
 }
 
 export async function ditadoDisponivel() {
@@ -50,13 +55,15 @@ type Avisos = {
 
 /** Para sozinho depois desse tempo, pra não ficar com o microfone aberto esquecido. */
 const LIMITE_MS = 3 * 60_000;
+/** Tempo sem texto novo que conta como pausa entre um nome e outro. */
+const PAUSA_MS = 1100;
 
 export async function comecarDitado(avisos: Avisos): Promise<Ditado | null> {
   return noApp() ? ditadoNativo(avisos) : ditadoWeb(avisos);
 }
 
 async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado | null> {
-  const voz = await pluginNativo();
+  const { voz } = await pluginNativo();
   try {
     const permissao = await voz.requestPermissions();
     if (permissao.speechRecognition !== "granted") {
@@ -78,40 +85,83 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
     return null;
   }
 
+  // `falas`: o que já fechou em sessões anteriores. `sessao`: o texto da sessão atual (o celular
+  // manda ele inteiro de novo a cada pedaço). `cortes`: onde houve pausa, em número de palavras.
+  // O Android para sozinho em cada pausa e a gente religa; o iPhone não para, então a pausa é
+  // detectada aqui: um tempinho sem texto novo vira corte e o nome fecha.
   const falas: string[] = [];
-  let parcial = "";
+  let sessao = "";
+  let cortes: number[] = [];
   let ativo = true;
   let acabou = false;
+  // entre o fim de uma sessão e o começo da outra chega resultado atrasado da anterior: ignora
+  let escutando = false;
+  let pausa: ReturnType<typeof setTimeout> | undefined;
 
+  const pedacos = () => {
+    const palavras = sessao.split(/\s+/).filter(Boolean);
+    const limites = [0, ...cortes.filter((c) => c < palavras.length), palavras.length];
+    const lista: string[] = [];
+    for (let i = 0; i < limites.length - 1; i++) {
+      const trecho = palavras.slice(limites[i], limites[i + 1]).join(" ");
+      if (trecho) lista.push(trecho);
+    }
+    return lista;
+  };
+  const avisar = () => {
+    const lista = pedacos();
+    const fechados = cortes.length ? cortes[cortes.length - 1]! : 0;
+    const total = sessao.split(/\s+/).filter(Boolean).length;
+    // o último pedaço só fecha depois da pausa
+    const aberto = total > fechados ? (lista.pop() ?? "") : "";
+    onTexto([...falas, ...lista], aberto);
+  };
   const fechar = () => {
-    if (parcial.trim()) falas.push(parcial.trim());
-    parcial = "";
+    clearTimeout(pausa);
+    falas.push(...pedacos());
+    sessao = "";
+    cortes = [];
     onTexto([...falas], "");
   };
   const terminar = () => {
     if (acabou) return;
     acabou = true;
+    escutando = false;
     fechar();
     void voz.removeAllListeners();
     onFim();
   };
-  const ouvir = () =>
-    voz
+  const ouvir = () => {
+    escutando = true;
+    return voz
       .start({ language: "pt-BR", maxResults: 1, partialResults: true, popup: false })
       .catch(() => {
         // sem fala por um tempo o Android encerra com erro: só fecha o que já tinha
         if (!ativo) terminar();
       });
+  };
 
   await voz.addListener("partialResults", (d) => {
-    parcial = d.matches?.[0] ?? parcial;
-    onTexto([...falas], parcial);
+    if (!escutando) return;
+    const texto = d.matches?.[0];
+    if (!texto) return;
+    sessao = texto;
+    avisar();
+    clearTimeout(pausa);
+    pausa = setTimeout(() => {
+      const total = sessao.split(/\s+/).filter(Boolean).length;
+      const ultimo = cortes.length ? cortes[cortes.length - 1]! : 0;
+      if (total > ultimo) {
+        cortes.push(total);
+        avisar();
+      }
+    }, PAUSA_MS);
   });
   await voz.addListener("listeningState", (d) => {
     if (d.status !== "stopped") return;
-    // cada pausa fecha uma fala; no Android o reconhecimento para na pausa e a gente religa
+    escutando = false;
     fechar();
-    if (ativo) setTimeout(() => ativo && void ouvir(), 200);
+    if (ativo) setTimeout(() => ativo && void ouvir(), 600);
     else terminar();
   });
 

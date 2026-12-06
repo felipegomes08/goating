@@ -30,6 +30,7 @@ export function FolhaAdicionarNomes({
   const ditado = useRef<Ditado | null>(null);
   // o que já estava escrito antes de começar a falar (falar de novo continua a lista)
   const antes = useRef("");
+  const desistiu = useRef(false);
 
   useEffect(() => () => ditado.current?.parar(), []);
 
@@ -37,28 +38,42 @@ export function FolhaAdicionarNomes({
 
   async function gravar() {
     if (ouvindo) {
-      ditado.current?.parar();
+      // ainda ligando (sem o ditado em mãos): parar tem que funcionar do mesmo jeito
+      if (ditado.current) ditado.current.parar();
+      else {
+        desistiu.current = true;
+        setOuvindo(false);
+        setParcial("");
+      }
       return;
     }
     antes.current = texto.trim();
+    desistiu.current = false;
     setOuvindo(true);
-    ditado.current = await comecarDitado({
-      onTexto: (falas, p) => {
-        const nomes = nomesDoDitado(falas);
-        setTexto([antes.current, ...nomes].filter(Boolean).join("\n"));
-        setParcial(p);
-      },
-      onFim: () => {
-        setOuvindo(false);
-        setParcial("");
-        ditado.current = null;
-      },
-      onErro: (msg) => {
-        toast.error(msg);
-        setOuvindo(false);
-        setParcial("");
-      },
-    });
+    try {
+      ditado.current = await comecarDitado({
+        onTexto: (falas, p) => {
+          const nomes = nomesDoDitado(falas);
+          setTexto([antes.current, ...nomes].filter(Boolean).join("\n"));
+          setParcial(p);
+        },
+        onFim: () => {
+          setOuvindo(false);
+          setParcial("");
+          ditado.current = null;
+        },
+        onErro: (msg) => {
+          toast.error(msg);
+          setOuvindo(false);
+          setParcial("");
+        },
+      });
+    } catch {
+      toast.error("Não deu pra usar o microfone agora.");
+      ditado.current = null;
+    }
+    // tocou em parar enquanto o microfone ainda ligava: desliga o que acabou de ligar
+    if (desistiu.current && ditado.current) ditado.current.parar();
     if (!ditado.current) setOuvindo(false);
   }
 
