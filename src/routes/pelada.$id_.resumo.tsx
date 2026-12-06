@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Crown, House, Image as ImageIcon, Share2, Trophy } from "lucide-react";
+import { Crown, House, Image as ImageIcon, Pencil, Share2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
@@ -9,7 +9,7 @@ import { TabelaTimes } from "@/components/goating/tabela-times";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { carregarElenco, compartilhar } from "@/lib/placar/dados";
+import { carregarElenco, compartilhar, podeGerirPelada } from "@/lib/placar/dados";
 import { FolhaPoster } from "@/components/goating/folha-poster";
 import { SeloPremium } from "@/components/goating/selo-premium";
 import { usePremiums } from "@/hooks/use-premiums";
@@ -41,7 +41,7 @@ function ResumoDaPelada() {
         supabase
           .from("matches")
           .select(
-            "id, titulo, data, crew_id, nomes_times, cores_times, contagem_vitoria, placar_finalizado_em",
+            "id, titulo, data, crew_id, nomes_times, cores_times, contagem_vitoria, placar_finalizado_em, organizador_id",
           )
           .eq("id", id)
           .maybeSingle(),
@@ -50,7 +50,10 @@ function ResumoDaPelada() {
       ]);
       if (peladaRes.error) throw peladaRes.error;
       if (jogosRes.error) throw jogosRes.error;
-      return peladaRes.data ? { pelada: peladaRes.data, jogos: jogosRes.data, elenco } : null;
+      if (!peladaRes.data) return null;
+      // organizador e admins da turma corrigem gols e assistências daqui também
+      const podeGerir = await podeGerirPelada(peladaRes.data, userId!);
+      return { pelada: peladaRes.data, jogos: jogosRes.data, elenco, podeGerir };
     },
   });
   // quem é Premium sai com a coroa no resumo e com o nome dourado no pôster
@@ -366,6 +369,14 @@ function ResumoDaPelada() {
           </section>
         )}
 
+        {dados.podeGerir && (
+          <Button asChild variant="outline" className="w-full">
+            <Link to="/pelada/$id/placar" params={{ id }}>
+              <Pencil className="mr-2 size-4" /> Editar gols e assistências
+            </Link>
+          </Button>
+        )}
+
         {pelada.crew_id && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/turma/$id" params={{ id: pelada.crew_id }}>
@@ -395,6 +406,7 @@ function ResumoDaPelada() {
         <FolhaPoster
           dados={dadosDoPoster}
           nomeDoArquivo={`goating-${pelada.data}.png`}
+          matchId={dados.podeGerir || elenco.some((j) => j.userId === userId) ? id : undefined}
           onFechar={() => setFolhaPoster(false)}
         />
       )}

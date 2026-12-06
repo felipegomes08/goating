@@ -44,6 +44,7 @@ const GRUPO: Record<string, string> = {
   conquista: "conquistas",
   seguidor: "social",
   comentario: "social",
+  reacao: "social",
 };
 
 type ContaDeServico = { client_email: string; private_key: string; project_id: string };

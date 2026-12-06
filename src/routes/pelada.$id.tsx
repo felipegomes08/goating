@@ -721,9 +721,9 @@ function DetalhePelada() {
         className="sticky bottom-0 mt-auto space-y-2 border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]"
       >
         {finalizada && podeGerir && temPlacar && (
-          <Button asChild variant="ghost" className="w-full">
+          <Button asChild variant="outline" className="w-full">
             <Link to="/pelada/$id/placar" params={{ id }}>
-              Corrigir placar
+              <Pencil className="mr-2 size-4" /> Editar gols e assistências
             </Link>
           </Button>
         )}

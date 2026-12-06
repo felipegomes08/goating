@@ -1,8 +1,20 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { CalendarDays, CalendarPlus, Flag, MapPin, Trophy } from "lucide-react";
+import {
+  CalendarDays,
+  CalendarPlus,
+  Check,
+  ChevronDown,
+  Flag,
+  Loader2,
+  MapPin,
+  Plane,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { useSession, usePerfil } from "@/hooks/use-session";
-import { DIAS_NO_FEED, useFeed } from "@/hooks/use-feed";
+import { DIAS_NO_FEED, useCidadeDoFeed, useFeed } from "@/hooks/use-feed";
+import { useRolou } from "@/hooks/use-rolou";
 import { GoatingLogo } from "@/components/goating/logo";
 import { Apresentacao } from "@/components/goating/apresentacao";
 import { Sino } from "@/components/goating/sino";
@@ -12,13 +24,17 @@ import { Segmentos, classeSegmento } from "@/components/goating/titulo-grande";
 import { MatchCard } from "@/components/goating/match-card";
 import { AvisosDeAvaliacao, pendentesDeAvaliacao } from "@/components/goating/aviso-avaliacao";
 import { EmBreve } from "@/components/goating/em-breve";
+import { StoriesDoFeed } from "@/components/goating/feed/stories-do-feed";
+import { CartaoPublicacao } from "@/components/goating/feed/cartao-publicacao";
+import { marcarGaleraVista, useFeedDaGalera, useTemPostNovo } from "@/hooks/use-publicacoes";
+import { CidadeCombobox } from "@/components/goating/cidade-combobox";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 type Aba = "proximas" | "finalizadas";
-/** as duas seções do feed: as peladas (padrão) e os campeonatos (em breve) */
-type Secao = "peladas" | "campeonatos";
+/** as seções do feed: as peladas (padrão), a Galera (posts) e os campeonatos (em breve) */
+type Secao = "peladas" | "galera" | "campeonatos";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -27,7 +43,10 @@ export const Route = createFileRoute("/")({
   ): { aba?: Aba | undefined; secao?: Secao | undefined } => ({
     aba:
       search["aba"] === "finalizadas" || search["aba"] === "proximas" ? search["aba"] : undefined,
-    secao: search["secao"] === "campeonatos" ? "campeonatos" : undefined,
+    secao:
+      search["secao"] === "campeonatos" || search["secao"] === "galera"
+        ? search["secao"]
+        : undefined,
   }),
   head: () => ({
     meta: [
@@ -53,11 +72,24 @@ function Feed() {
   const navigate = useNavigate();
   const { aba: abaDaUrl, secao } = useSearch({ from: "/" });
   const vendoCampeonatos = secao === "campeonatos";
+  const vendoGalera = secao === "galera";
+  const vendoPeladas = !vendoCampeonatos && !vendoGalera;
   const { userId, carregando } = useSession();
   const { data: perfil, isLoading: carregandoPerfil } = usePerfil(userId);
 
-  const cidade = perfil?.cidade ?? null;
+  // a cidade do feed pode ser outra (viagem): só aqui, o perfil continua com a dele
+  const cidadeDoPerfil = perfil?.cidade ?? null;
+  const { cidade, outra, trocar, voltar } = useCidadeDoFeed(cidadeDoPerfil);
   const feed = useFeed(carregandoPerfil ? null : userId, cidade);
+  const rolou = useRolou();
+
+  // bolinha de post novo na Galera; abrir (e sair de) a seção conta como "vi tudo"
+  const temPostNovo = useTemPostNovo(userId) && !vendoGalera;
+  useEffect(() => {
+    if (!vendoGalera) return;
+    marcarGaleraVista();
+    return marcarGaleraVista;
+  }, [vendoGalera]);
   // sem aba escolhida: quem tem avaliação pendente já cai nas finalizadas, pra não esquecer
   const aba: Aba = abaDaUrl ?? (feed.data?.temPendencia ? "finalizadas" : "proximas");
 
@@ -72,102 +104,109 @@ function Feed() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
-      <header className="bg-primary px-4 pt-3">
-        <div className="flex items-center justify-between">
-          <GoatingLogo size={26} withWordmark iconTone="light" wordmarkTone="dark" />
-          <Sino />
-        </div>
-      </header>
+      {/* cabeçalho, stories e abas ficam presos no topo; ao rolar, encolhem (stories menores, sem o título) */}
+      <div className="sticky top-[var(--topo)] z-20 rounded-b-3xl bg-primary px-4">
+        <header className={cn("transition-all duration-200", rolou ? "pt-2" : "pt-3")}>
+          {/* como o Instagram: seção à esquerda, logo no meio, avisos à direita */}
+          <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+            <SeletorDeSecao secao={secao ?? "peladas"} temPostNovo={temPostNovo} />
+            <GoatingLogo size={26} withWordmark iconTone="light" wordmarkTone="dark" />
+            <div className="flex justify-end">
+              <Sino />
+            </div>
+          </div>
+          {userId && (
+            <StoriesDoFeed
+              userId={userId}
+              nome={perfil?.nome_exibicao ?? ""}
+              fotoCaminho={perfil?.foto_url}
+              compacto={rolou}
+            />
+          )}
+        </header>
 
-      {/* seções e abas acompanham a rolagem; a base arredondada fecha o bloco verde */}
-      <div className="sticky top-[var(--topo)] z-20 -mt-px space-y-3 rounded-b-3xl bg-primary px-4 pt-3 pb-3">
-        {/* as duas seções do feed, bem à vista: peladas e campeonatos */}
-        <div className="grid grid-cols-2 gap-2">
-          {(
-            [
-              ["peladas", "Peladas", CalendarDays],
-              ["campeonatos", "Campeonatos", Trophy],
-            ] as const
-          ).map(([s, rotulo, Icone]) => {
-            const ativa = (s === "campeonatos") === vendoCampeonatos;
-            return (
-              <Link
-                key={s}
-                to="/"
-                search={s === "campeonatos" ? { secao: s } : {}}
-                replace
-                aria-current={ativa ? "page" : undefined}
-                data-tour={s === "campeonatos" ? "aba-campeonatos" : undefined}
+        <div className={cn(vendoPeladas ? "pt-1 pb-3" : "pb-2")}>
+          {vendoPeladas && (
+            <>
+              {/* o que é essa lista, em uma frase; some ao rolar pra sobrar só as abas */}
+              <div
+                data-tour="feed"
                 className={cn(
-                  "flex items-center justify-center gap-2 rounded-2xl py-2.5 text-sm font-extrabold transition-colors",
-                  ativa
-                    ? "bg-card text-primary shadow-sm"
-                    : "bg-white/10 text-primary-foreground/80",
+                  "space-y-2 overflow-hidden transition-all duration-200",
+                  rolou ? "max-h-0 opacity-0" : "mb-2.5 max-h-24 opacity-100",
                 )}
               >
-                <Icone className="size-4" />
-                {rotulo}
-                {s === "campeonatos" && (
-                  <span className="rounded-full bg-tier-ouro px-1.5 py-px text-[9px] font-extrabold text-primary uppercase">
-                    breve
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-        </div>
-
-        {!vendoCampeonatos && (
-          <>
-            {/* o que é essa lista, em uma frase */}
-            <div data-tour="feed">
-              <h1 className="flex items-center gap-1.5 text-lg leading-tight font-extrabold text-primary-foreground">
-                {cidade ? (
-                  <>
-                    <MapPin className="size-4 shrink-0 text-mint" />
-                    <span className="truncate">Peladas em {cidade}</span>
-                  </>
-                ) : (
-                  "Suas peladas"
-                )}
-              </h1>
-              <p className="mt-0.5 text-xs text-primary-foreground/70">
-                {aba === "finalizadas"
-                  ? "As que você jogou, com placar, MVP e as notas pra dar."
-                  : `As suas e as abertas na cidade nos próximos ${DIAS_NO_FEED} dias. Toque numa pra ver e entrar.`}
-              </p>
-            </div>
-            <Segmentos colunas={2}>
-              {(
-                [
-                  ["proximas", "Próximas"],
-                  ["finalizadas", "Finalizadas"],
-                ] as const
-              ).map(([a, rotulo]) => (
-                <Link
-                  key={a}
-                  to="/"
-                  // a escolha vai pra URL nos dois casos: tocar em "Próximas" tem que valer
-                  search={{ aba: a }}
-                  replace
-                  className={classeSegmento(aba === a)}
-                >
-                  {rotulo}
-                  {a === "finalizadas" && aAvaliar > 0 && (
-                    <span className="ml-1.5 rounded-full bg-tier-ouro px-1.5 py-px text-[10px] font-extrabold text-primary">
-                      {aAvaliar}
-                    </span>
+                <div className="flex items-center gap-2">
+                  <h1 className="flex min-w-0 items-center gap-1.5 text-base leading-tight font-extrabold text-primary-foreground">
+                    {cidade ? (
+                      <>
+                        <MapPin className="size-4 shrink-0 text-mint" />
+                        <span className="truncate">Peladas em {cidade}</span>
+                      </>
+                    ) : (
+                      "Suas peladas"
+                    )}
+                  </h1>
+                  {cidade && (
+                    <CidadeCombobox
+                      value={cidade}
+                      onChange={trocar}
+                      gatilho={
+                        <button
+                          type="button"
+                          className="shrink-0 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-primary-foreground active:scale-95"
+                        >
+                          Trocar
+                        </button>
+                      }
+                    />
                   )}
-                </Link>
-              ))}
-            </Segmentos>
-          </>
-        )}
+                </div>
+                {outra && cidadeDoPerfil && (
+                  <button
+                    type="button"
+                    onClick={voltar}
+                    className="flex max-w-full items-center gap-1.5 rounded-full bg-tier-ouro/20 px-2.5 py-1 text-[11px] font-bold text-primary-foreground active:scale-95"
+                  >
+                    <Plane className="size-3.5 shrink-0 text-tier-ouro" />
+                    <span className="truncate">Visitando · voltar pra {cidadeDoPerfil}</span>
+                  </button>
+                )}
+              </div>
+              <Segmentos colunas={2}>
+                {(
+                  [
+                    ["proximas", "Próximas"],
+                    ["finalizadas", "Finalizadas"],
+                  ] as const
+                ).map(([a, rotulo]) => (
+                  <Link
+                    key={a}
+                    to="/"
+                    // a escolha vai pra URL nos dois casos: tocar em "Próximas" tem que valer
+                    search={{ aba: a }}
+                    replace
+                    className={classeSegmento(aba === a)}
+                  >
+                    {rotulo}
+                    {a === "finalizadas" && aAvaliar > 0 && (
+                      <span className="ml-1.5 rounded-full bg-tier-ouro px-1.5 py-px text-[10px] font-extrabold text-primary">
+                        {aAvaliar}
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </Segmentos>
+            </>
+          )}
+        </div>
       </div>
 
       <main className="flex-1 space-y-3 px-4 py-4">
-        {!vendoCampeonatos && <AvisosDeAvaliacao peladas={faltaAvaliar} />}
-        {vendoCampeonatos ? (
+        {vendoPeladas && <AvisosDeAvaliacao peladas={faltaAvaliar} />}
+        {vendoGalera ? (
+          <AbaGalera userId={userId} />
+        ) : vendoCampeonatos ? (
           <EmBreve
             icone={Trophy}
             titulo="Campeonatos"
@@ -222,6 +261,137 @@ function Feed() {
       <PuxarParaAtualizar />
       <BottomNav />
     </div>
+  );
+}
+
+const SECOES = [
+  { id: "peladas", rotulo: "Peladas", Icone: CalendarDays, texto: "As peladas da sua cidade" },
+  { id: "galera", rotulo: "Galera", Icone: Users, texto: "Posts e stories da galera" },
+  { id: "campeonatos", rotulo: "Campeonatos", Icone: Trophy, texto: "Em breve" },
+] as const;
+
+/** Botãozinho no canto de cima pra trocar entre Peladas, Galera e Campeonatos. */
+function SeletorDeSecao({ secao, temPostNovo }: { secao: Secao; temPostNovo: boolean }) {
+  const [aberto, setAberto] = useState(false);
+  const atual = SECOES.find((x) => x.id === secao) ?? SECOES[0];
+  return (
+    <div className="relative justify-self-start">
+      <button
+        type="button"
+        data-tour="seletor-secao"
+        aria-haspopup="menu"
+        aria-expanded={aberto}
+        onClick={() => setAberto((v) => !v)}
+        className="relative flex items-center gap-1 rounded-full bg-white/12 py-1.5 pr-2 pl-3 text-[13px] font-extrabold text-primary-foreground active:scale-95"
+      >
+        {atual.rotulo}
+        {temPostNovo && (
+          <>
+            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-primary bg-tier-ouro" />
+            <span className="sr-only">(post novo na Galera)</span>
+          </>
+        )}
+        <ChevronDown className={cn("size-4 transition-transform", aberto && "rotate-180")} />
+      </button>
+      {aberto && (
+        <>
+          <button
+            type="button"
+            aria-label="Fechar"
+            className="fixed inset-0 z-40 cursor-default"
+            onClick={() => setAberto(false)}
+          />
+          <div
+            role="menu"
+            className="absolute top-full left-0 z-50 mt-2 w-60 overflow-hidden rounded-2xl border border-border bg-card p-1.5 shadow-[var(--shadow-float)]"
+          >
+            {SECOES.map(({ id, rotulo, Icone, texto }) => (
+              <Link
+                key={id}
+                role="menuitem"
+                to="/"
+                search={id === "peladas" ? {} : { secao: id }}
+                replace
+                onClick={() => setAberto(false)}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5",
+                  id === secao ? "bg-primary/10" : "active:bg-muted",
+                )}
+              >
+                <Icone className="size-5 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-center gap-1.5 text-sm font-extrabold text-foreground">
+                    {rotulo}
+                    {id === "galera" && temPostNovo && (
+                      <span className="rounded-full bg-tier-ouro px-1.5 py-px text-[10px] font-extrabold text-primary">
+                        Novo
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-xs text-muted-foreground">{texto}</span>
+                </span>
+                {id === secao && <Check className="size-4 text-primary" />}
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Posts de quem eu sigo, os meus e os abertos da cidade, com "carregar mais" no fim. */
+function AbaGalera({ userId }: { userId: string | null }) {
+  const feed = useFeedDaGalera(userId);
+  const posts = feed.data?.pages.flat() ?? [];
+
+  if (feed.isLoading) {
+    return [0, 1, 2].map((i) => <Skeleton key={i} className="h-44 w-full rounded-3xl" />);
+  }
+  if (feed.isError) {
+    return (
+      <Vazio
+        icone={<Users className="size-7 text-primary" strokeWidth={1.8} />}
+        titulo="Não conseguimos carregar a Galera"
+        texto="Confere a internet e puxa a tela pra baixo pra tentar de novo."
+      />
+    );
+  }
+  if (posts.length === 0) {
+    return (
+      <div className="space-y-4">
+        <Vazio
+          icone={<Users className="size-7 text-primary" strokeWidth={1.8} />}
+          titulo="A Galera ainda está quieta"
+          texto="Siga a galera da pelada ou poste o resumo, o MVP ou a sua cartinha: no botão Postar no Goating, onde você compartilha."
+        />
+        <div className="flex justify-center">
+          <Button asChild variant="outline">
+            <Link to="/rede" search={{ aba: "seguindo" }}>
+              Encontrar a galera
+            </Link>
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <>
+      {posts.map((p) => (
+        <CartaoPublicacao key={p.id} p={p} userId={userId} />
+      ))}
+      {feed.hasNextPage && (
+        <Button
+          variant="outline"
+          className="w-full"
+          disabled={feed.isFetchingNextPage}
+          onClick={() => void feed.fetchNextPage()}
+        >
+          {feed.isFetchingNextPage && <Loader2 className="mr-2 size-4 animate-spin" />}
+          Carregar mais
+        </Button>
+      )}
+    </>
   );
 }
 

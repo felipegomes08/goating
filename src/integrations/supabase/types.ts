@@ -836,7 +836,12 @@ export type Database = {
         Relationships: [];
       };
       pagamentos_da_pelada: {
-        Row: { marcado_por: string | null; match_id: string; member_id: string; pago_em: string | null };
+        Row: {
+          marcado_por: string | null;
+          match_id: string;
+          member_id: string;
+          pago_em: string | null;
+        };
         Insert: {
           marcado_por?: string | null;
           match_id: string;
@@ -1271,6 +1276,51 @@ export type Database = {
         }[];
       };
       pedir_entrada_na_turma: { Args: { p_crew_id: string }; Returns: undefined };
+      publicar: {
+        Args: {
+          p_formato: string;
+          p_tipo: string;
+          p_ref: string;
+          p_visibilidade: string;
+          p_dados: Json;
+        };
+        Returns: string;
+      };
+      apagar_publicacao: { Args: { p_id: string }; Returns: undefined };
+      reagir: { Args: { p_publicacao: string; p_tipo: string | null }; Returns: string | null };
+      marcar_story_visto: { Args: { p_id: string }; Returns: undefined };
+      feed_da_galera: {
+        Args: { p_antes?: string | null; p_limite?: number };
+        Returns: {
+          id: string;
+          autor_id: string;
+          autor_nome: string;
+          autor_handle: string | null;
+          autor_foto: string | null;
+          tipo: string;
+          ref: string;
+          dados: Json;
+          visibilidade: string;
+          criado_em: string;
+          reacoes: Json;
+          minha_reacao: string | null;
+        }[];
+      };
+      stories_do_feed: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          autor_id: string;
+          autor_nome: string;
+          autor_foto: string | null;
+          tipo: string;
+          ref: string;
+          dados: Json;
+          criado_em: string;
+          visto: boolean;
+          vistos: number | null;
+        }[];
+      };
       turmas_da_cidade: {
         Args: { p_cidade: string };
         Returns: {

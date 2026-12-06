@@ -1,12 +1,25 @@
 import { useEffect, useState } from "react";
-import { ArrowRightLeft, GripVertical, HelpCircle, MousePointerClick, X } from "lucide-react";
+import {
+  ArrowRightLeft,
+  GripVertical,
+  HelpCircle,
+  MousePointerClick,
+  Scale,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePremiums } from "@/hooks/use-premiums";
 import { SeloPremium } from "@/components/goating/selo-premium";
 import { vibrar } from "@/lib/placar/alarme";
 import type { JogadorDoDia } from "@/lib/placar/dados";
 import { corDoTime, nomeDoTime } from "@/lib/placar/estado";
-import { forcaDoJogador, type BaseDoSorteio } from "@/lib/placar/sorteio";
+import {
+  forcaDoJogador,
+  resumirTimes,
+  type BaseDoSorteio,
+  type Equilibrio,
+  type ResumoDoTime,
+} from "@/lib/placar/sorteio";
 
 type Zona = number | "sem";
 
@@ -77,13 +90,16 @@ export function QuadroTimes({
   const times = Array.from({ length: numTimes }, (_, i) => jogadores.filter((j) => j.time === i));
   const semTime = jogadores.filter((j) => j.time === null || j.time >= numTimes);
 
-  const resumo = (time: JogadorDoDia[]) => {
-    if (time.length === 0) return "vazio";
-    const total = time.reduce((s, j) => s + forcaDoJogador(j, base), 0);
-    return base === "overall"
-      ? `${time.length} jogadores · média ${Math.round((total * 20) / time.length)}`
-      : `${time.length} jogadores · ${total}★`;
-  };
+  // mede a divisão do jeito que está agora: muda na hora quando alguém troca de time
+  const equilibrio = resumirTimes(
+    times.map((t) =>
+      t.map((j) => ({ id: j.memberId, estrelas: forcaDoJogador(j, base), posicao: j.posicao })),
+    ),
+  );
+  const media = (valor: number) =>
+    base === "overall"
+      ? `média ${Math.round(valor * 20)}`
+      : `média ${valor.toFixed(1).replace(".", ",")}★`;
 
   const zonaDe = (j: JogadorDoDia): Zona => (j.time !== null && j.time < numTimes ? j.time : "sem");
 
@@ -201,6 +217,8 @@ export function QuadroTimes({
         <ComoMexer />
       )}
 
+      {times.filter((t) => t.length > 0).length >= 2 && <SeloDeEquilibrio e={equilibrio} />}
+
       <div className="grid grid-cols-2 gap-3">
         {times.map((time, i) => {
           const cor = corDoTime(i, cores);
@@ -218,7 +236,16 @@ export function QuadroTimes({
                 <p className={cn("truncate text-sm font-extrabold uppercase", cor.texto)}>
                   {nomeDoTime(nomes, i)}
                 </p>
-                <p className="text-[11px] text-muted-foreground">{resumo(time)}</p>
+                {time.length === 0 ? (
+                  <p className="text-[11px] text-muted-foreground">vazio</p>
+                ) : (
+                  <>
+                    <p className="text-[11px] text-muted-foreground">
+                      {time.length} jogadores · {media(equilibrio.times[i]!.media)}
+                    </p>
+                    <SetoresDoTime resumo={equilibrio.times[i]!} />
+                  </>
+                )}
               </div>
               {time.map((j) => cartao(j, cn(cor.fundo, cor.borda)))}
               {selecionado && !time.some((j) => j.memberId === selecionado) && (
@@ -277,6 +304,55 @@ export function QuadroTimes({
         </div>
       )}
     </>
+  );
+}
+
+/** Quantos de cada setor o time tem: 🧤 goleiro, DEF, MEIO, ATA. */
+function SetoresDoTime({ resumo }: { resumo: ResumoDoTime }) {
+  const itens = [
+    resumo.temGoleiro ? "🧤" : null,
+    resumo.porSetor.DEF ? `DEF ${resumo.porSetor.DEF}` : null,
+    resumo.porSetor.MEIO ? `MEI ${resumo.porSetor.MEIO}` : null,
+    resumo.porSetor.ATA ? `ATA ${resumo.porSetor.ATA}` : null,
+  ].filter(Boolean);
+  if (itens.length === 0) return null;
+  return (
+    <p className="mt-0.5 flex flex-wrap gap-1">
+      {itens.map((t) => (
+        <span
+          key={t}
+          className="rounded-md bg-foreground/[0.06] px-1.5 py-px text-[10px] font-bold text-foreground/70"
+        >
+          {t}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+const COR_DA_FAIXA = {
+  otimo: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700",
+  bom: "border-amber-500/40 bg-amber-500/10 text-amber-700",
+  fraco: "border-destructive/40 bg-destructive/10 text-destructive",
+} as const;
+
+/** Nota de equilíbrio da divisão: força, setores e craques espalhados. */
+function SeloDeEquilibrio({ e }: { e: Equilibrio }) {
+  return (
+    <div
+      className={cn("flex items-center gap-3 rounded-2xl border px-3 py-2", COR_DA_FAIXA[e.faixa])}
+    >
+      <Scale className="size-5 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-extrabold">{e.rotulo}</p>
+        <p className="text-[11px] leading-snug opacity-80">
+          {e.faixa === "fraco"
+            ? "Troque jogadores ou sorteie de novo. Posição e estrelas certas ajudam."
+            : "Força, posições e craques bem divididos entre os times."}
+        </p>
+      </div>
+      <span className="text-2xl font-black tabular-nums">{e.nota}</span>
+    </div>
   );
 }
 

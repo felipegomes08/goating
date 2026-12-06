@@ -172,7 +172,12 @@ function PlacarDaPelada() {
   useEffect(() => {
     if (!dados || estado) return;
     const doBanco = ehEstadoPlacar(dados.pelada.placar_estado) ? dados.pelada.placar_estado : null;
-    const carregado = lerLocal(id) ?? doBanco ?? estadoVazio();
+    // corrigindo a pelada já salva, vale o que está no banco (pode ter sido corrigida em outro
+    // aparelho); o rascunho do aparelho só entra se o banco não tiver nada
+    const carregado =
+      dados.pelada.status === "finalizada"
+        ? (doBanco ?? lerLocal(id) ?? estadoVazio())
+        : (lerLocal(id) ?? doBanco ?? estadoVazio());
     // Pelada finalizada só se corrige: jogo aberto ali (começado por engano) não vale e sai.
     // O que conta na pelada é o que foi encerrado e salvo.
     setEstado(
@@ -918,7 +923,7 @@ function PlacarDaPelada() {
             if (!jogo) return null;
             return (
               <Folha
-                titulo={`Jogo ${estado.jogos.indexOf(jogo) + 1}: ${nomeTime(jogo.times[0])} ${placarDoJogo(jogo)[0]} × ${placarDoJogo(jogo)[1]} ${nomeTime(jogo.times[1])}`}
+                titulo={`Editar o jogo ${estado.jogos.indexOf(jogo) + 1}`}
                 onFechar={() => setFolha(null)}
               >
                 <EditorDeJogo
@@ -1325,29 +1330,7 @@ function PlacarDaPelada() {
                         >
                           <span className="min-w-0">
                             <span className="block break-words">{nomeJogador(memberId)}</span>
-                            {dele.length > 0 && (
-                              <span className="mt-1 flex flex-wrap items-center gap-1">
-                                {TIPOS_DE_LANCE.map((tipo) => {
-                                  const vezes = dele.filter((l) => l.tipo === tipo).length;
-                                  return vezes > 0 ? (
-                                    <span
-                                      key={tipo}
-                                      title={NOME_DO_LANCE[tipo]}
-                                      className={cn(
-                                        "rounded px-1 text-[10px] leading-4 font-black text-white",
-                                        COR_DO_LANCE[tipo],
-                                        tipo === "amarelo" && "text-black",
-                                      )}
-                                    >
-                                      {tipo === "assistencia" ? "A" : tipo === "defesa" ? "D" : ""}
-                                      {vezes > 1 || tipo === "assistencia" || tipo === "defesa"
-                                        ? vezes
-                                        : "\u00a0"}
-                                    </span>
-                                  ) : null;
-                                })}
-                              </span>
-                            )}
+                            <SelosDeLance lances={dele} />
                           </span>
                           {gols > 0 && (
                             <span
@@ -1717,9 +1700,45 @@ function EscolhaDeGoleiro({
   );
 }
 
+/** Selos dos lances de um jogador (A2 = duas assistências), iguais no jogo ao vivo e na correção. */
+function SelosDeLance({ lances }: { lances: { tipo: TipoDeLance }[] }) {
+  if (lances.length === 0) return null;
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1">
+      {TIPOS_DE_LANCE.map((tipo) => {
+        const vezes = lances.filter((l) => l.tipo === tipo).length;
+        return vezes > 0 ? (
+          <span
+            key={tipo}
+            title={NOME_DO_LANCE[tipo]}
+            className={cn(
+              "rounded px-1 text-[10px] leading-4 font-black text-white",
+              COR_DO_LANCE[tipo],
+              tipo === "amarelo" && "text-black",
+            )}
+          >
+            {tipo === "assistencia" ? "A" : tipo === "defesa" ? "D" : ""}
+            {vezes > 1 || tipo === "assistencia" || tipo === "defesa" ? vezes : " "}
+          </span>
+        ) : null;
+      })}
+    </span>
+  );
+}
+
+type ModoDoEditor =
+  | { tipo: "adicionar"; lado: Lado }
+  | { tipo: "goleiro"; lado: Lado }
+  | { tipo: "jogador"; lado: Lado; memberId: string }
+  | { tipo: "novo-gol"; lado: Lado }
+  | { tipo: "autor"; golId: string }
+  | { tipo: "assistencia"; golId: string; novo: boolean }
+  | { tipo: "qual-gol"; lado: Lado; memberId: string };
+
 /**
- * Mexe num jogo que já acabou: passar alguém pro outro lado, tirar do jogo, colocar quem
- * faltou (o goleiro que esqueceram de cadastrar), trocar o autor de um gol ou apagar um lance.
+ * Mexe num jogo que já acabou. Igual ao jogo ao vivo: toca no jogador pra marcar gol (e já
+ * pergunta da assistência), assistência, defesa ou cartão. Também passa alguém pro outro lado,
+ * tira do jogo, coloca quem faltou, troca o autor ou a assistência de um gol e apaga lances.
  */
 function EditorDeJogo({
   jogo,
@@ -1744,17 +1763,110 @@ function EditorDeJogo({
   onIncluirNoElenco: (linha: LinhaElenco) => void;
   onPronto: () => void;
 }) {
-  const [modo, setModo] = useState<
-    | { tipo: "adicionar"; lado: Lado }
-    | { tipo: "autor"; golId: string }
-    | { tipo: "novo-gol"; lado: Lado }
-    | { tipo: "lance"; lado: Lado; memberId: string }
-    | { tipo: "goleiro"; lado: Lado }
-    | null
-  >(null);
+  const [modo, setModo] = useState<ModoDoEditor | null>(null);
+  const podeTocar = useRefDeToque();
+  const outro = (lado: Lado): Lado => (lado === 0 ? 1 : 0);
   const lances = jogo.lances ?? [];
-  const historico = [...jogo.gols.map((g) => ({ ...g, tipo: "gol" as const })), ...lances].sort(
-    (a, b) => a.tempo - b.tempo || a.minuto - b.minuto,
+  const porTempo = (a: { tempo: number; minuto: number }, b: { tempo: number; minuto: number }) =>
+    a.tempo - b.tempo || a.minuto - b.minuto;
+  const gols = [...jogo.gols].sort(porTempo);
+  const assistenciaDoGol = (golId: string) =>
+    lances.find((l) => l.tipo === "assistencia" && l.golId === golId);
+  // assistência ligada a um gol aparece junto do gol; o resto fica na lista de lances
+  const outrosLances = lances
+    .filter(
+      (l) => !(l.tipo === "assistencia" && l.golId && jogo.gols.some((g) => g.id === l.golId)),
+    )
+    .sort(porTempo);
+  /** autor do próprio time (gol contra ou sem autor não tem assistência) */
+  const golComAutorDoTime = (g: { lado: Lado; memberId: string | null }) =>
+    !!g.memberId && jogo.lados[g.lado].includes(g.memberId);
+
+  const voltar = (
+    <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
+      Voltar
+    </Button>
+  );
+
+  /** Marca o gol e já pergunta da assistência, igual ao jogo ao vivo. */
+  function novoGol(lado: Lado, memberId: string | null) {
+    if (!podeTocar()) return;
+    const golId = crypto.randomUUID();
+    onMudar((j) => ({
+      ...j,
+      gols: [...j.gols, { id: golId, lado, memberId, tempo: j.tempo, minuto: 0 }],
+    }));
+    const temCompanheiro =
+      golComAutorDoTime({ lado, memberId }) && jogo.lados[lado].some((m) => m !== memberId);
+    setModo(temCompanheiro ? { tipo: "assistencia", golId, novo: true } : null);
+  }
+
+  /** Coloca, troca ou tira (null) a assistência de um gol. */
+  function definirAssistencia(golId: string, memberId: string | null) {
+    onMudar((j) => {
+      const gol = j.gols.find((g) => g.id === golId);
+      const semEla = (j.lances ?? []).filter(
+        (l) => !(l.tipo === "assistencia" && l.golId === golId),
+      );
+      if (!gol || !memberId) return { ...j, lances: semEla };
+      return {
+        ...j,
+        lances: [
+          ...semEla,
+          {
+            id: crypto.randomUUID(),
+            tipo: "assistencia",
+            lado: gol.lado,
+            memberId,
+            tempo: gol.tempo,
+            minuto: gol.minuto,
+            golId,
+          },
+        ],
+      };
+    });
+    setModo(null);
+  }
+
+  function novoLance(tipo: TipoDeLance, lado: Lado, memberId: string) {
+    if (!podeTocar()) return;
+    onMudar((j) => ({
+      ...j,
+      lances: [
+        ...(j.lances ?? []),
+        { id: crypto.randomUUID(), tipo, lado, memberId, tempo: j.tempo, minuto: 0 },
+      ],
+    }));
+    setModo(null);
+  }
+
+  function apagarGol(golId: string) {
+    onMudar((j) => ({
+      ...j,
+      gols: j.gols.filter((g) => g.id !== golId),
+      lances: (j.lances ?? []).filter((l) => l.golId !== golId),
+    }));
+  }
+
+  const botaoDeJogador = (
+    memberId: string | null,
+    cor: CorDeTime,
+    escolhido: boolean,
+    onClick: () => void,
+    rotulo?: string,
+  ) => (
+    <button
+      key={memberId ?? "ninguem"}
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "w-full truncate rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold active:scale-[0.97]",
+        cor.borda,
+        escolhido ? cn(cor.solido, cor.sobre) : cn(cor.fundo, "text-foreground"),
+      )}
+    >
+      {rotulo ?? nomeJogador(memberId)}
+    </button>
   );
 
   if (modo?.tipo === "adicionar") {
@@ -1776,9 +1888,7 @@ function EditorDeJogo({
             setModo(null);
           }}
         />
-        <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
-          Voltar
-        </Button>
+        {voltar}
       </>
     );
   }
@@ -1797,36 +1907,45 @@ function EditorDeJogo({
             setModo(null);
           }}
         />
-        <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
-          Voltar
-        </Button>
+        {voltar}
       </>
     );
   }
 
-  // assistência, defesa épica ou cartão que faltou marcar
-  if (modo?.tipo === "lance") {
+  // tudo que dá pra marcar pra um jogador: gol, assistência, defesa, cartão, trocar de time
+  if (modo?.tipo === "jogador") {
     const { lado, memberId } = modo;
+    const cor = corTime(jogo.times[lado]);
+    const semAssistencia = gols.filter(
+      (g) => g.lado === lado && g.memberId !== memberId && !assistenciaDoGol(g.id),
+    );
     return (
       <>
         <p className="text-sm text-muted-foreground">
-          O que faltou marcar pra <span className="font-bold">{nomeJogador(memberId)}</span>?
+          <span className="font-bold text-foreground">{nomeJogador(memberId)}</span> ·{" "}
+          <span className={cn("font-bold", cor.texto)}>{nomeTime(jogo.times[lado])}</span>
         </p>
+        <button
+          type="button"
+          onClick={() => novoGol(lado, memberId)}
+          className={cn(
+            "flex min-h-14 w-full items-center justify-center gap-2 rounded-xl text-base font-extrabold active:scale-[0.97]",
+            cor.solido,
+            cor.sobre,
+          )}
+        >
+          ⚽ Gol
+        </button>
         <div className="grid grid-cols-2 gap-2">
           {TIPOS_DE_LANCE.map((tipo) => (
             <button
               key={tipo}
               type="button"
-              onClick={() => {
-                onMudar((j) => ({
-                  ...j,
-                  lances: [
-                    ...(j.lances ?? []),
-                    { id: crypto.randomUUID(), tipo, lado, memberId, tempo: j.tempo, minuto: 0 },
-                  ],
-                }));
-                setModo(null);
-              }}
+              onClick={() =>
+                tipo === "assistencia" && semAssistencia.length > 0
+                  ? setModo({ tipo: "qual-gol", lado, memberId })
+                  : novoLance(tipo, lado, memberId)
+              }
               className={cn(
                 "flex min-h-12 items-center gap-2.5 rounded-xl border-2 border-border bg-background px-3 text-left text-sm font-bold text-foreground active:scale-[0.97]",
                 tipo === "vermelho" && "col-span-2",
@@ -1837,83 +1956,190 @@ function EditorDeJogo({
             </button>
           ))}
         </div>
-        <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
-          Voltar
-        </Button>
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            variant="outline"
+            className="min-w-0"
+            onClick={() => {
+              onMudar((j) => colocarNoLado(j, memberId, outro(lado)));
+              setModo(null);
+            }}
+          >
+            <ArrowLeftRight className="mr-1.5 size-4 shrink-0" />
+            <span className="truncate">Pro {nomeTime(jogo.times[outro(lado)])}</span>
+          </Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              onMudar((j) => tirarDoJogo(j, memberId));
+              setModo(null);
+            }}
+          >
+            <X className="mr-1.5 size-4" /> Tirar do jogo
+          </Button>
+        </div>
+        {voltar}
       </>
     );
   }
 
-  // escolher quem fez o gol: trocando o autor de um gol, ou marcando um gol que faltou
+  // assistência pelo jogador: liga a um gol do time que ainda não tem assistência
+  if (modo?.tipo === "qual-gol") {
+    const { lado, memberId } = modo;
+    const cor = corTime(jogo.times[lado]);
+    const doTime = gols.filter((g) => g.lado === lado);
+    return (
+      <>
+        <p className="text-sm text-muted-foreground">
+          Assistência de <span className="font-bold text-foreground">{nomeJogador(memberId)}</span>{" "}
+          em qual gol?
+        </p>
+        <div className="space-y-1.5">
+          {doTime.map((g, i) =>
+            g.memberId === memberId || assistenciaDoGol(g.id) ? null : (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => definirAssistencia(g.id, memberId)}
+                className={cn(
+                  "flex w-full items-center justify-between gap-2 rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold text-foreground active:scale-[0.97]",
+                  cor.fundo,
+                  cor.borda,
+                )}
+              >
+                <span className="truncate">⚽ {nomeJogador(g.memberId)}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{i + 1}º gol</span>
+              </button>
+            ),
+          )}
+        </div>
+        <Button
+          variant="outline"
+          className="w-full"
+          onClick={() => novoLance("assistencia", lado, memberId)}
+        >
+          Não lembro o gol
+        </Button>
+        {voltar}
+      </>
+    );
+  }
+
+  if (modo?.tipo === "assistencia") {
+    const gol = jogo.gols.find((g) => g.id === modo.golId);
+    if (!gol) return voltar;
+    const cor = corTime(jogo.times[gol.lado]);
+    const atual = assistenciaDoGol(gol.id)?.memberId ?? null;
+    const companheiros = jogo.lados[gol.lado].filter((m) => m !== gol.memberId);
+    return (
+      <>
+        {modo.novo && (
+          <p className={cn("text-base font-extrabold", cor.texto)}>
+            ⚽ Gol de {nomeJogador(gol.memberId)}!
+          </p>
+        )}
+        <p className="text-sm text-muted-foreground">
+          Teve assistência no gol de{" "}
+          <span className="font-bold text-foreground">{nomeJogador(gol.memberId)}</span>?
+        </p>
+        <div className="grid grid-cols-2 gap-1.5">
+          {companheiros.map((m) =>
+            botaoDeJogador(m, cor, atual === m, () => definirAssistencia(gol.id, m)),
+          )}
+        </div>
+        <Button
+          variant={modo.novo ? "default" : "outline"}
+          className="w-full"
+          onClick={() => definirAssistencia(gol.id, null)}
+        >
+          Sem assistência
+        </Button>
+        {!modo.novo && voltar}
+      </>
+    );
+  }
+
+  // quem fez o gol: marcando um gol que faltou ou trocando o autor
   const golEmEdicao =
     modo?.tipo === "autor" ? jogo.gols.find((g) => g.id === modo.golId) : undefined;
   const ladoDoGol = golEmEdicao?.lado ?? (modo?.tipo === "novo-gol" ? modo.lado : null);
   if (ladoDoGol !== null) {
-    const cor = corTime(jogo.times[ladoDoGol]);
+    const corDoGol = corTime(jogo.times[ladoDoGol]);
+    const outroLado = outro(ladoDoGol);
+    const corDoOutro = corTime(jogo.times[outroLado]);
     const escolher = (memberId: string | null) => {
-      onMudar((j) =>
-        golEmEdicao
-          ? // o gol continua do time que marcou: o placar não muda
-            { ...j, gols: j.gols.map((g) => (g.id === golEmEdicao.id ? { ...g, memberId } : g)) }
-          : {
-              ...j,
-              gols: [
-                ...j.gols,
-                { id: crypto.randomUUID(), lado: ladoDoGol, memberId, tempo: j.tempo, minuto: 0 },
-              ],
-            },
-      );
+      if (!golEmEdicao) return novoGol(ladoDoGol, memberId);
+      // o gol continua do time que marcou (o placar não muda); quem virou autor não se dá assistência
+      onMudar((j) => ({
+        ...j,
+        gols: j.gols.map((g) => (g.id === golEmEdicao.id ? { ...g, memberId } : g)),
+        lances: (j.lances ?? []).filter(
+          (l) => !(l.golId === golEmEdicao.id && (l.memberId === memberId || memberId === null)),
+        ),
+      }));
       setModo(null);
     };
-    // quem jogou nesse time primeiro; os do outro time ficam embaixo (caso tenha trocado de lado)
-    const doTime = jogo.lados[ladoDoGol];
-    const doOutro = jogo.lados[ladoDoGol === 0 ? 1 : 0];
-    const botao = (memberId: string | null) => (
-      <button
-        key={memberId ?? "sem"}
-        type="button"
-        onClick={() => escolher(memberId)}
-        className={cn(
-          "w-full rounded-xl border-2 px-3 py-2.5 text-left text-sm font-semibold",
-          cor.borda,
-          golEmEdicao && golEmEdicao.memberId === memberId
-            ? cn(cor.solido, cor.sobre)
-            : cn(cor.fundo, "text-foreground"),
-        )}
-      >
-        {memberId ? nomeJogador(memberId) : "Sem autor / contra"}
-      </button>
-    );
+    const escolhido = (m: string | null) => !!golEmEdicao && golEmEdicao.memberId === m;
     return (
       <>
         <p className="text-sm text-muted-foreground">
-          {golEmEdicao ? "Quem fez esse gol" : "Gol"} do{" "}
-          <span className={cn("font-bold", cor.texto)}>{nomeTime(jogo.times[ladoDoGol])}</span>?
-          {golEmEdicao ? " O gol continua desse time: o placar não muda." : ""}
+          {golEmEdicao ? "Quem fez esse gol" : "Quem fez o gol"} do{" "}
+          <span className={cn("font-bold", corDoGol.texto)}>{nomeTime(jogo.times[ladoDoGol])}</span>
+          ?
         </p>
         <div className="grid grid-cols-2 gap-1.5">
-          {doTime.map(botao)}
-          {botao(null)}
+          {jogo.lados[ladoDoGol].map((m) =>
+            botaoDeJogador(m, corDoGol, escolhido(m), () => escolher(m)),
+          )}
+          {botaoDeJogador(null, corDoGol, escolhido(null), () => escolher(null), "Sem autor")}
         </div>
-        {doOutro.length > 0 && (
+        {jogo.lados[outroLado].length > 0 && (
           <>
             <p className="text-xs font-semibold text-muted-foreground">
-              Estavam no {nomeTime(jogo.times[ladoDoGol === 0 ? 1 : 0])}
+              Gol contra · jogador do{" "}
+              <span className={cn("font-bold", corDoOutro.texto)}>
+                {nomeTime(jogo.times[outroLado])}
+              </span>
             </p>
-            <div className="grid grid-cols-2 gap-1.5">{doOutro.map(botao)}</div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {jogo.lados[outroLado].map((m) =>
+                botaoDeJogador(m, corDoOutro, escolhido(m), () => escolher(m)),
+              )}
+            </div>
           </>
         )}
-        <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
-          Voltar
-        </Button>
+        {golEmEdicao && (
+          <p className="text-xs text-muted-foreground">
+            O gol continua do {nomeTime(jogo.times[ladoDoGol])}: o placar não muda.
+          </p>
+        )}
+        {voltar}
       </>
     );
   }
 
+  const placar = placarDoJogo(jogo);
   return (
     <>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-muted/60 px-3 py-3">
+        {([0, 1] as const).map((lado) => (
+          <span
+            key={lado}
+            className={cn(
+              "truncate text-sm font-extrabold uppercase",
+              corTime(jogo.times[lado]).texto,
+              lado === 0 ? "order-1 text-right" : "order-3 text-left",
+            )}
+          >
+            {nomeTime(jogo.times[lado])}
+          </span>
+        ))}
+        <span className="order-2 text-3xl font-black text-foreground tabular-nums">
+          {placar[0]} × {placar[1]}
+        </span>
+      </div>
       <p className="text-xs text-muted-foreground">
-        Toque no nome de um jogador pra marcar assistência, defesa épica ou cartão que faltou.
+        Toque no jogador pra marcar gol, assistência, defesa ou cartão.
       </p>
       <div className="grid grid-cols-2 gap-3">
         {([0, 1] as const).map((lado) => {
@@ -1933,41 +2159,46 @@ function EditorDeJogo({
                 nome={jogo.goleiros?.[lado] ? nomeJogador(jogo.goleiros[lado]) : null}
                 onClick={() => setModo({ tipo: "goleiro", lado })}
               />
-              {jogo.lados[lado].map((memberId) => (
-                <div
-                  key={memberId}
-                  className={cn(
-                    "flex items-center gap-1 rounded-xl border-2 pl-2.5",
-                    cor.fundo,
-                    cor.borda,
-                  )}
-                >
-                  {/* tocar no nome marca assistência, defesa épica ou cartão que faltou */}
+              {jogo.lados[lado].map((memberId) => {
+                const golsDele = jogo.gols.filter(
+                  (g) => g.lado === lado && g.memberId === memberId,
+                ).length;
+                return (
                   <button
+                    key={memberId}
                     type="button"
-                    onClick={() => setModo({ tipo: "lance", lado, memberId })}
-                    className="min-w-0 flex-1 truncate py-2 text-left text-sm font-semibold text-foreground"
+                    onClick={() => setModo({ tipo: "jogador", lado, memberId })}
+                    className={cn(
+                      "flex min-h-12 w-full items-center justify-between gap-1 rounded-xl border-2 py-2 pr-1.5 pl-2.5 text-left text-sm font-semibold text-foreground active:scale-[0.97]",
+                      cor.fundo,
+                      cor.borda,
+                    )}
                   >
-                    {nomeJogador(memberId)}
+                    <span className="min-w-0">
+                      <span className="block break-words">{nomeJogador(memberId)}</span>
+                      <SelosDeLance lances={lances.filter((l) => l.memberId === memberId)} />
+                    </span>
+                    {golsDele > 0 && (
+                      <span
+                        className={cn(
+                          "min-w-7 shrink-0 rounded-full px-1.5 text-center text-base font-black tabular-nums",
+                          cor.solido,
+                          cor.sobre,
+                        )}
+                      >
+                        {golsDele}
+                      </span>
+                    )}
                   </button>
-                  <button
-                    type="button"
-                    aria-label={`Passar ${nomeJogador(memberId)} pro outro time`}
-                    onClick={() => onMudar((j) => colocarNoLado(j, memberId, lado === 0 ? 1 : 0))}
-                    className="flex size-8 shrink-0 items-center justify-center text-muted-foreground"
-                  >
-                    <ArrowLeftRight className="size-4" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={`Tirar ${nomeJogador(memberId)} deste jogo`}
-                    onClick={() => onMudar((j) => tirarDoJogo(j, memberId))}
-                    className="flex size-8 shrink-0 items-center justify-center text-muted-foreground"
-                  >
-                    <X className="size-4" />
-                  </button>
-                </div>
-              ))}
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setModo({ tipo: "novo-gol", lado })}
+                className={cn("w-full rounded-xl py-2.5 text-xs font-bold", cor.solido, cor.sobre)}
+              >
+                + Gol do {nomeTime(jogo.times[lado])}
+              </button>
               <button
                 type="button"
                 onClick={() => setModo({ tipo: "adicionar", lado })}
@@ -1979,60 +2210,87 @@ function EditorDeJogo({
               >
                 + Adicionar jogador
               </button>
-              <button
-                type="button"
-                onClick={() => setModo({ tipo: "novo-gol", lado })}
-                className={cn("w-full rounded-xl py-2 text-xs font-bold", cor.solido, cor.sobre)}
-              >
-                + Gol do {nomeTime(jogo.times[lado])}
-              </button>
             </div>
           );
         })}
       </div>
 
-      {historico.length > 0 && (
+      {gols.length > 0 && (
         <div>
-          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Lances</p>
+          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Gols</p>
           <ul className="divide-y divide-border">
-            {historico.map((g) => (
-              <li key={g.id} className="flex items-center gap-2 py-2 text-sm">
-                <span className="w-9 text-xs font-extrabold tabular-nums">
-                  {g.minuto > 0 ? `${g.minuto}'` : "–"}
-                </span>
-                <span
-                  className={cn(
-                    "size-2.5 shrink-0 rounded-full",
-                    corTime(jogo.times[g.lado]).solido,
-                  )}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{nomeJogador(g.memberId)}</span>
-                  <span className="text-[11px] text-muted-foreground">
-                    {g.tipo === "gol" ? "Gol" : NOME_DO_LANCE[g.tipo]}
+            {gols.map((g) => {
+              const assistencia = assistenciaDoGol(g.id);
+              const doTime = golComAutorDoTime(g);
+              return (
+                <li key={g.id} className="flex items-center gap-2 py-2 text-sm">
+                  <span
+                    className={cn(
+                      "size-2.5 shrink-0 rounded-full",
+                      corTime(jogo.times[g.lado]).solido,
+                    )}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => setModo({ tipo: "autor", golId: g.id })}
+                      className="block max-w-full truncate text-left font-semibold"
+                    >
+                      ⚽ {nomeJogador(g.memberId)}
+                      {g.memberId && !doTime ? " (contra)" : ""}
+                    </button>
+                    {doTime && (
+                      <button
+                        type="button"
+                        onClick={() => setModo({ tipo: "assistencia", golId: g.id, novo: false })}
+                        className={cn(
+                          "block max-w-full truncate text-left text-xs",
+                          assistencia ? "text-muted-foreground" : "font-semibold text-primary",
+                        )}
+                      >
+                        {assistencia ? `🅰️ ${nomeJogador(assistencia.memberId)}` : "+ Assistência"}
+                      </button>
+                    )}
                   </span>
-                </span>
-                {g.tipo === "gol" && (
                   <button
                     type="button"
                     onClick={() => setModo({ tipo: "autor", golId: g.id })}
                     className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                   >
-                    Trocar
+                    Autor
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => apagarGol(g.id)}
+                    className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
+                  >
+                    Apagar
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      {outrosLances.length > 0 && (
+        <div>
+          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Outros lances</p>
+          <ul className="divide-y divide-border">
+            {outrosLances.map((l) => (
+              <li key={l.id} className="flex items-center gap-2 py-2 text-sm">
+                <span className={cn("size-3 shrink-0 rounded", COR_DO_LANCE[l.tipo])} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{nomeJogador(l.memberId)}</span>
+                  <span className="text-[11px] text-muted-foreground">{NOME_DO_LANCE[l.tipo]}</span>
+                </span>
                 <button
                   type="button"
                   onClick={() =>
-                    onMudar((j) =>
-                      g.tipo === "gol"
-                        ? {
-                            ...j,
-                            gols: j.gols.filter((x) => x.id !== g.id),
-                            lances: (j.lances ?? []).filter((l) => l.golId !== g.id),
-                          }
-                        : { ...j, lances: (j.lances ?? []).filter((l) => l.id !== g.id) },
-                    )
+                    onMudar((j) => ({
+                      ...j,
+                      lances: (j.lances ?? []).filter((x) => x.id !== l.id),
+                    }))
                   }
                   className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                 >

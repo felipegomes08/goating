@@ -13,7 +13,8 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 // Capturado na importação do módulo: o client do Supabase limpa o fragmento
 // da URL assim que é criado, então precisamos guardar antes disso.
 const HASH_INICIAL = typeof window !== "undefined" ? window.location.hash.replace(/^#/, "") : "";
-const QUERY_INICIAL = typeof window !== "undefined" ? window.location.search.replace(/^\?/, "") : "";
+const QUERY_INICIAL =
+  typeof window !== "undefined" ? window.location.search.replace(/^\?/, "") : "";
 
 export function RecuperacaoRedirect() {
   const navigate = useNavigate();
@@ -25,7 +26,6 @@ export function RecuperacaoRedirect() {
     const hash = HASH_INICIAL;
     const query = QUERY_INICIAL;
     if (!hash && !query) return;
-
 
     const params = new URLSearchParams(hash || query);
     const erro = params.get("error") || params.get("error_code");

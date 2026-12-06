@@ -226,10 +226,15 @@ function PaginaDaTurma() {
         (ResumoDaTurma & { pedido: string | null; aceita_pedidos: boolean }) | null;
     },
   });
-  // o código do link só chega pra quem já é da turma ou a gere
+  // o código do link (que entra direto) é só de quem gere a turma: dono e administradores
+  const gereATurma =
+    !!userId &&
+    !!turma.data &&
+    (turma.data.dono_id === userId ||
+      turma.data.membros.some((m) => m.user_id === userId && m.admin));
   const convite = useQuery({
     queryKey: ["turma-convite", id, userId],
-    enabled: !!userId,
+    enabled: gereATurma,
     queryFn: async () => {
       const { data } = await supabase
         .from("crew_invites")
@@ -583,16 +588,18 @@ function PaginaDaTurma() {
           >
             Turma
           </span>
-          <button
-            type="button"
-            onClick={convidar}
-            className={cn(
-              "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
-              capa ? "bg-black/45 text-white" : "bg-mint/15 text-mint",
-            )}
-          >
-            <Link2 className="size-4" /> Convidar
-          </button>
+          {souGestor && (
+            <button
+              type="button"
+              onClick={convidar}
+              className={cn(
+                "flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold",
+                capa ? "bg-black/45 text-white" : "bg-mint/15 text-mint",
+              )}
+            >
+              <Link2 className="size-4" /> Convidar
+            </button>
+          )}
           {souGestor && (
             <button
               type="button"

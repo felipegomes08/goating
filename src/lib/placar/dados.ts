@@ -16,6 +16,8 @@ export type JogadorDoDia = {
   /** overall do Goating, só quando já está liberado (mínimo de avaliações) */
   overall: number | null;
   time: number | null;
+  /** ninguém deu estrelas e não tem overall: entrou com as 3★ de padrão */
+  notaPadrao?: boolean;
 };
 
 /** Overall pra usar no sorteio: nulo enquanto o jogador não tem avaliações suficientes. */
@@ -40,17 +42,17 @@ function paraJogador(
   perfil: PerfilResumo | undefined,
   time: number | null,
 ): JogadorDoDia {
+  const estrelas =
+    membro.estrelas ?? estrelasDoOverall(perfil?.overall, perfil?.avaliacoes_recebidas);
   return {
     memberId: membro.id,
     userId: membro.user_id,
     nome: membro.nome,
     posicao: membro.posicao ?? perfil?.posicao_preferida ?? null,
-    estrelas:
-      membro.estrelas ??
-      estrelasDoOverall(perfil?.overall, perfil?.avaliacoes_recebidas) ??
-      ESTRELAS_PADRAO,
+    estrelas: estrelas ?? ESTRELAS_PADRAO,
     overall: overallDoPerfil(perfil),
     time,
+    notaPadrao: estrelas === null,
   };
 }
 

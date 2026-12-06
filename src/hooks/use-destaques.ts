@@ -6,7 +6,13 @@ import {
   type TipoDeDestaque,
 } from "@/lib/placar/cartao-destaque";
 
-export type Vencedor = { nome: string; userId: string | null; fotoUrl: string | null };
+export type Vencedor = {
+  nome: string;
+  userId: string | null;
+  fotoUrl: string | null;
+  /** linha em `destaques` (pra postar no feed do Goating) */
+  destaqueId: string;
+};
 
 /** Uma categoria de um grupo: quem levou (um ou mais, no empate) e o número. */
 export type ItemDoDestaque = {
@@ -42,7 +48,7 @@ export function useDestaquesDaTurma(crewId: string, userId: string | null) {
       const [destaquesRes, vistosRes] = await Promise.all([
         supabase
           .from("destaques")
-          .select("tipo, referencia, titulo, categoria, user_id, nome, detalhe, criado_em")
+          .select("id, tipo, referencia, titulo, categoria, user_id, nome, detalhe, criado_em")
           .eq("crew_id", crewId)
           .order("criado_em", { ascending: false })
           .limit(500),
@@ -93,7 +99,12 @@ export function useDestaquesDaTurma(crewId: string, userId: string | null) {
           };
           g.itens.push(item);
         }
-        item.vencedores.push({ nome: l.nome, userId: l.user_id, fotoUrl: fotoDe(l.user_id) });
+        item.vencedores.push({
+          nome: l.nome,
+          userId: l.user_id,
+          fotoUrl: fotoDe(l.user_id),
+          destaqueId: l.id,
+        });
       }
       const ordem = CATEGORIAS_DE_DESTAQUE.map((c) => c.id);
       for (const g of grupos.values()) {

@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { compartilharImagem, gerarPoster, type DadosDoPoster } from "@/lib/placar/poster";
+import { CaixasNoGoating } from "@/components/goating/feed/tambem-no-goating";
+import { useTambemNoGoating } from "@/hooks/use-tambem-no-goating";
 
 /**
  * Folha de compartilhar o pôster da pelada: mostra a imagem pronta e deixa
@@ -13,10 +15,13 @@ export function FolhaPoster({
   dados,
   nomeDoArquivo,
   onFechar,
+  matchId,
 }: {
   dados: Omit<DadosDoPoster, "foto">;
   nomeDoArquivo: string;
   onFechar: () => void;
+  /** pelada do resumo: dá pra postar no feed do Goating (sem a foto da galera) */
+  matchId?: string | undefined;
 }) {
   // os dados do resumo não mudam com a folha aberta; guardar a primeira versão
   // evita redesenhar o pôster a cada renderização da tela de trás
@@ -54,11 +59,23 @@ export function FolhaPoster({
     if (arquivo) setFoto(arquivo);
   }
 
+  // no Goating vai o resumo em números (a foto da galera fica só no pôster do WhatsApp)
+  const goating = useTambemNoGoating(
+    matchId ? { tipo: "resumo_pelada", ref: matchId, dados: base } : undefined,
+  );
+
   async function compartilhar() {
     if (!previa) return;
+    // a folha do celular tem que abrir logo depois do toque: posta no Goating depois dela
     const resultado = await compartilharImagem(previa.blob, nomeDoArquivo);
+    if (resultado === "cancelado") return;
     if (resultado === "baixado") toast.success("Pôster baixado. Manda no grupo!");
-    if (resultado !== "cancelado") onFechar();
+    await goating.publicarMarcados();
+    onFechar();
+  }
+
+  async function soNoGoating() {
+    if (await goating.publicarMarcados()) onFechar();
   }
 
   return (
@@ -138,9 +155,21 @@ export function FolhaPoster({
           }}
         />
 
+        {matchId && <CaixasNoGoating escolha={goating.escolha} onMudar={goating.mudar} />}
+
         <Button className="w-full" disabled={!previa} onClick={compartilhar}>
           <Share2 className="mr-2 size-4" /> {previa ? "Compartilhar" : "Gerando…"}
         </Button>
+        {goating.marcou && (
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={goating.publicando}
+            onClick={soNoGoating}
+          >
+            Só postar no Goating
+          </Button>
+        )}
         <Button variant="ghost" className="w-full" onClick={onFechar}>
           Fechar
         </Button>

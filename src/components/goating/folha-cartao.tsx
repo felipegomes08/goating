@@ -5,6 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gerarCartao, type DadosDoCartao } from "@/lib/placar/cartao-perfil";
 import { compartilharImagem } from "@/lib/placar/poster";
+import type { PublicacaoNova } from "@/lib/feed/publicacao";
+import { CaixasNoGoating } from "@/components/goating/feed/tambem-no-goating";
+import { useTambemNoGoating } from "@/hooks/use-tambem-no-goating";
 
 /**
  * Folha de compartilhar um cartão: mostra a imagem pronta e manda pro grupo.
@@ -16,12 +19,15 @@ export function FolhaCartao({
   titulo = "Seu cartão",
   nomeDoArquivo,
   onFechar,
+  noGoating,
 }: (
   { dados: DadosDoCartao; gerar?: undefined } | { dados?: undefined; gerar: () => Promise<Blob> }
 ) & {
   titulo?: string;
   nomeDoArquivo: string;
   onFechar: () => void;
+  /** dá pra postar no feed do Goating (o cartão é de quem está vendo) */
+  noGoating?: PublicacaoNova | undefined;
 }) {
   // os dados não mudam com a folha aberta; guardar a primeira versão evita
   // redesenhar o cartão a cada renderização da tela de trás
@@ -49,11 +55,20 @@ export function FolhaCartao({
     };
   }, [base]);
 
+  const goating = useTambemNoGoating(noGoating);
+
   async function compartilhar() {
     if (!previa) return;
+    // a folha do celular tem que abrir logo depois do toque: posta no Goating depois dela
     const resultado = await compartilharImagem(previa.blob, nomeDoArquivo);
+    if (resultado === "cancelado") return;
     if (resultado === "baixado") toast.success("Cartão baixado. Manda pra galera!");
-    if (resultado !== "cancelado") onFechar();
+    await goating.publicarMarcados();
+    onFechar();
+  }
+
+  async function soNoGoating() {
+    if (await goating.publicarMarcados()) onFechar();
   }
 
   return (
@@ -86,6 +101,8 @@ export function FolhaCartao({
           )}
         </div>
 
+        {noGoating && <CaixasNoGoating escolha={goating.escolha} onMudar={goating.mudar} />}
+
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onFechar}>
             Fechar
@@ -94,6 +111,16 @@ export function FolhaCartao({
             <Share2 className="mr-2 size-4" /> Compartilhar
           </Button>
         </div>
+        {goating.marcou && (
+          <Button
+            variant="ghost"
+            className="w-full"
+            disabled={goating.publicando}
+            onClick={soNoGoating}
+          >
+            Só postar no Goating
+          </Button>
+        )}
       </div>
     </div>
   );

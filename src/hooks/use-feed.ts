@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -239,4 +240,41 @@ export function useFeed(userId: string | null, cidade: string | null) {
       };
     },
   });
+}
+
+const CHAVE_CIDADE_DO_FEED = "goating-cidade-feed";
+
+function lerCidadeSalva() {
+  try {
+    return typeof window === "undefined" ? null : localStorage.getItem(CHAVE_CIDADE_DO_FEED);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cidade das peladas do feed: a do perfil, ou outra escolhida pra dar uma olhada (viagem).
+ * A outra fica só neste aparelho; perfil, ranking e notificações continuam na cidade do perfil.
+ */
+export function useCidadeDoFeed(perfilCidade: string | null) {
+  const [salva, setSalva] = useState<string | null>(lerCidadeSalva);
+  const outra = !!salva && salva !== perfilCidade;
+
+  function guardar(valor: string | null) {
+    try {
+      if (valor) localStorage.setItem(CHAVE_CIDADE_DO_FEED, valor);
+      else localStorage.removeItem(CHAVE_CIDADE_DO_FEED);
+    } catch {
+      // sem localStorage (modo privado): vale só enquanto a tela estiver aberta
+    }
+    setSalva(valor);
+  }
+
+  return {
+    cidade: outra ? salva : perfilCidade,
+    outra,
+    /** escolher a própria cidade do perfil é o mesmo que voltar */
+    trocar: (nova: string) => guardar(nova === perfilCidade ? null : nova),
+    voltar: () => guardar(null),
+  };
 }

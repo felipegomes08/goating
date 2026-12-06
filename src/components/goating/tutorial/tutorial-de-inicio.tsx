@@ -95,9 +95,17 @@ export function TutorialDeInicio() {
     },
     {
       rota: "/",
-      alvo: "aba-campeonatos",
-      titulo: "Campeonatos",
-      texto: "Em breve: campeonatos entre times, com tabela e mata-mata. Fica de olho 👀",
+      alvo: "seletor-secao",
+      titulo: "Peladas, Galera e Campeonatos",
+      texto:
+        "Toque aqui pra trocar. Na Galera, o pessoal posta o resumo da pelada, o MVP e a cartinha e reage com 🔥🧊😮👍. Campeonatos vêm em breve.",
+    },
+    {
+      rota: "/",
+      alvo: "stories",
+      titulo: "Stories de 24h",
+      texto:
+        'Nas bolinhas ficam os stories de quem você segue. O seu você posta na hora de compartilhar uma arte: é só marcar "Postar também no Goating".',
     },
     {
       rota: "/",

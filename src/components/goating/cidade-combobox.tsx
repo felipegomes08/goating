@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,9 +23,7 @@ type CidadeOpcao = { label: string };
 
 /** Busca a lista oficial de municípios do Brasil na API pública do IBGE. */
 async function buscarMunicipiosIBGE(): Promise<CidadeOpcao[]> {
-  const resposta = await fetch(
-    "https://servicodados.ibge.gov.br/api/v1/localidades/municipios",
-  );
+  const resposta = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios");
   if (!resposta.ok) throw new Error("Não deu pra carregar a lista de cidades do IBGE.");
   const dados = (await resposta.json()) as MunicipioIBGE[];
   const vistos = new Set<string>();
@@ -49,10 +47,13 @@ export function CidadeCombobox({
   value,
   onChange,
   placeholder = "Selecione sua cidade",
+  gatilho,
 }: {
   value: string | null;
   onChange: (cidade: string) => void;
   placeholder?: string;
+  /** botão próprio que abre a lista (ex.: o chip "Trocar" do feed); sem ele, o campo largo */
+  gatilho?: ReactNode;
 }) {
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
@@ -74,24 +75,29 @@ export function CidadeCombobox({
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          role="combobox"
-          aria-expanded={aberto}
-          className="w-full justify-between font-normal"
-        >
-          <span className={cn("truncate", !value && "text-muted-foreground")}>
-            {value || placeholder}
-          </span>
-          {municipios.isLoading ? (
-            <Loader2 className="ml-2 size-4 shrink-0 animate-spin opacity-50" />
-          ) : (
-            <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
-          )}
-        </Button>
+        {gatilho ?? (
+          <Button
+            type="button"
+            variant="outline"
+            role="combobox"
+            aria-expanded={aberto}
+            className="w-full justify-between font-normal"
+          >
+            <span className={cn("truncate", !value && "text-muted-foreground")}>
+              {value || placeholder}
+            </span>
+            {municipios.isLoading ? (
+              <Loader2 className="ml-2 size-4 shrink-0 animate-spin opacity-50" />
+            ) : (
+              <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
+            )}
+          </Button>
+        )}
       </PopoverTrigger>
-      <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+      <PopoverContent
+        className={cn("p-0", gatilho ? "w-72" : "w-[var(--radix-popover-trigger-width)]")}
+        align="start"
+      >
         <Command shouldFilter={false}>
           <CommandInput
             value={termo}
@@ -116,10 +122,7 @@ export function CidadeCombobox({
                     }}
                   >
                     <Check
-                      className={cn(
-                        "mr-2 size-4",
-                        value === c.label ? "opacity-100" : "opacity-0",
-                      )}
+                      className={cn("mr-2 size-4", value === c.label ? "opacity-100" : "opacity-0")}
                     />
                     {c.label}
                   </CommandItem>

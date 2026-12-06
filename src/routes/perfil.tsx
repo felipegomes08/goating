@@ -678,6 +678,11 @@ function Perfil() {
       {compartilhando && (
         <FolhaCartao
           dados={dadosDoCartao}
+          noGoating={
+            userId
+              ? { tipo: "cartinha", ref: userId, dados: { ...dadosDoCartao, capa: salvo.capa } }
+              : undefined
+          }
           nomeDoArquivo={`goating-${perfil.handle ?? "cartao"}.png`}
           onFechar={() => setCompartilhando(false)}
         />
@@ -765,6 +770,15 @@ function Perfil() {
         <FolhaCartao
           titulo="Sua conquista"
           dados={{ ...dadosDoCartao, conquista }}
+          noGoating={
+            userId
+              ? {
+                  tipo: "cartinha",
+                  ref: userId,
+                  dados: { ...dadosDoCartao, capa: salvo.capa, conquista },
+                }
+              : undefined
+          }
           nomeDoArquivo={`goating-${perfil.handle ?? "conquista"}-subi-de-nivel.png`}
           onFechar={() => setCompartilhandoConquista(false)}
         />

@@ -94,6 +94,7 @@ export function StoriesDaTurma({
         <VisorDeStories
           grupo={grupoAberto}
           turma={turma}
+          userId={userId}
           onFechar={() => setAberto(null)}
           onViuTudo={() => void marcarVisto(grupoAberto.grupo)}
         />

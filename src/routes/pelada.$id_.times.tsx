@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowLeft,
   ClipboardPaste,
   Link2,
+  Mic,
   Palette,
   Minus,
   Pencil,
@@ -21,13 +23,18 @@ import { useSession } from "@/hooks/use-session";
 import { useVoltar } from "@/hooks/use-voltar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { BuscaJogador, type PerfilAchado } from "@/components/goating/busca-jogador";
+import {
+  FolhaAdicionarNomes,
+  type ModoDeAdicionar,
+} from "@/components/goating/folha-adicionar-nomes";
 import { FolhaNome } from "@/components/goating/folha-nome";
 import { FolhaTimes } from "@/components/goating/folha-times";
 import { FolhaVincular } from "@/components/goating/folha-vincular";
 import { QuadroTimes } from "@/components/goating/quadro-times";
 import { cn } from "@/lib/utils";
+import { ditadoDisponivel } from "@/lib/ditado";
 import {
   compartilhar,
   overallDoPerfil,
@@ -92,8 +99,12 @@ function TimesDaPelada() {
       return "estrelas";
     }
   });
-  const [texto, setTexto] = useState("");
+  const [avulso, setAvulso] = useState("");
+  const [folhaNomes, setFolhaNomes] = useState<ModoDeAdicionar | null>(null);
+  const [podeDitar, setPodeDitar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
+  // jogador do elenco que o aviso mandou olhar: pisca por um instante
+  const [realce, setRealce] = useState<string | null>(null);
   const [renomeando, setRenomeando] = useState<{ memberId: string; nome: string } | null>(null);
 
   const dados = consulta.data;
@@ -119,6 +130,9 @@ function TimesDaPelada() {
   });
   const novoNaTurma = (j: JogadorDoDia) =>
     !j.userId && !!comHistorico.data && !comHistorico.data.has(j.memberId);
+  useEffect(() => {
+    void ditadoDisponivel().then(setPodeDitar);
+  }, []);
   useEffect(() => {
     if (!dados?.souOrganizador) return;
     setJogadores(dados.jogadores);
@@ -161,6 +175,19 @@ function TimesDaPelada() {
   const temTimes = times.some((t) => t.length > 0);
   const prontoPraJogar = times.filter((t) => t.length > 0).length >= 2;
   const comOverall = jogadores.filter((j) => j.overall !== null).length;
+  const porNome = (a: JogadorDoDia, b: JogadorDoDia) => a.nome.localeCompare(b.nome);
+  const semPosicao = jogadores.filter((j) => !j.posicao).sort(porNome);
+  const comNotaPadrao = jogadores
+    .filter((j) => j.notaPadrao && !(base === "overall" && j.overall !== null))
+    .sort(porNome);
+
+  function irPara(memberId: string) {
+    document
+      .querySelector(`[data-elenco="${memberId}"]`)
+      ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setRealce(memberId);
+    setTimeout(() => setRealce((r) => (r === memberId ? null : r)), 1600);
+  }
 
   async function gravarTimes(lista: JogadorDoDia[]) {
     setJogadores(lista);
@@ -279,7 +306,13 @@ function TimesDaPelada() {
     memberId: string,
     mudanca: { posicao?: string | null; estrelas?: number },
   ) {
-    setJogadores((lista) => lista.map((j) => (j.memberId === memberId ? { ...j, ...mudanca } : j)));
+    setJogadores((lista) =>
+      lista.map((j) =>
+        j.memberId === memberId
+          ? { ...j, ...mudanca, ...(mudanca.estrelas ? { notaPadrao: false } : {}) }
+          : j,
+      ),
+    );
     const { error } = await supabase.from("crew_members").update(mudanca).eq("id", memberId);
     if (error) toast.error("Não deu pra salvar esse jogador.");
   }
@@ -316,6 +349,7 @@ function TimesDaPelada() {
               nome: destino.nome,
               posicao: destino.posicao ?? j.posicao,
               estrelas: destino.estrelas ?? j.estrelas,
+              notaPadrao: destino.estrelas === null && !!j.notaPadrao,
             }
           : j,
       ),
@@ -386,6 +420,7 @@ function TimesDaPelada() {
         estrelas: conhecido?.estrelas ?? membro.estrelas ?? ESTRELAS_PADRAO,
         overall: conhecido?.overall ?? null,
         time,
+        notaPadrao: conhecido ? !!conhecido.notaPadrao : membro.estrelas === null,
       });
     }
     setConfirmadosFora((fora) => fora.filter((f) => !novos.some((n) => n.memberId === f.memberId)));
@@ -393,11 +428,12 @@ function TimesDaPelada() {
     return novos.length;
   }
 
-  async function adicionarDaLista() {
+  /** Lista colada do WhatsApp ou nomes falados (um por linha). Devolve true se adicionou. */
+  async function adicionarDaLista(texto: string) {
     const lida = lerLista(texto);
     if (lida.nomes.length === 0) {
       toast.error("Não achei nenhum nome nessa lista.");
-      return;
+      return false;
     }
     setOcupado(true);
     try {
@@ -419,9 +455,27 @@ function TimesDaPelada() {
             : `${total} ${total === 1 ? "jogador entrou" : "jogadores entraram"} no elenco.`,
         );
       }
-      setTexto("");
+      return true;
     } catch {
       toast.error("Não deu pra adicionar a lista. Confere a internet.");
+      return false;
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  /** Um jogador só, pelo nome (quem chegou depois, quem não estava na lista). */
+  async function adicionarAvulso() {
+    const nome = avulso.replace(/\s+/g, " ").trim();
+    if (!nome) return;
+    setOcupado(true);
+    try {
+      const total = await adicionarNomes([{ nome, time: null }]);
+      if (total === 0) toast(`${nome} já está no elenco.`);
+      else toast.success(`${nome} entrou no elenco.`);
+      setAvulso("");
+    } catch {
+      toast.error("Não deu pra adicionar esse jogador. Confere a internet.");
     } finally {
       setOcupado(false);
     }
@@ -442,17 +496,17 @@ function TimesDaPelada() {
         membro = criado;
         setMembros((atuais) => [...atuais, criado]);
       }
+      const estrelas =
+        membro.estrelas ?? estrelasDoOverall(perfil.overall, perfil.avaliacoes_recebidas);
       const novo: JogadorDoDia = {
         memberId: membro.id,
         userId: perfil.id,
         nome: membro.nome,
         posicao: membro.posicao ?? perfil.posicao_preferida,
-        estrelas:
-          membro.estrelas ??
-          estrelasDoOverall(perfil.overall, perfil.avaliacoes_recebidas) ??
-          ESTRELAS_PADRAO,
+        estrelas: estrelas ?? ESTRELAS_PADRAO,
         overall: overallDoPerfil(perfil),
         time: null,
+        notaPadrao: estrelas === null,
       };
       setConfirmadosFora((fora) => fora.filter((f) => f.memberId !== novo.memberId));
       await gravarTimes([...jogadores.filter((j) => j.memberId !== novo.memberId), novo]);
@@ -499,26 +553,46 @@ function TimesDaPelada() {
       </header>
 
       <div className="space-y-5 p-4">
-        <section className="space-y-2 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
+        <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <ClipboardPaste className="size-4 text-primary" /> Colar lista do WhatsApp
+            <Passo n={1} /> Quem vai jogar
           </h2>
-          <Textarea
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-            rows={4}
-            placeholder={
-              "1- João\n2- Pedrinho\n3- Carlão\n\nOu um nome só, pra quem chegou depois."
-            }
-          />
-          <Button
-            variant="secondary"
-            className="w-full"
-            disabled={ocupado || !texto.trim()}
-            onClick={adicionarDaLista}
+          {/* um nome só: quem chegou depois ou não estava na lista */}
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void adicionarAvulso();
+            }}
           >
-            Adicionar ao elenco
-          </Button>
+            <Input
+              value={avulso}
+              maxLength={40}
+              onChange={(e) => setAvulso(e.target.value)}
+              placeholder="Nome do jogador"
+              aria-label="Nome do jogador"
+              enterKeyHint="done"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              aria-label="Adicionar jogador"
+              disabled={ocupado || !avulso.trim()}
+              className="shrink-0"
+            >
+              <Plus className="size-5" />
+            </Button>
+          </form>
+          <div className={cn("grid gap-2", podeDitar ? "grid-cols-2" : "grid-cols-1")}>
+            <Button variant="outline" onClick={() => setFolhaNomes("colar")}>
+              <ClipboardPaste className="mr-2 size-4" /> Colar lista do Zap
+            </Button>
+            {podeDitar && (
+              <Button variant="outline" onClick={() => setFolhaNomes("falar")}>
+                <Mic className="mr-2 size-4" /> Falar os nomes
+              </Button>
+            )}
+          </div>
           <BuscaJogador
             ignorar={jogadores.flatMap((j) => (j.userId ? [j.userId] : []))}
             ocupado={ocupado}
@@ -534,7 +608,29 @@ function TimesDaPelada() {
 
         {jogadores.length > 0 && (
           <section>
-            <h2 className="mb-1 text-sm font-bold text-foreground">Elenco ({jogadores.length})</h2>
+            <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
+              <Passo n={2} /> Elenco ({jogadores.length})
+            </h2>
+            {(semPosicao.length > 0 || comNotaPadrao.length > 0) && (
+              <div className="mb-2 space-y-1.5">
+                {semPosicao.length > 0 && (
+                  <AvisoDoElenco onClick={() => irPara(semPosicao[0]!.memberId)}>
+                    {semPosicao.length === 1
+                      ? `${semPosicao[0]!.nome} está sem posição.`
+                      : `${semPosicao.length} jogadores sem posição.`}{" "}
+                    Marque pra dividir bem defesa, meio e ataque.
+                  </AvisoDoElenco>
+                )}
+                {comNotaPadrao.length > 0 && base === "estrelas" && (
+                  <AvisoDoElenco onClick={() => irPara(comNotaPadrao[0]!.memberId)}>
+                    {comNotaPadrao.length === 1
+                      ? `${comNotaPadrao[0]!.nome} está com 3★ de padrão.`
+                      : `${comNotaPadrao.length} jogadores com 3★ de padrão.`}{" "}
+                    Ajuste as estrelas pra deixar os times justos.
+                  </AvisoDoElenco>
+                )}
+              </div>
+            )}
             <div className="mb-2 flex gap-1 rounded-xl bg-foreground/[0.06] p-1">
               {(
                 [
@@ -571,79 +667,107 @@ function TimesDaPelada() {
               {[...jogadores]
                 .sort((a, b) => a.nome.localeCompare(b.nome))
                 .map((j) => (
-                  <div key={j.memberId} className="flex items-center gap-2 px-3 py-2">
-                    <div className="min-w-0 flex-1">
-                      <button
-                        type="button"
-                        aria-label={`Corrigir o nome de ${j.nome}`}
-                        onClick={() => setRenomeando({ memberId: j.memberId, nome: j.nome })}
-                        className="flex max-w-full items-center gap-1.5 text-left"
-                      >
-                        <span className="truncate text-sm font-semibold text-foreground">
-                          {j.nome}
-                        </span>
-                        <Pencil className="size-3 shrink-0 text-muted-foreground" />
-                      </button>
-                      {novoNaTurma(j) && (
+                  <div
+                    key={j.memberId}
+                    data-elenco={j.memberId}
+                    className={cn(
+                      "scroll-mt-24 space-y-1.5 px-3 py-2 transition-colors",
+                      realce === j.memberId && "bg-tier-ouro/15",
+                    )}
+                  >
+                    <div className="flex items-center gap-2">
+                      <div className="min-w-0 flex-1">
                         <button
                           type="button"
-                          onClick={() => setVinculando({ memberId: j.memberId, nome: j.nome })}
-                          className="mt-0.5 flex items-center gap-1 rounded-full bg-tier-ouro/15 px-2 py-0.5 text-[10px] font-bold text-amber-700"
+                          aria-label={`Corrigir o nome de ${j.nome}`}
+                          onClick={() => setRenomeando({ memberId: j.memberId, nome: j.nome })}
+                          className="flex max-w-full items-center gap-1.5 text-left"
                         >
-                          <Link2 className="size-3" /> Novo na turma · já é da turma?
+                          <span className="truncate text-sm font-semibold text-foreground">
+                            {j.nome}
+                          </span>
+                          <Pencil className="size-3 shrink-0 text-muted-foreground" />
                         </button>
-                      )}
-                    </div>
-                    <select
-                      aria-label={`Posição de ${j.nome}`}
-                      value={j.posicao ?? ""}
-                      onChange={(e) =>
-                        atualizarMembro(j.memberId, { posicao: e.target.value || null })
-                      }
-                      className="h-8 rounded-lg border border-input bg-background px-1 text-xs font-bold text-foreground"
-                    >
-                      <option value="">—</option>
-                      {POSICOES.map((p) => (
-                        <option key={p} value={p}>
-                          {p}
-                        </option>
-                      ))}
-                    </select>
-                    {base === "overall" && j.overall !== null ? (
-                      <span
-                        className="w-[110px] text-right text-base font-extrabold text-primary tabular-nums"
-                        aria-label={`Overall de ${j.nome}`}
-                      >
-                        {j.overall}
-                      </span>
-                    ) : (
-                      <div className="flex" role="group" aria-label={`Estrelas de ${j.nome}`}>
-                        {[1, 2, 3, 4, 5].map((n) => (
+                        {novoNaTurma(j) && (
                           <button
-                            key={n}
                             type="button"
-                            aria-label={`${n} estrela${n === 1 ? "" : "s"}`}
-                            onClick={() => atualizarMembro(j.memberId, { estrelas: n })}
-                            className="p-0.5"
+                            onClick={() => setVinculando({ memberId: j.memberId, nome: j.nome })}
+                            className="mt-0.5 flex items-center gap-1 rounded-full bg-tier-ouro/15 px-2 py-0.5 text-[10px] font-bold text-amber-700"
                           >
-                            <Star
-                              className={cn(
-                                "size-5",
-                                n <= j.estrelas ? "fill-tier-ouro text-tier-ouro" : "text-border",
-                              )}
-                            />
+                            <Link2 className="size-3" /> Novo na turma · já é da turma?
                           </button>
-                        ))}
+                        )}
                       </div>
-                    )}
-                    <button
-                      type="button"
-                      aria-label={`Tirar ${j.nome} do elenco`}
-                      onClick={() => remover(j.memberId)}
-                      className="flex size-8 items-center justify-center rounded-lg text-muted-foreground"
-                    >
-                      <X className="size-4" />
-                    </button>
+                      {base === "overall" && j.overall !== null ? (
+                        <span
+                          className="text-base font-extrabold text-primary tabular-nums"
+                          aria-label={`Overall de ${j.nome}`}
+                        >
+                          {j.overall}
+                        </span>
+                      ) : (
+                        <div
+                          className={cn(
+                            "flex rounded-lg",
+                            j.notaPadrao && "ring-1 ring-tier-ouro ring-offset-1",
+                          )}
+                          role="group"
+                          aria-label={`Estrelas de ${j.nome}`}
+                        >
+                          {[1, 2, 3, 4, 5].map((n) => (
+                            <button
+                              key={n}
+                              type="button"
+                              aria-label={`${n} estrela${n === 1 ? "" : "s"}`}
+                              onClick={() => atualizarMembro(j.memberId, { estrelas: n })}
+                              className="p-0.5"
+                            >
+                              <Star
+                                className={cn(
+                                  "size-5",
+                                  n > j.estrelas
+                                    ? "text-border"
+                                    : j.notaPadrao
+                                      ? "fill-tier-ouro/35 text-tier-ouro/60"
+                                      : "fill-tier-ouro text-tier-ouro",
+                                )}
+                              />
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Tirar ${j.nome} do elenco`}
+                        onClick={() => remover(j.memberId)}
+                        className="flex size-8 items-center justify-center rounded-lg text-muted-foreground"
+                      >
+                        <X className="size-4" />
+                      </button>
+                    </div>
+                    {/* posição num toque; tocar de novo na marcada tira */}
+                    <div className="flex gap-1" role="group" aria-label={`Posição de ${j.nome}`}>
+                      {POSICOES.map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          aria-pressed={j.posicao === p}
+                          onClick={() =>
+                            atualizarMembro(j.memberId, { posicao: j.posicao === p ? null : p })
+                          }
+                          className={cn(
+                            "flex-1 rounded-md border py-1 text-[11px] font-bold transition-colors",
+                            j.posicao === p
+                              ? "border-primary bg-primary text-primary-foreground"
+                              : j.posicao
+                                ? "border-border text-muted-foreground"
+                                : "border-tier-ouro/50 text-foreground/70",
+                          )}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 ))}
             </div>
@@ -653,7 +777,9 @@ function TimesDaPelada() {
         {jogadores.length >= 2 && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-bold text-foreground">Times</h2>
+              <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+                <Passo n={3} /> Times
+              </h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -734,6 +860,14 @@ function TimesDaPelada() {
         />
       )}
 
+      {folhaNomes && (
+        <FolhaAdicionarNomes
+          modo={folhaNomes}
+          onAdicionar={adicionarDaLista}
+          onFechar={() => setFolhaNomes(null)}
+        />
+      )}
+
       {editandoTimes && (
         <FolhaTimes
           numTimes={numTimes}
@@ -755,5 +889,28 @@ function TimesDaPelada() {
         />
       )}
     </div>
+  );
+}
+
+/** Numerozinho dos passos da tela: 1 quem joga, 2 elenco, 3 times. */
+function Passo({ n }: { n: number }) {
+  return (
+    <span className="flex size-5 items-center justify-center rounded-full bg-primary text-[11px] font-black text-primary-foreground">
+      {n}
+    </span>
+  );
+}
+
+/** Aviso do que falta pro sorteio sair justo; tocar leva até o jogador. */
+function AvisoDoElenco({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex w-full items-start gap-2 rounded-xl border border-tier-ouro/50 bg-tier-ouro/10 px-3 py-2 text-left text-xs font-semibold text-amber-800"
+    >
+      <AlertTriangle className="mt-px size-4 shrink-0" />
+      <span>{children}</span>
+    </button>
   );
 }

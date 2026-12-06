@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Crown, ListOrdered, Share2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/hooks/use-session";
 import { useAvatarUrl } from "@/hooks/use-avatar";
 import { FolhaCartao } from "@/components/goating/folha-cartao";
 import { FolhaAvaliacoesDaPelada } from "@/components/goating/folha-avaliacoes-da-pelada";
@@ -29,6 +30,7 @@ export function DestaqueDoMvp({
   abrirAvaliacoes?: boolean;
   pelada: { titulo: string; data: string; crew_id: string | null; temPlacar: boolean };
 }) {
+  const { userId } = useSession();
   const [compartilhando, setCompartilhando] = useState(false);
   const [vendoAvaliacoes, setVendoAvaliacoes] = useState(abrirAvaliacoes);
 
@@ -150,6 +152,7 @@ export function DestaqueDoMvp({
         <FolhaCartao
           gerar={() => gerarCartaoMvp(dados)}
           titulo="Cartão do MVP"
+          noGoating={userId === mvpId ? { tipo: "mvp", ref: matchId, dados } : undefined}
           nomeDoArquivo={`goating-mvp-${perfil.handle ?? "da-partida"}.png`}
           onFechar={() => setCompartilhando(false)}
         />
