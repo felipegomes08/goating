@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
 import {
   CalendarDays,
@@ -82,6 +82,26 @@ function Feed() {
   const { cidade, outra, trocar, voltar } = useCidadeDoFeed(cidadeDoPerfil);
   const feed = useFeed(carregandoPerfil ? null : userId, cidade);
   const rolou = useRolou();
+  // o topo encolhe ao rolar; em lista curta isso deixava a página sem rolagem, ela voltava pro
+  // topo, o topo crescia de novo e ficava tremendo. Um espaço no fim repõe a altura que sumiu.
+  const topo = useRef<HTMLDivElement>(null);
+  const alturaCheia = useRef(0);
+  const [repor, setRepor] = useState(0);
+  useEffect(() => {
+    const el = topo.current;
+    if (!el) return;
+    const medir = () => {
+      const altura = el.offsetHeight;
+      if (!rolou) {
+        alturaCheia.current = altura;
+        setRepor(0);
+      } else setRepor(Math.max(0, alturaCheia.current - altura));
+    };
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [rolou]);
 
   // bolinha de post novo na Galera; abrir (e sair de) a seção conta como "vi tudo"
   const temPostNovo = useTemPostNovo(userId) && !vendoGalera;
@@ -94,10 +114,17 @@ function Feed() {
   const aba: Aba = abaDaUrl ?? (feed.data?.temPendencia ? "finalizadas" : "proximas");
 
   // a busca saiu do feed por enquanto (pouco usada); a lista é a da aba inteira
-  const lista = (aba === "finalizadas" ? feed.data?.finalizadas : feed.data?.proximas) ?? [];
+  // vendo outra cidade (viagem): as próximas são só as de lá, nem as minhas daqui aparecem
+  const lista =
+    (aba === "finalizadas"
+      ? feed.data?.finalizadas
+      : outra
+        ? feed.data?.proximas.filter((p) => p.cidade === cidade)
+        : feed.data?.proximas) ?? [];
   const aAvaliar = feed.data?.aAvaliar ?? 0;
   // em "Próximas" a pelada que falta avaliar fica fixa no topo (nas finalizadas ela já vem primeiro)
-  const faltaAvaliar = aba === "proximas" ? pendentesDeAvaliacao(feed.data?.finalizadas ?? []) : [];
+  const faltaAvaliar =
+    aba === "proximas" && !outra ? pendentesDeAvaliacao(feed.data?.finalizadas ?? []) : [];
 
   // quem não entrou vê a apresentação do app (o que é, entrar, política de privacidade)
   if (!carregando && !userId) return <Apresentacao />;
@@ -105,7 +132,7 @@ function Feed() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
       {/* cabeçalho, stories e abas ficam presos no topo; ao rolar, encolhem (stories menores, sem o título) */}
-      <div className="sticky top-[var(--topo)] z-20 rounded-b-3xl bg-primary px-4">
+      <div ref={topo} className="sticky top-[var(--topo)] z-20 rounded-b-3xl bg-primary px-4">
         <header className={cn("transition-all duration-200", rolou ? "pt-2" : "pt-3")}>
           {/* como o Instagram: seção à esquerda, logo no meio, avisos à direita */}
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
@@ -250,13 +277,18 @@ function Feed() {
             <Vazio
               icone={<CalendarPlus className="size-7 text-primary" strokeWidth={1.8} />}
               titulo={`Nenhuma pelada em ${cidade} nos próximos ${DIAS_NO_FEED} dias`}
-              texto="Toque no + aqui embaixo pra organizar a primeira."
+              texto={
+                outra && cidadeDoPerfil
+                  ? `Ainda não marcaram pelada lá. Toque em "voltar pra ${cidadeDoPerfil}" lá em cima pra ver as suas.`
+                  : "Toque no + aqui embaixo pra organizar a primeira."
+              }
             />
           )
         ) : (
           lista.map((p) => <MatchCard key={p.id} pelada={p} />)
         )}
       </main>
+      {repor > 0 && <div aria-hidden style={{ height: repor }} />}
 
       <PuxarParaAtualizar />
       <BottomNav />

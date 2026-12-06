@@ -33,13 +33,9 @@ async function pluginNativo() {
 }
 
 export async function ditadoDisponivel() {
-  if (noApp()) {
-    try {
-      return (await (await pluginNativo()).available()).available;
-    } catch {
-      return false;
-    }
-  }
+  // no app o plugin vem junto sempre: o botão aparece e, se o celular não deixar, avisa ao tocar
+  // (no iPhone o "available" dava falso antes de pedir a permissão e o botão sumia)
+  if (noApp()) return true;
   return reconhecedorWeb() !== null;
 }
 
@@ -69,6 +65,16 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
     }
   } catch {
     onErro("Não deu pra usar o microfone agora.");
+    return null;
+  }
+  const disponivel = await voz
+    .available()
+    .then((r) => r.available)
+    .catch(() => false);
+  if (!disponivel) {
+    onErro(
+      "O reconhecimento de voz do celular está desligado. Ative o Ditado nos ajustes do teclado e tente de novo.",
+    );
     return null;
   }
 

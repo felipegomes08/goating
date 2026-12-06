@@ -24,6 +24,16 @@ import { Avatar } from "@/components/goating/feed/cartao-publicacao";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
+/** Meus stories que eu mesmo já abri (só neste aparelho): o anel do "Seu story" fica cinza. */
+const CHAVE_MEUS_VISTOS = "goating-meus-stories-vistos";
+function lerMeusVistos(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_MEUS_VISTOS) ?? "[]") as string[];
+  } catch {
+    return [];
+  }
+}
+
 const ANEL_NOVO =
   "bg-[conic-gradient(from_200deg,var(--color-mint),#2bb673,var(--color-tier-ouro),var(--color-mint))]";
 
@@ -181,13 +191,26 @@ export function StoriesDoFeed({
   const minhaFoto = useAvatarUrl(fotoCaminho);
   const [aberto, setAberto] = useState<string | null>(null);
   const [comoPostar, setComoPostar] = useState(false);
+  const [meusVistos, setMeusVistos] = useState<string[]>(lerMeusVistos);
 
   const grupos = stories.data ?? [];
   const meu = grupos.find((g) => g.autorId === userId);
   const outros = grupos.filter((g) => g.autorId !== userId);
   const grupoAberto = grupos.find((g) => g.autorId === aberto);
 
+  // como no Instagram: depois de ver os próprios stories o anel fica cinza (o story continua lá)
+  const viMeusTodos = !!meu && meu.stories.every((s) => meusVistos.includes(s.id));
+
   function fechar() {
+    if (meu && aberto === meu.autorId) {
+      const ids = meu.stories.map((s) => s.id);
+      setMeusVistos(ids);
+      try {
+        localStorage.setItem(CHAVE_MEUS_VISTOS, JSON.stringify(ids));
+      } catch {
+        // sem armazenamento: só não lembra
+      }
+    }
     setAberto(null);
     void queryClient.invalidateQueries({ queryKey: ["stories-feed"] });
   }
@@ -234,7 +257,7 @@ export function StoriesDoFeed({
             className="block active:scale-95"
           >
             {bolinha(
-              !meu,
+              !meu || viMeusTodos,
               <Avatar
                 foto={minhaFoto}
                 nome={nome}
