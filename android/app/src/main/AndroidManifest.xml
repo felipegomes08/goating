@@ -50,4 +50,6 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- alarme do fim do tempo no placar -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- o microfone (ditado de nomes no sorteio) é opcional: aparelho sem microfone continua instalando o app -->
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
 </manifest>
