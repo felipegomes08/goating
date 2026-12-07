@@ -1,4 +1,6 @@
 # Build do app de iPhone no Codemagic (não temos Mac): gera o .ipa assinado e manda pro TestFlight.
+# O workflow "ios-loja" faz o mesmo build e já manda pra revisão da App Store (sem precisar entrar
+# no App Store Connect), com o "O que há de novo" do release_notes.json.
 #
 # Antes de rodar, no painel do Codemagic (Teams > Integrations > Developer Portal):
 #   ligar a integração com o App Store Connect com o nome "Goating ASC" (chave de API da Apple,
@@ -9,9 +11,9 @@ workflows:
     name: iPhone para o TestFlight
     instance_type: mac_mini_m2
     max_build_duration: 60
-    integrations:
+    integrations: &integracoes
       app_store_connect: Goating ASC
-    environment:
+    environment: &ambiente
       # Perfil e certificado guardados no Codemagic (Settings > Code signing identities).
       # O perfil "v2" já tem Associated Domains (links do goating.com.br abrindo no app).
       # Se mudar alguma capability no App ID: gerar o perfil de novo no site da Apple e
@@ -31,7 +33,7 @@ workflows:
         VITE_TURNSTILE_SITE_KEY: 0x4AAAAAAFSzKAOK84jrCZ90
     triggering:
       events: []
-    scripts:
+    scripts: &passos
       - name: Dependências
         script: npm ci
       - name: Site estático do app
@@ -46,10 +48,30 @@ workflows:
         script: xcode-project use-profiles
       - name: Gerar o .ipa
         script: xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
-    artifacts:
+    artifacts: &artefatos
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
         submit_to_testflight: true
+
+  ios-loja:
+    name: iPhone para a App Store (revisão)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations: *integracoes
+    environment: *ambiente
+    triggering:
+      events: []
+    scripts: *passos
+    artifacts: *artefatos
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+        # cria a versão (a do MARKETING_VERSION), escolhe este build e manda pra revisão
+        submit_to_app_store: true
+        cancel_previous_submissions: true
+        # aprovou, já sai na loja
+        release_type: AFTER_APPROVAL
