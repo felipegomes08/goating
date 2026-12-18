@@ -53,6 +53,7 @@ import {
   ordenarGoleiros,
   type ColunaGoleiro,
   TabelaRanking,
+  desempateDoRanking,
   formatarMedia,
   type ColunaRanking,
   type LinhaRanking,
@@ -442,10 +443,8 @@ function PaginaDaTurma() {
     [...lista].sort(
       (a, b) =>
         b[ordem] - a[ordem] ||
-        // desempate: vitórias, depois gols
-        b.vitorias - a.vitorias ||
-        b.gols - a.gols ||
-        a.nome.localeCompare(b.nome),
+        // desempate: vitórias, MVPs, menos jogos
+        desempateDoRanking(a, b),
     );
   const linhas = ordenar(ranking.data ?? []);
   // posições antes da última pelada, na mesma ordem: viram as setinhas de subiu/caiu

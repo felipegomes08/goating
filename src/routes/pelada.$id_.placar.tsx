@@ -10,6 +10,7 @@ import {
   Play,
   Plus,
   RotateCcw,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
@@ -36,6 +37,7 @@ import { usePlacarAoVivo } from "@/hooks/use-placar-ao-vivo";
 import { TourDoPlacar } from "@/components/goating/tutorial/tours-da-pelada";
 import { EntradaDeJogador } from "@/components/goating/entrada-de-jogador";
 import { carregarElenco, podeGerirPelada, type LinhaElenco } from "@/lib/placar/dados";
+import { goleirosFixosLigados } from "@/lib/placar/sorteio";
 import {
   NOME_DO_LANCE,
   TIPOS_DE_LANCE,
@@ -137,6 +139,7 @@ function PlacarDaPelada() {
     | { tipo: "editar-jogo"; jogoId: string }
     | { tipo: "goleiro"; lado: Lado }
     | { tipo: "assumir" }
+    | { tipo: "zerar" }
     | null
   >(null);
   // quem entrou no elenco com o jogo rolando (a consulta do elenco é carregada uma vez só)
@@ -386,6 +389,13 @@ function PlacarDaPelada() {
       : "Sem autor / contra";
   const encerrados = estado.jogos.filter((j) => j.encerrado);
   const posicaoDe = (memberId: string) => elenco.find((j) => j.memberId === memberId)?.posicao;
+  // goleiros fixos: sem time, um em cada gol. A ordem guardada no placar diz quem fica em qual
+  // lado (o "trocar" inverte); goleiro novo entra no fim.
+  const goleirosDoElenco = elenco.filter((j) => j.posicao === "GOL").map((j) => j.memberId);
+  const ordemGuardada = (estado.coringas ?? []).filter((m) => goleirosDoElenco.includes(m));
+  const coringas = goleirosFixosLigados(pelada.goleiros_fixos, numTimes, goleirosDoElenco.length)
+    ? [...ordemGuardada, ...goleirosDoElenco.filter((m) => !ordemGuardada.includes(m))]
+    : [];
 
   function mudarAtual(fn: (jogo: Jogo) => Jogo) {
     setEstado((e) => {
@@ -403,16 +413,22 @@ function PlacarDaPelada() {
 
   function iniciarJogo(times: [number, number]) {
     liberarAudio();
-    const lados: [string[], string[]] = [
-      elenco.filter((j) => j.time === times[0]).map((j) => j.memberId),
-      elenco.filter((j) => j.time === times[1]).map((j) => j.memberId),
-    ];
+    const doTime = (time: number) =>
+      elenco
+        .filter((j) => j.time === time && !coringas.includes(j.memberId))
+        .map((j) => j.memberId);
+    const lados: [string[], string[]] = [doTime(times[0]), doTime(times[1])];
     if (lados[0].length === 0 || lados[1].length === 0) {
       toast.error("Um dos times está sem jogador. Ajusta em “Editar times”.");
       return;
     }
+    // goleiro fixo joga o jogo pelo lado do gol dele: conta sofridos, vitória e derrota ali
+    const [golA, golB] = coringas;
+    if (golA) lados[0] = [golA, ...lados[0]];
+    if (golB) lados[1] = [golB, ...lados[1]];
     setEstado((e) => ({
-      v: 1,
+      ...(e ?? estadoVazio()),
+      ...(coringas.length ? { coringas } : {}),
       jogos: [
         ...(e?.jogos ?? []),
         {
@@ -429,8 +445,8 @@ function PlacarDaPelada() {
           vencedor: null,
           // o jogador "GOL" de cada time já entra como goleiro (dá pra trocar no placar)
           goleiros: [
-            goleiroPelaPosicao(lados[0], posicaoDe),
-            goleiroPelaPosicao(lados[1], posicaoDe),
+            golA ?? goleiroPelaPosicao(lados[0], posicaoDe),
+            golB ?? goleiroPelaPosicao(lados[1], posicaoDe),
           ],
         },
       ],
@@ -672,6 +688,35 @@ function PlacarDaPelada() {
     window.scrollTo({ top: 0 });
   }
 
+  /** Goleiros fixos trocam de gol: quem pegava de um lado passa pro outro. */
+  function trocarGoleirosDeGol() {
+    if (coringas.length < 2) return;
+    setEstado((e) =>
+      e ? { ...e, coringas: [coringas[1]!, coringas[0]!, ...coringas.slice(2)] } : e,
+    );
+  }
+
+  /**
+   * Apaga todos os jogos (teste, pelada que não aconteceu). Times, nomes e cores ficam.
+   * Só existe antes de finalizar: nada disso chegou na tabela da turma.
+   */
+  async function recomecarDoZero() {
+    setEstado((e) => ({ ...estadoVazio(), ...(e?.coringas ? { coringas: e.coringas } : {}) }));
+    setProximo(null);
+    setFolha(null);
+    if (pelada.status === "em_andamento") {
+      // volta pro feed e reabre a entrada, como antes do primeiro jogo
+      await supabase
+        .from("matches")
+        .update({ status: "agendada" })
+        .eq("id", id)
+        .eq("status", "em_andamento");
+      await queryClient.invalidateQueries({ queryKey: ["placar", id] });
+      await queryClient.invalidateQueries({ queryKey: ["pelada", id] });
+    }
+    toast.success("Placar zerado. Os times continuam prontos.");
+  }
+
   function reabrirUltimo() {
     setEstado((e) => {
       const ultimo = e?.jogos.at(-1);
@@ -812,6 +857,31 @@ function PlacarDaPelada() {
                   Na espera: {fila.map(nomeTime).join(", ")}
                 </p>
               )}
+              {coringas.length > 0 && (
+                <div className="flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2">
+                  <p className="min-w-0 flex-1 text-xs text-foreground">
+                    🧤 <span className="font-bold">{nomeJogador(coringas[0]!)}</span> pega pro{" "}
+                    {nomeTime(confronto[0])}
+                    {coringas[1] && (
+                      <>
+                        {" "}
+                        · <span className="font-bold">{nomeJogador(coringas[1])}</span> pro{" "}
+                        {nomeTime(confronto[1])}
+                      </>
+                    )}
+                  </p>
+                  {coringas.length >= 2 && (
+                    <button
+                      type="button"
+                      aria-label="Trocar os goleiros de gol"
+                      onClick={trocarGoleirosDeGol}
+                      className="flex shrink-0 items-center gap-1 rounded-lg bg-card px-2 py-1 text-[11px] font-bold text-primary"
+                    >
+                      <ArrowLeftRight className="size-3.5" /> Trocar
+                    </button>
+                  )}
+                </div>
+              )}
               <Button className="w-full" onClick={() => iniciarJogo(confronto)}>
                 <Play className="mr-2 size-4" /> Começar jogo
               </Button>
@@ -899,6 +969,16 @@ function PlacarDaPelada() {
           )}
         </div>
 
+        {!corrigindo && estado.jogos.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setFolha({ tipo: "zerar" })}
+            className="mx-auto mb-4 flex items-center gap-1.5 py-2 text-xs font-semibold text-muted-foreground"
+          >
+            <Trash2 className="size-3.5" /> Recomeçar do zero
+          </button>
+        )}
+
         {encerrados.length > 0 && (
           <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
             {!jaComecou && !corrigindo && (
@@ -941,6 +1021,22 @@ function PlacarDaPelada() {
               </Folha>
             );
           })()}
+
+        {folha?.tipo === "zerar" && (
+          <Folha titulo="Recomeçar do zero?" onFechar={() => setFolha(null)}>
+            <p className="text-sm text-muted-foreground">
+              Apaga {estado.jogos.length === 1 ? "o jogo" : `os ${estado.jogos.length} jogos`} de
+              hoje, com gols, assistências e cartões. Times, nomes e cores continuam. Como a pelada
+              não foi finalizada, nada disso chegou na tabela da turma.
+            </p>
+            <Button variant="destructive" className="w-full" onClick={() => void recomecarDoZero()}>
+              Apagar e recomeçar
+            </Button>
+            <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
+              Cancelar
+            </Button>
+          </Folha>
+        )}
 
         {folha?.tipo === "finalizar" && (
           <Folha

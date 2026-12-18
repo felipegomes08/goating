@@ -22,6 +22,7 @@ import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RankingRouteImport } from './routes/ranking'
 import { Route as RedeRouteImport } from './routes/rede'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as RetrospectivaRouteImport } from './routes/retrospectiva'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TurmasRouteImport } from './routes/turmas'
 import { Route as JogadorIdRouteImport } from './routes/jogador.$id'
@@ -101,6 +102,11 @@ const RedeRoute = RedeRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RetrospectivaRoute = RetrospectivaRouteImport.update({
+  id: '/retrospectiva',
+  path: '/retrospectiva',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SobreRoute = SobreRouteImport.update({
@@ -193,6 +199,7 @@ export interface FileRoutesByFullPath {
   '/ranking': typeof RankingRoute
   '/rede': typeof RedeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/retrospectiva': typeof RetrospectivaRoute
   '/sobre': typeof SobreRoute
   '/turmas': typeof TurmasRoute
   '/jogador/$id': typeof JogadorIdRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/ranking': typeof RankingRoute
   '/rede': typeof RedeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/retrospectiva': typeof RetrospectivaRoute
   '/sobre': typeof SobreRoute
   '/turmas': typeof TurmasRoute
   '/jogador/$id': typeof JogadorIdRoute
@@ -254,6 +262,7 @@ export interface FileRoutesById {
   '/ranking': typeof RankingRoute
   '/rede': typeof RedeRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/retrospectiva': typeof RetrospectivaRoute
   '/sobre': typeof SobreRoute
   '/turmas': typeof TurmasRoute
   '/jogador/$id': typeof JogadorIdRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/rede'
     | '/redefinir-senha'
+    | '/retrospectiva'
     | '/sobre'
     | '/turmas'
     | '/jogador/$id'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/rede'
     | '/redefinir-senha'
+    | '/retrospectiva'
     | '/sobre'
     | '/turmas'
     | '/jogador/$id'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/ranking'
     | '/rede'
     | '/redefinir-senha'
+    | '/retrospectiva'
     | '/sobre'
     | '/turmas'
     | '/jogador/$id'
@@ -377,6 +389,7 @@ export interface RootRouteChildren {
   RankingRoute: typeof RankingRoute
   RedeRoute: typeof RedeRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  RetrospectivaRoute: typeof RetrospectivaRoute
   SobreRoute: typeof SobreRoute
   TurmasRoute: typeof TurmasRoute
   JogadorIdRoute: typeof JogadorIdRoute
@@ -485,6 +498,13 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/retrospectiva': {
+      id: '/retrospectiva'
+      path: '/retrospectiva'
+      fullPath: '/retrospectiva'
+      preLoaderRoute: typeof RetrospectivaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sobre': {
@@ -609,6 +629,7 @@ const rootRouteChildren: RootRouteChildren = {
   RankingRoute: RankingRoute,
   RedeRoute: RedeRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  RetrospectivaRoute: RetrospectivaRoute,
   SobreRoute: SobreRoute,
   TurmasRoute: TurmasRoute,
   JogadorIdRoute: JogadorIdRoute,

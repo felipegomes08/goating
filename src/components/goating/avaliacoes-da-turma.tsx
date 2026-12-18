@@ -159,9 +159,11 @@ export function AvaliacoesDaTurma({
         tipo="comentario_turma"
         titulo="O que falam da turma"
         subtitulo="Comentários anônimos de quem jogou nela."
-        carregar={async () => {
+        carregar={async (limite, pular) => {
           const { data, error } = await supabase.rpc("comentarios_da_turma", {
             p_crew_id: crewId,
+            p_limite: limite,
+            p_pular: pular,
           });
           if (error) throw error;
           return data;

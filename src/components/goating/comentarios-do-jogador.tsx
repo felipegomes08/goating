@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Flag, MessageSquareText, Trash2 } from "lucide-react";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronRight, Flag, Loader2, MessageSquareText, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,14 @@ type Comentario = {
   meu: boolean;
   denunciei: boolean;
   oculto: boolean;
+  /** quantos existem ao todo (vem repetido em cada linha) */
+  total: number;
 };
+
+/** Quantos aparecem direto na seção; o resto abre na lista completa. */
+const NA_PREVIA = 3;
+/** Quantos a lista completa carrega por vez. */
+const POR_PAGINA = 20;
 
 type ErroDoBanco = { message: string } | null;
 
@@ -26,6 +33,9 @@ const mensagem = (erro: { message: string }, reserva: string) =>
  * Lista de comentários anônimos (de um jogador ou de uma turma): ninguém vê quem escreveu.
  * Quem escreveu reconhece o seu e pode apagar; qualquer outro pode denunciar. Com 3
  * denúncias o comentário some pros outros, e quem escreveu passa a ver o aviso.
+ *
+ * A seção mostra só os mais relevantes (o banco já manda nessa ordem); o resto abre numa
+ * lista que carrega aos poucos, pra perfil com centenas de comentários não virar um rolo.
  */
 export function ListaDeComentarios({
   chave,
@@ -38,7 +48,7 @@ export function ListaDeComentarios({
 }: {
   /** chave da consulta: quem grava um comentário novo invalida por ela */
   chave: readonly unknown[];
-  carregar: () => Promise<Comentario[]>;
+  carregar: (limite: number, pular: number) => Promise<Comentario[]>;
   tipo: "comentario_jogador" | "comentario_turma";
   apagar: (id: string) => PromiseLike<{ error: ErroDoBanco }>;
   titulo: string;
@@ -50,9 +60,26 @@ export function ListaDeComentarios({
   const [denunciando, setDenunciando] = useState<Comentario | null>(null);
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [vendoTodos, setVendoTodos] = useState(false);
 
-  const consulta = useQuery({ queryKey: chave, queryFn: carregar });
-  const comentarios = consulta.data ?? [];
+  const previa = useQuery({
+    queryKey: [...chave, "previa"],
+    queryFn: () => carregar(NA_PREVIA, 0),
+  });
+  const comentarios = previa.data ?? [];
+  const total = comentarios[0]?.total ?? 0;
+
+  const todos = useInfiniteQuery({
+    queryKey: [...chave, "todos"],
+    queryFn: ({ pageParam }) => carregar(POR_PAGINA, pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (ultima, paginas) => {
+      const lidos = paginas.reduce((n, p) => n + p.length, 0);
+      return ultima.length === POR_PAGINA && lidos < (ultima[0]?.total ?? 0) ? lidos : undefined;
+    },
+    enabled: vendoTodos,
+  });
+  const listaToda = todos.data?.pages.flat() ?? [];
 
   async function apagarMeu(c: Comentario) {
     setOcupado(true);
@@ -85,74 +112,97 @@ export function ListaDeComentarios({
     await queryClient.invalidateQueries({ queryKey: chave });
   }
 
-  if (consulta.isLoading) return null;
+  if (previa.isLoading) return null;
   if (comentarios.length === 0 && !vazio) return null;
+
+  const item = (c: Comentario) => (
+    <ItemDeComentario
+      key={c.id}
+      c={c}
+      ocupado={ocupado}
+      onApagar={() => void apagarMeu(c)}
+      onDenunciar={() => setDenunciando(c)}
+    />
+  );
 
   return (
     <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
       <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
         <MessageSquareText className="size-4 text-primary" />
         {titulo}
+        {total > 0 && <span className="font-semibold text-muted-foreground">· {total}</span>}
       </h2>
       <p className="mt-0.5 text-xs text-muted-foreground">{subtitulo}</p>
 
       {comentarios.length === 0 ? (
         <div className="mt-3 text-sm text-muted-foreground">{vazio}</div>
       ) : (
-        <ul className="mt-2 divide-y divide-border">
-          {comentarios.map((c) => (
-            <li key={c.id} className="py-3">
-              <div className="flex items-center gap-2">
-                <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
-                  {c.meu && <span className="font-bold text-foreground">Você escreveu · </span>}
-                  {new Date(c.criado_em).toLocaleDateString("pt-BR", {
-                    month: "short",
-                    year: "numeric",
-                    // o mês vem fechado em UTC; no fuso do Brasil cairia no mês anterior
-                    timeZone: "UTC",
-                  })}
-                </p>
-                {c.meu ? (
-                  <button
-                    type="button"
-                    aria-label="Apagar meu comentário"
-                    disabled={ocupado}
-                    onClick={() => void apagarMeu(c)}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
-                  >
-                    <Trash2 className="size-4" />
-                  </button>
-                ) : c.denunciei ? (
-                  <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-                    Denunciado
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label="Denunciar esse comentário"
-                    onClick={() => setDenunciando(c)}
-                    className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
-                  >
-                    <Flag className="size-4" />
-                  </button>
-                )}
-              </div>
-              <p className="mt-0.5 text-sm break-words whitespace-pre-line text-foreground">
-                {c.comentario}
-              </p>
-              {c.oculto && (
-                <p className="mt-1 text-[11px] font-medium text-destructive">
-                  Escondido dos outros por denúncias. Só você está vendo.
-                </p>
+        <ul className="mt-2 divide-y divide-border">{comentarios.map(item)}</ul>
+      )}
+
+      {total > comentarios.length && (
+        <button
+          type="button"
+          onClick={() => setVendoTodos(true)}
+          className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl bg-secondary/60 py-2.5 text-sm font-bold text-primary active:scale-[0.98]"
+        >
+          Ver todos os {total} comentários
+          <ChevronRight className="size-4" />
+        </button>
+      )}
+
+      {vendoTodos && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setVendoTodos(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-label={titulo}
+            className="flex max-h-[85dvh] w-full max-w-[480px] flex-col rounded-t-3xl bg-card pb-[max(var(--sa-bottom),1rem)]"
+          >
+            <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+              <h2 className="min-w-0 flex-1 truncate text-base font-extrabold text-foreground">
+                {titulo} · {total}
+              </h2>
+              <button
+                type="button"
+                aria-label="Fechar"
+                onClick={() => setVendoTodos(false)}
+                className="flex size-9 items-center justify-center rounded-full bg-secondary text-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto overscroll-contain px-4">
+              {todos.isLoading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="size-5 animate-spin text-muted-foreground" />
+                </div>
+              ) : (
+                <ul className="divide-y divide-border">{listaToda.map(item)}</ul>
               )}
-            </li>
-          ))}
-        </ul>
+              {todos.hasNextPage && (
+                <Button
+                  variant="outline"
+                  className="my-3 w-full"
+                  disabled={todos.isFetchingNextPage}
+                  onClick={() => void todos.fetchNextPage()}
+                >
+                  {todos.isFetchingNextPage && <Loader2 className="mr-2 size-4 animate-spin" />}
+                  Carregar mais
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
       )}
 
       {denunciando && (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/55"
           onClick={(e) => {
             if (e.target === e.currentTarget && !ocupado) setDenunciando(null);
           }}
@@ -200,6 +250,66 @@ export function ListaDeComentarios({
   );
 }
 
+function ItemDeComentario({
+  c,
+  ocupado,
+  onApagar,
+  onDenunciar,
+}: {
+  c: Comentario;
+  ocupado: boolean;
+  onApagar: () => void;
+  onDenunciar: () => void;
+}) {
+  return (
+    <li className="py-3">
+      <div className="flex items-center gap-2">
+        <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
+          {c.meu && <span className="font-bold text-foreground">Você escreveu · </span>}
+          {new Date(c.criado_em).toLocaleDateString("pt-BR", {
+            month: "short",
+            year: "numeric",
+            // o mês vem fechado em UTC; no fuso do Brasil cairia no mês anterior
+            timeZone: "UTC",
+          })}
+        </p>
+        {c.meu ? (
+          <button
+            type="button"
+            aria-label="Apagar meu comentário"
+            disabled={ocupado}
+            onClick={onApagar}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
+          >
+            <Trash2 className="size-4" />
+          </button>
+        ) : c.denunciei ? (
+          <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
+            Denunciado
+          </span>
+        ) : (
+          <button
+            type="button"
+            aria-label="Denunciar esse comentário"
+            onClick={onDenunciar}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
+          >
+            <Flag className="size-4" />
+          </button>
+        )}
+      </div>
+      <p className="mt-0.5 text-sm break-words whitespace-pre-line text-foreground">
+        {c.comentario}
+      </p>
+      {c.oculto && (
+        <p className="mt-1 text-[11px] font-medium text-destructive">
+          Escondido dos outros por denúncias. Só você está vendo.
+        </p>
+      )}
+    </li>
+  );
+}
+
 /** O que escreveram sobre um jogador nas avaliações pós-pelada, sem dizer quem escreveu. */
 export function ComentariosDoJogador({ userId, proprio }: { userId: string; proprio: boolean }) {
   return (
@@ -208,9 +318,11 @@ export function ComentariosDoJogador({ userId, proprio }: { userId: string; prop
       tipo="comentario_jogador"
       titulo={proprio ? "O que falam de você" : "O que falam desse jogador"}
       subtitulo="Comentários anônimos de quem jogou junto, deixados na avaliação pós-pelada."
-      carregar={async () => {
+      carregar={async (limite, pular) => {
         const { data, error } = await supabase.rpc("comentarios_do_jogador", {
           p_user_id: userId,
+          p_limite: limite,
+          p_pular: pular,
         });
         if (error) throw error;
         return data;

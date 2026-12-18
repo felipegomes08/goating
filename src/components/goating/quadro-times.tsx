@@ -56,7 +56,8 @@ function etiqueta(jogador: JogadorDoDia, base: BaseDoSorteio) {
  * jogadores, eles trocam de lugar.
  */
 export function QuadroTimes({
-  jogadores,
+  jogadores: todos,
+  coringas = [],
   numTimes,
   nomes,
   cores,
@@ -66,6 +67,8 @@ export function QuadroTimes({
   onMover,
 }: {
   jogadores: JogadorDoDia[];
+  /** goleiros fixos: ficam fora dos times, num bloco próprio */
+  coringas?: string[];
   numTimes: number;
   nomes: string[];
   /** cor do colete de cada time (id da paleta); vazio usa a padrão */
@@ -76,7 +79,9 @@ export function QuadroTimes({
   /** `antesDe`: o jogador que fica logo abaixo de onde soltou; sem ele, vai pro fim do time */
   onMover: (memberId: string, time: number | null, antesDe?: string | null) => void;
 }) {
-  const premiums = usePremiums(jogadores.map((j) => j.userId));
+  const premiums = usePremiums(todos.map((j) => j.userId));
+  const jogadores = todos.filter((j) => !coringas.includes(j.memberId));
+  const goleiros = todos.filter((j) => coringas.includes(j.memberId));
   const [arraste, setArraste] = useState<{
     memberId: string;
     nome: string;
@@ -219,6 +224,24 @@ export function QuadroTimes({
 
       {times.filter((t) => t.length > 0).length >= 2 && <SeloDeEquilibrio e={equilibrio} />}
 
+      {goleiros.length > 0 && (
+        <div className="rounded-2xl border border-border bg-card px-3 py-2">
+          <p className="text-xs font-bold text-muted-foreground uppercase">
+            🧤 Goleiros fixos · pegam pra todo mundo
+          </p>
+          <p className="mt-1 flex flex-wrap gap-1.5">
+            {goleiros.map((g) => (
+              <span
+                key={g.memberId}
+                className="rounded-lg bg-secondary px-2.5 py-1 text-sm font-semibold text-foreground"
+              >
+                {g.nome}
+              </span>
+            ))}
+          </p>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3">
         {times.map((time, i) => {
           const cor = corDoTime(i, cores);
@@ -281,7 +304,7 @@ export function QuadroTimes({
           )}
         >
           <p className="text-xs font-bold text-muted-foreground uppercase">
-            Sem time ({semTime.length})
+            Na espera ({semTime.length})
           </p>
           {semTime.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border py-3 text-center text-[11px] text-muted-foreground">

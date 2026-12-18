@@ -178,7 +178,7 @@ export async function carregarElenco(matchId: string) {
   const { data, error } = await supabase
     .from("match_players")
     .select(
-      "member_id, time, gols, jogos, vitorias, empates, derrotas, assistencias, defesas, amarelos, azuis, vermelhos, crew_members(nome, user_id, posicao)",
+      "member_id, time, gols, jogos, vitorias, empates, derrotas, assistencias, defesas, amarelos, azuis, vermelhos, crew_members(nome, user_id, posicao, profiles(posicao_preferida))",
     )
     .eq("match_id", matchId)
     // a ordem que o organizador arrumou na tela de times
@@ -200,20 +200,30 @@ export async function carregarElenco(matchId: string) {
     nome: l.crew_members?.nome ?? "Jogador",
     userId: l.crew_members?.user_id ?? null,
     /** posição na turma: o jogador "GOL" de cada lado vira o goleiro do jogo */
-    posicao: l.crew_members?.posicao ?? null,
+    // a mesma regra da tela de times: a da turma, senão a preferida do perfil
+    posicao: l.crew_members?.posicao ?? l.crew_members?.profiles?.posicao_preferida ?? null,
   }));
 }
 
 export type LinhaElenco = Awaited<ReturnType<typeof carregarElenco>>[number];
 
-export function textoDosTimes(titulo: string, nomes: string[], times: { nome: string }[][]) {
+export function textoDosTimes(
+  titulo: string,
+  nomes: string[],
+  times: { nome: string }[][],
+  extras: { goleiros?: string[]; espera?: string[] } = {},
+) {
+  const lista = (nomesDoBloco: string[]) => nomesDoBloco.map((n) => `• ${n}`).join("\n");
   const blocos = times
     .map((jogadores, i) =>
       jogadores.length
-        ? `*${nomes[i] ?? `Time ${i + 1}`}*\n${jogadores.map((j) => `• ${j.nome}`).join("\n")}`
+        ? `*${nomes[i] ?? `Time ${i + 1}`}*\n${lista(jogadores.map((j) => j.nome))}`
         : "",
     )
     .filter(Boolean);
+  if (extras.goleiros?.length)
+    blocos.push(`*🧤 Goleiros (pegam pra todos)*\n${lista(extras.goleiros)}`);
+  if (extras.espera?.length) blocos.push(`*Na espera*\n${lista(extras.espera)}`);
   return `⚽ ${titulo}\n\n${blocos.join("\n\n")}`;
 }
 

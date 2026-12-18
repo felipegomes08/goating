@@ -39,6 +39,20 @@ export function estrelasDoOverall(overall: number | string | null | undefined, a
   return Math.min(5, Math.max(1, Math.round(n / 20)));
 }
 
+/**
+ * Goleiros fixos: não entram em time e pegam pra todo mundo. A escolha do organizador vale;
+ * sem escolha (nulo), liga sozinho com 3 times ou mais e menos goleiros que times (3 times com
+ * 2 goleiros, o caso clássico). Com 2 times fica como sempre: goleiro sorteado num time.
+ */
+export function goleirosFixosLigados(
+  escolha: boolean | null | undefined,
+  numTimes: number,
+  goleiros: number,
+) {
+  if (escolha !== null && escolha !== undefined) return escolha && goleiros > 0;
+  return numTimes >= 3 && goleiros > 0 && goleiros < numTimes;
+}
+
 /** Setores do campo: zagueiro e lateral defendem, volante e meia armam. */
 export type Setor = "GOL" | "DEF" | "MEIO" | "ATA";
 export const SETORES_DE_LINHA = ["DEF", "MEIO", "ATA"] as const;

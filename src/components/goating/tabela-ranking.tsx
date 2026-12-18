@@ -20,6 +20,17 @@ export type LinhaRanking = {
 export type ColunaRanking =
   "jogos" | "vitorias" | "gols" | "assistencias" | "mvps" | "media" | "aproveitamento";
 
+/**
+ * Desempate do ranking da turma, depois da coluna escolhida: mais vitórias, mais MVPs e, por
+ * fim, menos jogos (quem fez o mesmo em menos jogos teve aproveitamento melhor). Gols e
+ * assistências ficam de fora de propósito: seriam injustos com os goleiros.
+ */
+export function desempateDoRanking(a: LinhaRanking, b: LinhaRanking) {
+  return (
+    b.vitorias - a.vitorias || b.mvps - a.mvps || a.jogos - b.jogos || a.nome.localeCompare(b.nome)
+  );
+}
+
 /** Sem Premium, o ranking da turma fica nessa coluna (e no período "Tudo"). */
 export const COLUNA_GRATIS: ColunaRanking = "vitorias";
 

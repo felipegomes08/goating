@@ -41,6 +41,7 @@ import { PlayerCard } from "@/components/goating/player-card";
 import { ProgressoTier } from "@/components/goating/progresso-tier";
 import { AtributosDoJogador } from "@/components/goating/atributos-do-jogador";
 import { NumerosDaCarreira } from "@/components/goating/numeros-da-carreira";
+import { CardDaRetrospectiva } from "@/components/goating/card-da-retrospectiva";
 import { RaioXDoJogador } from "@/components/goating/raio-x";
 import { atributosZerados, carregarMedias } from "@/lib/atributos";
 import { Button } from "@/components/ui/button";
@@ -416,6 +417,9 @@ function Perfil() {
       </header>
 
       <main className="flex-1 space-y-4 px-4 py-4">
+        {/* a retrospectiva do ano (grátis pra todo mundo) */}
+        <CardDaRetrospectiva />
+
         {/* o que ele fez em todas as peladas, de todas as turmas: em destaque, Premium */}
         <NumerosDaCarreira
           numeros={numeros.data}

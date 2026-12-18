@@ -645,8 +645,10 @@ export type Database = {
           descricao: string | null;
           finalizada_em: string | null;
           gols_limite: number | null;
+          goleiros_fixos: boolean | null;
           horario: string;
           horario_fim: string | null;
+          jogadores_por_time: number | null;
           id: string;
           local: string;
           local_link: string | null;
@@ -679,8 +681,10 @@ export type Database = {
           descricao?: string | null;
           finalizada_em?: string | null;
           gols_limite?: number | null;
+          goleiros_fixos?: boolean | null;
           horario: string;
           horario_fim?: string | null;
+          jogadores_por_time?: number | null;
           id?: string;
           local: string;
           local_link?: string | null;
@@ -713,8 +717,10 @@ export type Database = {
           descricao?: string | null;
           finalizada_em?: string | null;
           gols_limite?: number | null;
+          goleiros_fixos?: boolean | null;
           horario?: string;
           horario_fim?: string | null;
+          jogadores_por_time?: number | null;
           id?: string;
           local?: string;
           local_link?: string | null;
@@ -1241,7 +1247,7 @@ export type Database = {
       };
       cancelar_pedido_de_entrada: { Args: { p_crew_id: string }; Returns: undefined };
       comentarios_da_turma: {
-        Args: { p_crew_id: string };
+        Args: { p_crew_id: string; p_limite?: number; p_pular?: number };
         Returns: {
           autor_foto: string | null;
           autor_id: string | null;
@@ -1252,6 +1258,7 @@ export type Database = {
           id: string;
           meu: boolean;
           oculto: boolean;
+          total: number;
         }[];
       };
       entrar_na_turma: {
@@ -1404,7 +1411,7 @@ export type Database = {
       excluir_turma: { Args: { p_crew_id: string }; Returns: undefined };
       apagar_meu_comentario: { Args: { p_evaluation_id: string }; Returns: undefined };
       comentarios_do_jogador: {
-        Args: { p_user_id: string };
+        Args: { p_limite?: number; p_pular?: number; p_user_id: string };
         Returns: {
           autor_foto: string | null;
           autor_id: string | null;
@@ -1416,6 +1423,7 @@ export type Database = {
           meu: boolean;
           oculto: boolean;
           pelada: string | null;
+          total: number;
         }[];
       };
       denunciar_comentario: {

@@ -1,11 +1,12 @@
 import { createFileRoute, Link, useParams } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Crown, House, Image as ImageIcon, Pencil, Share2, Trophy } from "lucide-react";
+import { House, Image as ImageIcon, Pencil, Share2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
 import { TabelaTimes } from "@/components/goating/tabela-times";
+import { TabelaEstatisticasDoDia } from "@/components/goating/tabela-estatisticas-do-dia";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -243,94 +244,13 @@ function ResumoDaPelada() {
       </header>
 
       <div className="space-y-4 p-4">
-        <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-          <h2 className="mb-1 text-sm font-bold text-foreground">Artilharia</h2>
-          {artilharia.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              Ninguém marcou (ou os gols ficaram sem autor).
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {artilharia.map((j) => (
-                <li key={j.memberId} className="flex items-center gap-2 py-2 text-sm">
-                  {j.gols === maisGols ? (
-                    <Crown className="size-4 shrink-0 text-tier-ouro" />
-                  ) : (
-                    <span className="size-4 shrink-0" />
-                  )}
-                  <span className="flex min-w-0 flex-1 items-center gap-1">
-                    <span className="truncate font-semibold">{j.nome}</span>
-                    {j.userId && premiums.has(j.userId) && <SeloPremium />}
-                  </span>
-                  {j.time !== null && (
-                    <span className={cn("text-[10px] font-bold uppercase", corTime(j.time).texto)}>
-                      {nomeTime(j.time)}
-                    </span>
-                  )}
-                  <span className="w-8 text-right text-lg font-extrabold tabular-nums">
-                    {j.gols}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {(
-          [
-            ["Assistências", assistencias],
-            ["Defesas épicas", defesas],
-          ] as const
-        ).map(([titulo, lista]) =>
-          lista.length > 0 ? (
-            <section key={titulo} className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-              <h2 className="mb-1 text-sm font-bold text-foreground">{titulo}</h2>
-              <ul className="divide-y divide-border">
-                {lista.map((j) => (
-                  <li key={j.memberId} className="flex items-center gap-2 py-2 text-sm">
-                    <span className="min-w-0 flex-1 truncate font-semibold">{j.nome}</span>
-                    {j.time !== null && (
-                      <span
-                        className={cn("text-[10px] font-bold uppercase", corTime(j.time).texto)}
-                      >
-                        {nomeTime(j.time)}
-                      </span>
-                    )}
-                    <span className="w-8 text-right text-lg font-extrabold tabular-nums">
-                      {j.total}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : null,
-        )}
-
-        {comCartao.length > 0 && (
-          <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-            <h2 className="mb-1 text-sm font-bold text-foreground">Cartões</h2>
-            <ul className="divide-y divide-border">
-              {comCartao.map((j) => (
-                <li key={j.memberId} className="flex items-center gap-2 py-2 text-sm">
-                  <span className="min-w-0 flex-1 truncate font-semibold">{j.nome}</span>
-                  <span className="flex shrink-0 gap-1">
-                    {(
-                      [
-                        ["bg-yellow-400", j.amarelos],
-                        ["bg-blue-600", j.azuis],
-                        ["bg-red-600", j.vermelhos],
-                      ] as const
-                    ).flatMap(([cor, total]) =>
-                      Array.from({ length: total }, (_, i) => (
-                        <span key={`${cor}${i}`} className={cn("h-5 w-3.5 rounded-sm", cor)} />
-                      )),
-                    )}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+        {/* gols, assistências, defesas e cartões de cada um, ordenável tocando no cabeçalho */}
+        <TabelaEstatisticasDoDia
+          elenco={elenco}
+          nomeTime={nomeTime}
+          corTexto={(time) => corTime(time).texto}
+          ehPremium={(uid) => !!uid && premiums.has(uid)}
+        />
 
         {!jogoUnico && (
           <TabelaTimes tabela={tabela} nomeTime={nomeTime} cores={pelada.cores_times} />

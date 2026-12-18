@@ -28,6 +28,8 @@ import { StoriesDoFeed } from "@/components/goating/feed/stories-do-feed";
 import { CartaoPublicacao } from "@/components/goating/feed/cartao-publicacao";
 import { marcarGaleraVista, useFeedDaGalera, useTemPostNovo } from "@/hooks/use-publicacoes";
 import { CidadeCombobox } from "@/components/goating/cidade-combobox";
+import { CardDaRetrospectiva } from "@/components/goating/card-da-retrospectiva";
+import { epocaDeRetrospectiva } from "@/lib/retrospectiva/dados";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -231,6 +233,8 @@ function Feed() {
 
       <main className="flex-1 space-y-3 px-4 py-4">
         {vendoPeladas && <AvisosDeAvaliacao peladas={faltaAvaliar} />}
+        {/* retrospectiva do ano: de 15/12 até o fim de janeiro, no topo das peladas */}
+        {vendoPeladas && userId && epocaDeRetrospectiva() && <CardDaRetrospectiva />}
         {vendoGalera ? (
           <AbaGalera userId={userId} />
         ) : vendoCampeonatos ? (

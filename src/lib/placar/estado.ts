@@ -69,7 +69,15 @@ export type Jogo = {
   goleiros?: [string | null, string | null];
 };
 
-export type EstadoPlacar = { v: 1; jogos: Jogo[] };
+export type EstadoPlacar = {
+  v: 1;
+  jogos: Jogo[];
+  /**
+   * Goleiros fixos (sem time, pegam pra todo mundo), na ordem dos gols: o primeiro fica no gol
+   * de um lado, o segundo no do outro. Em cada jogo entram no lado em que pegaram.
+   */
+  coringas?: string[];
+};
 
 export type Contagem = "por_jogo" | "por_dia";
 
@@ -341,9 +349,26 @@ export function saldoDosJogadores(estado: EstadoPlacar, contagem: Contagem): Lin
   }
 
   const campeoes = campeoesDoDia(tabelaDosTimes(encerrados.map(jogoFinal)));
+  const resultadoDoCoringa = resultadoDosCoringas(
+    (estado.coringas ?? []).flatMap((m) => {
+      const l = linhas.get(m);
+      return l ? [l] : [];
+    }),
+  );
   return [...linhas.values()].map(({ porTime, ...l }) => {
     const time = [...porTime.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
     if (contagem === "por_jogo") return { ...l, time };
+    // goleiro fixo não tem time: o resultado do dia vem dos jogos que ele ganhou
+    const doCoringa = resultadoDoCoringa.get(l.memberId);
+    if (doCoringa) {
+      return {
+        ...l,
+        time,
+        vitorias: doCoringa === "vitoria" ? 1 : 0,
+        empates: doCoringa === "empate" ? 1 : 0,
+        derrotas: doCoringa === "derrota" ? 1 : 0,
+      };
+    }
     const campeao = campeoes.includes(time);
     return {
       ...l,
@@ -353,6 +378,32 @@ export function saldoDosJogadores(estado: EstadoPlacar, contagem: Contagem): Lin
       derrotas: campeao ? 0 : 1,
     };
   });
+}
+
+/**
+ * Resultado do dia dos goleiros fixos (contagem por dia): quem ganhou mais jogos leva a vitória,
+ * como se fosse do time campeão; empatados no topo, empate pros dois. Sozinho, vale o próprio
+ * saldo de jogos: mais vitórias que derrotas é vitória.
+ */
+function resultadoDosCoringas(linhas: { memberId: string; vitorias: number; derrotas: number }[]) {
+  const resultado = new Map<string, "vitoria" | "empate" | "derrota">();
+  if (linhas.length === 1) {
+    const l = linhas[0]!;
+    resultado.set(
+      l.memberId,
+      l.vitorias > l.derrotas ? "vitoria" : l.vitorias === l.derrotas ? "empate" : "derrota",
+    );
+    return resultado;
+  }
+  const melhor = Math.max(...linhas.map((l) => l.vitorias));
+  const noTopo = linhas.filter((l) => l.vitorias === melhor);
+  for (const l of linhas) {
+    resultado.set(
+      l.memberId,
+      l.vitorias !== melhor ? "derrota" : noTopo.length > 1 ? "empate" : "vitoria",
+    );
+  }
+  return resultado;
 }
 
 /** Formato que a função salvar_placar do banco espera. */

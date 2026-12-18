@@ -16,6 +16,7 @@ import {
   TabelaGoleiros,
   type ColunaGoleiro,
   TabelaRanking,
+  desempateDoRanking,
   type ColunaRanking,
 } from "@/components/goating/tabela-ranking";
 import { FolhaPremium } from "@/components/goating/cadeado";
@@ -69,10 +70,8 @@ export function RankingDeTurma({
   const linhas = [...(ranking.data ?? [])].sort(
     (a, b) =>
       b[ordem] - a[ordem] ||
-      // desempate: vitórias, depois gols
-      b.vitorias - a.vitorias ||
-      b.gols - a.gols ||
-      a.nome.localeCompare(b.nome),
+      // desempate: vitórias, MVPs, menos jogos
+      desempateDoRanking(a, b),
   );
 
   if (turmas.isLoading) {

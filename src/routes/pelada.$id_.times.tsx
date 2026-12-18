@@ -22,6 +22,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
 import { useVoltar } from "@/hooks/use-voltar";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { BuscaJogador, type PerfilAchado } from "@/components/goating/busca-jogador";
@@ -50,6 +51,7 @@ import {
   POSICOES,
   estrelasDoOverall,
   forcaDoJogador,
+  goleirosFixosLigados,
   sortearTimes,
   type BaseDoSorteio,
 } from "@/lib/placar/sorteio";
@@ -84,6 +86,9 @@ function TimesDaPelada() {
   const [membros, setMembros] = useState<Membro[]>([]);
   const [confirmadosFora, setConfirmadosFora] = useState<JogadorDoDia[]>([]);
   const [numTimes, setNumTimes] = useState(2);
+  // nulo = automático (sem limite por time; goleiros fixos decididos pela conta)
+  const [porTime, setPorTime] = useState<number | null>(null);
+  const [fixosEscolha, setFixosEscolha] = useState<boolean | null>(null);
   const [nomes, setNomes] = useState<string[]>(NOMES_PADRAO(2));
   const [cores, setCores] = useState<(string | null)[]>([]);
   const [editandoTimes, setEditandoTimes] = useState(false);
@@ -139,6 +144,8 @@ function TimesDaPelada() {
     setMembros(dados.membros);
     setConfirmadosFora(dados.confirmadosFora);
     setNumTimes(dados.pelada.num_times);
+    setPorTime(dados.pelada.jogadores_por_time);
+    setFixosEscolha(dados.pelada.goleiros_fixos);
     setNomes(dados.pelada.nomes_times ?? NOMES_PADRAO(dados.pelada.num_times));
     setCores(dados.pelada.cores_times ?? []);
   }, [dados]);
@@ -170,8 +177,16 @@ function TimesDaPelada() {
 
   const pelada = dados.pelada;
   const crewId = pelada.crew_id;
-  const times = Array.from({ length: numTimes }, (_, i) => jogadores.filter((j) => j.time === i));
-  const semTime = jogadores.filter((j) => j.time === null || j.time >= numTimes);
+  // goleiros fixos: todo GOL fica fora dos times e pega pra todo mundo
+  const goleirosDoElenco = jogadores.filter((j) => j.posicao === "GOL");
+  const fixos = goleirosFixosLigados(fixosEscolha, numTimes, goleirosDoElenco.length);
+  const coringas = fixos ? goleirosDoElenco.map((j) => j.memberId) : [];
+  const deLinha = jogadores.filter((j) => !coringas.includes(j.memberId));
+  // sem limite, o "por time" mostrado é a divisão de todo mundo (12 em 2 times = 6)
+  const porTimeAuto = Math.max(1, Math.ceil(deLinha.length / numTimes));
+  const porTimeMostrado = porTime ?? porTimeAuto;
+  const ficamDeFora = porTime ? Math.max(0, deLinha.length - porTime * numTimes) : 0;
+  const times = Array.from({ length: numTimes }, (_, i) => deLinha.filter((j) => j.time === i));
   const temTimes = times.some((t) => t.length > 0);
   const prontoPraJogar = times.filter((t) => t.length > 0).length >= 2;
   const comOverall = jogadores.filter((j) => j.overall !== null).length;
@@ -223,6 +238,32 @@ function TimesDaPelada() {
     return true;
   }
 
+  async function mudarPorTime(n: number) {
+    // chegou na divisão de todo mundo: volta a ser sem limite
+    const valor = n >= porTimeAuto ? null : Math.max(1, n);
+    setPorTime(valor);
+    const { error } = await supabase
+      .from("matches")
+      .update({ jogadores_por_time: valor })
+      .eq("id", id);
+    if (error) toast.error("Não deu pra salvar o limite por time.");
+  }
+
+  async function mudarGoleirosFixos(ligar: boolean) {
+    setFixosEscolha(ligar);
+    const { error } = await supabase.from("matches").update({ goleiros_fixos: ligar }).eq("id", id);
+    if (error) {
+      toast.error("Não deu pra salvar a opção dos goleiros.");
+      return;
+    }
+    if (ligar && goleirosDoElenco.some((j) => j.time !== null)) {
+      // saem dos times na hora: não jogam por time nenhum
+      await gravarTimes(jogadores.map((j) => (j.posicao === "GOL" ? { ...j, time: null } : j)));
+    } else if (!ligar && goleirosDoElenco.length > 0) {
+      toast("Sorteie de novo pra colocar os goleiros nos times.");
+    }
+  }
+
   async function mudarNumTimes(n: number) {
     const nomesTimes = Array.from({ length: n }, (_, i) => nomeDoTime(nomes, i));
     await gravarConfig(n, nomesTimes);
@@ -235,8 +276,25 @@ function TimesDaPelada() {
 
   async function sortear() {
     const anterior = temTimes ? times.map((t) => t.map((j) => j.memberId)) : undefined;
+    // com limite por time, quem sobra fica na espera. Quem já estava esperando continua (sortear
+    // de novo é pra equilibrar, não pra trocar quem fica de fora); se não bate, vai ao acaso,
+    // sem olhar estrelas, pra ninguém ficar de fora por ser fraco.
+    const vagas = porTime ? porTime * numTimes : Infinity;
+    let espera: string[] = [];
+    if (deLinha.length > vagas) {
+      const sobra = deLinha.length - vagas;
+      const jaEsperando = deLinha.filter((j) => j.time === null).map((j) => j.memberId);
+      espera =
+        temTimes && jaEsperando.length === sobra
+          ? jaEsperando
+          : [...deLinha]
+              .sort(() => Math.random() - 0.5)
+              .slice(0, sobra)
+              .map((j) => j.memberId);
+    }
+    const vaoJogar = deLinha.filter((j) => !espera.includes(j.memberId));
     const sorteio = sortearTimes(
-      jogadores.map((j) => ({
+      vaoJogar.map((j) => ({
         id: j.memberId,
         estrelas: forcaDoJogador(j, base),
         posicao: j.posicao,
@@ -252,7 +310,11 @@ function TimesDaPelada() {
     };
     await gravarTimes(
       jogadores
-        .map((j) => ({ ...j, time: sorteio.findIndex((t) => t.includes(j.memberId)) }))
+        .map((j) => {
+          // goleiro fixo e quem ficou na espera não entram em time
+          const time = sorteio.findIndex((t) => t.includes(j.memberId));
+          return { ...j, time: time === -1 ? null : time };
+        })
         .sort((a, b) => lugar(a.posicao) - lugar(b.posicao) || a.nome.localeCompare(b.nome)),
     );
     setSorteios((n) => n + 1);
@@ -525,7 +587,15 @@ function TimesDaPelada() {
   }
 
   async function compartilharTimes() {
-    const resultado = await compartilhar(textoDosTimes(pelada.titulo, nomes, times));
+    const nomeDe = (ids: string[]) =>
+      ids.flatMap((m) => jogadores.find((j) => j.memberId === m)?.nome ?? []);
+    const naEspera = deLinha.filter((j) => j.time === null || j.time >= numTimes);
+    const resultado = await compartilhar(
+      textoDosTimes(pelada.titulo, nomes, times, {
+        goleiros: nomeDe(coringas),
+        espera: naEspera.map((j) => j.nome),
+      }),
+    );
     if (resultado === "copiado") toast.success("Times copiados. Cola no grupo!");
   }
 
@@ -776,31 +846,52 @@ function TimesDaPelada() {
 
         {jogadores.length >= 2 && (
           <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-                <Passo n={3} /> Times
-              </h2>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  aria-label="Menos times"
-                  disabled={numTimes <= 2}
-                  onClick={() => mudarNumTimes(numTimes - 1)}
-                  className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
-                >
-                  <Minus className="size-4" />
-                </button>
-                <span className="w-16 text-center text-sm font-extrabold">{numTimes} times</span>
-                <button
-                  type="button"
-                  aria-label="Mais times"
-                  disabled={numTimes >= 6}
-                  onClick={() => mudarNumTimes(numTimes + 1)}
-                  className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
-                >
-                  <Plus className="size-4" />
-                </button>
-              </div>
+            <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
+              <Passo n={3} /> Times
+            </h2>
+
+            {/* como vai ser: já vem preenchido, só mexe quem quiser */}
+            <div className="divide-y divide-border rounded-2xl bg-card px-3 shadow-[var(--shadow-card)]">
+              <LinhaDeAjuste
+                rotulo="Times"
+                valor={numTimes}
+                min={2}
+                max={6}
+                onMudar={(n) => void mudarNumTimes(n)}
+              />
+              <LinhaDeAjuste
+                rotulo="Jogadores por time"
+                valor={porTimeMostrado}
+                min={1}
+                max={porTimeAuto}
+                onMudar={(n) => void mudarPorTime(n)}
+                detalhe={
+                  ficamDeFora > 0
+                    ? `${ficamDeFora} ${ficamDeFora === 1 ? "fica" : "ficam"} na espera no sorteio`
+                    : porTime === null
+                      ? "Todo mundo joga. Diminua pra limitar e deixar gente na espera."
+                      : undefined
+                }
+              />
+              {goleirosDoElenco.length > 0 && (
+                <label className="flex items-center gap-3 py-3">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-foreground">
+                      🧤 Goleiros fixos
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
+                      {fixos
+                        ? `${goleirosDoElenco.map((j) => j.nome).join(" e ")} ${goleirosDoElenco.length === 1 ? "fica" : "ficam"} no gol e ${goleirosDoElenco.length === 1 ? "pega" : "pegam"} pra todo mundo, sem time.`
+                        : "Goleiro entra no sorteio como os outros, um por time."}
+                    </span>
+                  </span>
+                  <Switch
+                    checked={fixos}
+                    onCheckedChange={(v) => void mudarGoleirosFixos(v)}
+                    aria-label="Goleiros fixos"
+                  />
+                </label>
+              )}
             </div>
 
             <Button variant={temTimes ? "outline" : "default"} className="w-full" onClick={sortear}>
@@ -821,6 +912,7 @@ function TimesDaPelada() {
               >
                 <QuadroTimes
                   jogadores={jogadores}
+                  coringas={coringas}
                   numTimes={numTimes}
                   nomes={nomes}
                   cores={cores}
@@ -888,6 +980,51 @@ function TimesDaPelada() {
           onFechar={() => setRenomeando(null)}
         />
       )}
+    </div>
+  );
+}
+
+/** Uma linha do "como vai ser": rótulo, explicação curta e o – número +. */
+function LinhaDeAjuste({
+  rotulo,
+  valor,
+  min,
+  max,
+  onMudar,
+  detalhe,
+}: {
+  rotulo: string;
+  valor: number;
+  min: number;
+  max: number;
+  onMudar: (n: number) => void;
+  detalhe?: string | undefined;
+}) {
+  return (
+    <div className="flex items-center gap-3 py-3">
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-foreground">{rotulo}</p>
+        {detalhe && <p className="text-xs text-muted-foreground">{detalhe}</p>}
+      </div>
+      <button
+        type="button"
+        aria-label={`Diminuir ${rotulo.toLowerCase()}`}
+        disabled={valor <= min}
+        onClick={() => onMudar(valor - 1)}
+        className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
+      >
+        <Minus className="size-4" />
+      </button>
+      <span className="w-6 text-center text-base font-extrabold tabular-nums">{valor}</span>
+      <button
+        type="button"
+        aria-label={`Aumentar ${rotulo.toLowerCase()}`}
+        disabled={valor >= max}
+        onClick={() => onMudar(valor + 1)}
+        className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
+      >
+        <Plus className="size-4" />
+      </button>
     </div>
   );
 }
