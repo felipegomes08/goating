@@ -110,11 +110,42 @@ function ordenarRanking(jogadores: JogadorResumo[]) {
   );
 }
 
-/** Ranking pelo overall: a nota primeiro; empate, quem foi mais avaliado (nota mais firme). */
-function ordenarPorOverall(jogadores: JogadorResumo[]) {
+/**
+ * Quantas notas "imaginárias" na média geral cada jogador carrega no ranking por overall. Com
+ * poucas notas a posição fica perto da média do app; com muitas, vale a nota real (como o Top 250
+ * do IMDb). A carta e o número mostrado continuam sendo o overall real.
+ */
+const PESO_DA_MEDIA = 10;
+
+/** Abaixo disso o jogador leva a etiqueta "poucas notas" no ranking por overall. */
+const POUCAS_NOTAS = PESO_DA_MEDIA;
+
+/** Overall ponderado pela quantidade de notas: só pra ordenar, nunca aparece na tela. */
+function overallPonderado(j: JogadorResumo, mediaGeral: number) {
+  const n = j.avaliacoes_recebidas;
+  return (n * Number(j.overall) + PESO_DA_MEDIA * mediaGeral) / (n + PESO_DA_MEDIA);
+}
+
+/** Média do overall de todo mundo que já tem nota liberada (a "nota imaginária" do ponderado). */
+async function mediaGeralDoOverall() {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("overall")
+    .gte("avaliacoes_recebidas", MIN_AVALIACOES)
+    .limit(5000);
+  if (error) throw error;
+  const notas = (data ?? []).map((p) => Number(p.overall)).filter((n) => n > 0);
+  return notas.length ? notas.reduce((t, n) => t + n, 0) / notas.length : 70;
+}
+
+/**
+ * Ranking pelo overall, ponderado pela quantidade de notas: quem foi bem num dia só não passa na
+ * frente de quem mantém a nota há muitas peladas. Empate: quem foi mais avaliado.
+ */
+function ordenarPorOverall(jogadores: JogadorResumo[], mediaGeral: number) {
   return [...jogadores].sort(
     (a, b) =>
-      Number(b.overall) - Number(a.overall) ||
+      overallPonderado(b, mediaGeral) - overallPonderado(a, mediaGeral) ||
       b.avaliacoes_recebidas - a.avaliacoes_recebidas ||
       b.xp - a.xp,
   );
@@ -207,20 +238,25 @@ function Ranking() {
           .limit(100);
         if (erroPerfis) throw erroPerfis;
         const seguidos = (data ?? []) as JogadorResumo[];
-        return porOverall ? ordenarPorOverall(seguidos) : ordenarRanking(seguidos);
+        return porOverall
+          ? ordenarPorOverall(seguidos, await mediaGeralDoOverall())
+          : ordenarRanking(seguidos);
       }
 
       let q = supabase.from("profiles").select(CAMPOS).gte("avaliacoes_recebidas", MIN_AVALIACOES);
       if (aba === "cidade" && cidade) q = q.eq("cidade", cidade);
       if (filtrando) q = q.in("posicao_preferida", posicoes);
-      // por overall o banco já devolve os 100 de maior nota (não os 100 de mais XP reordenados)
+      // por overall o banco devolve os de maior nota (folga de 300: o ponderado reordena) e o
+      // app reordena; por cartinha, os 100 de mais XP
       const { data, error } = await q
         .order(porOverall ? "overall" : "xp", { ascending: false })
         .order(porOverall ? "avaliacoes_recebidas" : "overall", { ascending: false })
-        .limit(100);
+        .limit(porOverall ? 300 : 100);
       if (error) throw error;
       const todos = (data ?? []) as JogadorResumo[];
-      return porOverall ? ordenarPorOverall(todos) : ordenarRanking(todos);
+      return porOverall
+        ? ordenarPorOverall(todos, await mediaGeralDoOverall()).slice(0, 100)
+        : ordenarRanking(todos);
     },
   });
 
@@ -286,6 +322,8 @@ function Ranking() {
         seguindo={buscando ? (meusSeguidos.data?.has(j.id) ?? false) : undefined}
         ocupado={ocupados.has(j.id)}
         comXp={!porOverall}
+        comNotas={porOverall}
+        poucasNotas={porOverall && j.avaliacoes_recebidas < POUCAS_NOTAS}
         onAlternarSeguir={
           buscando ? () => alternarSeguir(j.id, meusSeguidos.data?.has(j.id) ?? false) : undefined
         }
@@ -638,7 +676,7 @@ function OrdemDoRanking({
       <p className="text-[11px] leading-snug text-muted-foreground">
         {ordem === "cartinha"
           ? "A cartinha sobe com overall e XP juntos: jogando e sendo avaliado. Por isso um 90 com pouco XP pode ficar atrás de um 70 que já subiu de cartinha. Mesma cartinha: mais XP na frente."
-          : "Só a nota (overall), da maior pra menor. Empate: quem foi mais avaliado na frente."}
+          : "Pela nota (overall), da maior pra menor, pesando quantas notas a pessoa já recebeu: quem foi bem em poucas peladas (etiqueta “poucas notas”) fica perto da média até jogar mais. A nota na carta é sempre a real."}
       </p>
       {ordem === "cartinha" && (
         <details>

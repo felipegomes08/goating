@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { User, UserMinus, UserPlus } from "lucide-react";
 import { useAvatarUrl } from "@/hooks/use-avatar";
 import { cn } from "@/lib/utils";
@@ -38,6 +40,10 @@ type Props = {
   variacao?: number | null | undefined;
   /** mostra o XP nos detalhes (ranking por cartinha, onde ele desempata) */
   comXp?: boolean;
+  /** ranking por overall: mostra quantas notas a pessoa já recebeu */
+  comNotas?: boolean;
+  /** ranking por overall: ainda tem poucas notas, então a posição fica perto da média */
+  poucasNotas?: boolean;
 };
 
 const COR_DO_PODIO = ["text-tier-ouro", "text-tier-prata", "text-tier-bronze"];
@@ -51,7 +57,10 @@ export function JogadorItem({
   ocupado,
   variacao,
   comXp = false,
+  comNotas = false,
+  poucasNotas = false,
 }: Props) {
+  const [explicando, setExplicando] = useState(false);
   const foto = useAvatarUrl(jogador.foto_url);
   const liberado = overallLiberado(jogador.avaliacoes_recebidas);
   const overall = liberado ? Math.round(Number(jogador.overall)) : null;
@@ -64,6 +73,10 @@ export function JogadorItem({
   const detalhes = [
     // no ranking por cartinha o XP é o desempate: fica à vista
     comXp ? `${jogador.xp.toLocaleString("pt-BR")} XP` : null,
+    // no ranking por overall a quantidade de notas explica a posição
+    comNotas
+      ? `${jogador.avaliacoes_recebidas} ${jogador.avaliacoes_recebidas === 1 ? "nota" : "notas"}`
+      : null,
     `${jogador.peladas_jogadas} ${jogador.peladas_jogadas === 1 ? "pelada" : "peladas"}`,
     jogador.vezes_mvp ? `${jogador.vezes_mvp} MVP` : null,
   ].filter(Boolean);
@@ -126,8 +139,51 @@ export function JogadorItem({
               .filter(Boolean)
               .join(" · ") || "Cidade não informada"}
           </span>
-          <span className="mt-0.5 block truncate text-[11px] font-semibold text-foreground/70">
-            {detalhes.join(" · ")}
+          <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-foreground/70">
+            <span className="truncate">{detalhes.join(" · ")}</span>
+            {poucasNotas && (
+              <Popover open={explicando} onOpenChange={setExplicando}>
+                <PopoverTrigger asChild>
+                  {/* dentro do link da linha: o toque abre a explicação em vez de ir pro perfil */}
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Por que poucas notas?"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setExplicando((v) => !v);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key !== "Enter" && e.key !== " ") return;
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setExplicando((v) => !v);
+                    }}
+                    className="shrink-0 rounded-full bg-amber-100 px-1.5 py-px text-[9px] font-extrabold text-amber-800 uppercase active:scale-95"
+                  >
+                    Poucas notas ⓘ
+                  </span>
+                </PopoverTrigger>
+                <PopoverContent
+                  align="start"
+                  className="w-64 space-y-1.5 p-3 text-xs leading-snug"
+                  // o conteúdo é portal, mas o clique ainda subiria pro link da linha
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <p className="font-extrabold text-foreground">Por que essa posição?</p>
+                  <p className="text-muted-foreground">
+                    {jogador.nome_exibicao.split(" ")[0]} tem {jogador.avaliacoes_recebidas}{" "}
+                    {jogador.avaliacoes_recebidas === 1 ? "nota" : "notas"} até agora. Com poucas
+                    notas, a posição no ranking fica perto da média do app, pra quem foi bem num dia
+                    só não passar na frente de quem mantém a nota há muitas peladas.
+                  </p>
+                  <p className="text-muted-foreground">
+                    A cada pelada avaliada, pesa mais a nota real. A nota da carta é sempre a real.
+                  </p>
+                </PopoverContent>
+              </Popover>
+            )}
           </span>
         </span>
 
