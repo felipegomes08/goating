@@ -82,7 +82,7 @@ function Feed() {
   // a cidade do feed pode ser outra (viagem): só aqui, o perfil continua com a dele
   const cidadeDoPerfil = perfil?.cidade ?? null;
   const { cidade, outra, trocar, voltar } = useCidadeDoFeed(cidadeDoPerfil);
-  const feed = useFeed(carregandoPerfil ? null : userId, cidade);
+  const feed = useFeed(carregandoPerfil ? null : userId, cidade, outra);
   const rolou = useRolou();
   // o topo encolhe ao rolar; em lista curta isso deixava a página sem rolagem, ela voltava pro
   // topo, o topo crescia de novo e ficava tremendo. Um espaço no fim repõe a altura que sumiu.
@@ -113,7 +113,8 @@ function Feed() {
     return marcarGaleraVista;
   }, [vendoGalera]);
   // sem aba escolhida: quem tem avaliação pendente já cai nas finalizadas, pra não esquecer
-  const aba: Aba = abaDaUrl ?? (feed.data?.temPendencia ? "finalizadas" : "proximas");
+  // (vendo outra cidade, começa sempre nas próximas de lá)
+  const aba: Aba = abaDaUrl ?? (!outra && feed.data?.temPendencia ? "finalizadas" : "proximas");
 
   // a busca saiu do feed por enquanto (pouco usada); a lista é a da aba inteira
   // vendo outra cidade (viagem): as próximas são só as de lá, nem as minhas daqui aparecem
@@ -218,7 +219,7 @@ function Feed() {
                     className={classeSegmento(aba === a)}
                   >
                     {rotulo}
-                    {a === "finalizadas" && aAvaliar > 0 && (
+                    {a === "finalizadas" && aAvaliar > 0 && !outra && (
                       <span className="ml-1.5 rounded-full bg-tier-ouro px-1.5 py-px text-[10px] font-extrabold text-primary">
                         {aAvaliar}
                       </span>
@@ -264,8 +265,14 @@ function Feed() {
           aba === "finalizadas" ? (
             <Vazio
               icone={<Flag className="size-7 text-primary" strokeWidth={1.8} />}
-              titulo="Nenhuma pelada finalizada ainda"
-              texto="As peladas que você jogar aparecem aqui, com o placar e as avaliações."
+              titulo={
+                outra ? `Nenhuma pelada finalizada em ${cidade}` : "Nenhuma pelada finalizada ainda"
+              }
+              texto={
+                outra
+                  ? "Quando rolar pelada com placar por lá, ela aparece aqui."
+                  : "As peladas que você jogar aparecem aqui, com o placar e as avaliações."
+              }
             />
           ) : !cidade ? (
             <div className="mt-12 space-y-3 text-center">

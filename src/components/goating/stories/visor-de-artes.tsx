@@ -158,7 +158,8 @@ export function VisorDeArtes({
     <div
       role="dialog"
       aria-label={typeof titulo === "string" ? titulo : "Stories"}
-      className="fixed inset-0 z-[100] flex flex-col bg-black pt-[var(--sa-top)] pb-[max(var(--sa-bottom),0.75rem)]"
+      // segurar pra pausar não pode selecionar texto nem abrir o menu da imagem (ficava tudo azul)
+      className="fixed inset-0 z-[100] flex flex-col bg-black pt-[var(--sa-top)] pb-[max(var(--sa-bottom),0.75rem)] select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
     >
       {/* barrinhas */}
       <div className="flex gap-1 px-3 pt-2">
@@ -188,7 +189,7 @@ export function VisorDeArtes({
             src={arte.url}
             alt={arte.nome}
             draggable={false}
-            className="absolute inset-0 m-auto max-h-full max-w-full rounded-2xl object-contain select-none"
+            className="pointer-events-none absolute inset-0 m-auto max-h-full max-w-full rounded-2xl object-contain select-none"
           />
         ) : (
           <div className="flex h-full items-center justify-center">
@@ -201,7 +202,7 @@ export function VisorDeArtes({
               key={passo}
               type="button"
               aria-label={passo === 1 ? "Próxima" : "Anterior"}
-              className={cn("h-full", passo === 1 ? "flex-[2]" : "flex-1")}
+              className={cn("h-full outline-none", passo === 1 ? "flex-[2]" : "flex-1")}
               onClick={() => {
                 if (Date.now() - apertouEm.current < 300) ir(passo);
               }}

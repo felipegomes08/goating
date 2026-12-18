@@ -66,11 +66,12 @@ const porData = (a: PeladaFeed, b: PeladaFeed) =>
 /**
  * Tudo que o feed mostra, numa consulta só:
  * - próximas: as minhas (organizo ou confirmei) + as abertas da minha cidade na semana;
- * - finalizadas: só as minhas, com as que ainda esperam minha avaliação primeiro.
+ * - finalizadas: só as minhas, com as que ainda esperam minha avaliação primeiro;
+ * - `visitando` outra cidade: as finalizadas são as últimas de lá (de qualquer um), e não as minhas.
  */
-export function useFeed(userId: string | null, cidade: string | null) {
+export function useFeed(userId: string | null, cidade: string | null, visitando = false) {
   return useQuery({
-    queryKey: ["feed", userId, cidade],
+    queryKey: ["feed", userId, cidade, visitando],
     enabled: !!userId,
     queryFn: async () => {
       const hoje = dataLocal();
@@ -98,7 +99,7 @@ export function useFeed(userId: string | null, cidade: string | null) {
           ? `organizador_id.eq.${userId},id.in.(${ids.join(",")})`
           : `organizador_id.eq.${userId}`;
 
-      const [abertasRes, finalizadasRes, cidadeRes] = await Promise.all([
+      const [abertasRes, finalizadasRes, cidadeRes, finalizadasDaCidadeRes] = await Promise.all([
         supabase
           .from("matches")
           .select(CAMPOS)
@@ -122,16 +123,28 @@ export function useFeed(userId: string | null, cidade: string | null) {
               .order("data")
               .limit(100)
           : Promise.resolve({ data: [] as Linha[], error: null }),
+        visitando && cidade
+          ? supabase
+              .from("matches")
+              .select(CAMPOS)
+              .eq("status", "finalizada")
+              .eq("cidade", cidade)
+              .order("data", { ascending: false })
+              .limit(FINALIZADAS_NO_FEED)
+          : Promise.resolve({ data: [] as Linha[], error: null }),
       ]);
       if (abertasRes.error) throw abertasRes.error;
       if (finalizadasRes.error) throw finalizadasRes.error;
       if (cidadeRes.error) throw cidadeRes.error;
+      if (finalizadasDaCidadeRes.error) throw finalizadasDaCidadeRes.error;
       const minhasRes = { data: [...(abertasRes.data ?? []), ...(finalizadasRes.data ?? [])] };
 
       const minhasIds = new Set((minhasRes.data ?? []).map((p) => p.id));
       const linhas = [
         ...(minhasRes.data ?? []),
-        ...(cidadeRes.data ?? []).filter((p) => !minhasIds.has(p.id)),
+        ...[...(cidadeRes.data ?? []), ...(finalizadasDaCidadeRes.data ?? [])].filter(
+          (p, i, todas) => !minhasIds.has(p.id) && todas.findIndex((x) => x.id === p.id) === i,
+        ),
       ] as Linha[];
       if (linhas.length === 0)
         return { proximas: [], finalizadas: [], aAvaliar: 0, temPendencia: false };
@@ -218,19 +231,28 @@ export function useFeed(userId: string | null, cidade: string | null) {
         p.confirmados > 1 &&
         // quem já avaliou alguém não volta pro topo nem pro contador se entrar gente depois
         p.avaliados.feitos === 0;
-      const finalizadas = todas
+      const minhasFinalizadas = todas
         .filter(
           (p) => (p.status === "finalizada" || p.status === "cancelada") && minhasIds.has(p.id),
         )
         .sort((a, b) => Number(esperaMinhaNota(b)) - Number(esperaMinhaNota(a)) || porData(b, a))
         .slice(0, FINALIZADAS_NO_FEED);
+      // visitando: as últimas finalizadas da cidade de lá (as minhas de lá entram também)
+      const finalizadas =
+        visitando && cidade
+          ? todas
+              .filter((p) => p.status === "finalizada" && p.cidade === cidade)
+              .sort((a, b) => porData(b, a))
+              .slice(0, FINALIZADAS_NO_FEED)
+          : minhasFinalizadas;
 
       return {
         proximas,
         finalizadas,
-        aAvaliar: finalizadas.filter(esperaMinhaNota).length,
+        // avaliação pendente é sempre das minhas, mesmo vendo outra cidade
+        aAvaliar: minhasFinalizadas.filter(esperaMinhaNota).length,
         // janela aberta e ainda falta alguém pra eu avaliar (mesmo que eu já tenha começado)
-        temPendencia: finalizadas.some(
+        temPendencia: minhasFinalizadas.some(
           (p) =>
             estaPendenteAvaliacao(p) &&
             p.minhaSituacao === "aprovado" &&
