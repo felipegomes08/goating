@@ -11,7 +11,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { Fragment, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { RecuperacaoRedirect } from "@/components/goating/recuperacao-redirect";
@@ -24,22 +24,38 @@ import { ChatAoVivo } from "@/components/goating/chat/chat-ao-vivo";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { iniciarApp, noApp } from "@/lib/nativo";
+import {
+  CHAVE_DO_IDIOMA,
+  aoTrocarIdioma,
+  idiomaAtual,
+  idiomaPreferido,
+  tr,
+  trocarIdioma,
+} from "@/lib/idioma";
+
+/**
+ * Quem usa o app em outro idioma não vê o português piscar: a página que vem do servidor fica
+ * escondida até as traduções chegarem (RootComponent mostra). O tempo é a garantia de aparecer.
+ */
+const ESCONDER_ATE_TRADUZIR = `try{var i=localStorage.getItem("${CHAVE_DO_IDIOMA}")||(navigator.language||"pt").slice(0,2).toLowerCase();if(i!=="pt"&&!/bot|crawl|spider/i.test(navigator.userAgent)){var s=document.documentElement.style;s.visibility="hidden";setTimeout(function(){s.visibility=""},3000)}}catch(e){}`;
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
+        <h2 className="mt-4 text-xl font-semibold text-foreground">
+          {tr("Página não encontrada")}
+        </h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+          {tr("Essa página não existe ou mudou de lugar.")}
         </p>
         <div className="mt-6">
           <Link
             to="/"
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Go home
+            {tr("Ir pro início")}
           </Link>
         </div>
       </div>
@@ -58,10 +74,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     <div className="flex min-h-dvh items-center justify-center bg-background px-4">
       <div className="max-w-md text-center">
         <h1 className="text-xl font-semibold tracking-tight text-foreground">
-          This page didn't load
+          {tr("Essa página não abriu")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          Something went wrong on our end. You can try refreshing or head back home.
+          {tr("Deu um problema do nosso lado. Tenta de novo ou volta pro início.")}
         </p>
         {/* no app de celular não dá pra abrir o console: o erro aparece aqui pra ser mandado */}
         {noApp() && (
@@ -77,13 +93,13 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
             }}
             className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
           >
-            Try again
+            {tr("Tentar de novo")}
           </button>
           <a
             href="/"
             className="inline-flex items-center justify-center rounded-md border border-input bg-background px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent"
           >
-            Go home
+            {tr("Ir pro início")}
           </a>
         </div>
       </div>
@@ -127,8 +143,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: ESCONDER_ATE_TRADUZIR }} />
         <HeadContent />
       </head>
       <body>
@@ -141,6 +158,22 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  const idioma = useSyncExternalStore(aoTrocarIdioma, idiomaAtual, () => "pt" as const);
+
+  // a página chega em português; se o idioma da pessoa for outro, troca assim que abre
+  useEffect(() => {
+    trocarIdioma(idiomaPreferido())
+      .catch(() => {
+        // sem internet pra baixar as traduções: segue em português
+      })
+      .finally(() => {
+        document.documentElement.style.visibility = "";
+      });
+  }, []);
+
+  // o título da aba também muda
+  useEffect(() => aoTrocarIdioma(() => void router.invalidate()), [router]);
 
   // dentro do app de celular: barra de status e botão "voltar" do Android (no navegador não faz nada)
   useEffect(() => {
@@ -157,10 +190,13 @@ function RootComponent() {
       <FotoDoGoogle />
       <CadastroObrigatorio />
       <ChatAoVivo />
-      <AvisoDeVersao />
-      <TutorialDeInicio />
       <LinksNoApp />
-      <Outlet />
+      {/* trocar o idioma monta as telas de novo, já com os textos nele */}
+      <Fragment key={idioma}>
+        <AvisoDeVersao />
+        <TutorialDeInicio />
+        <Outlet />
+      </Fragment>
       <Toaster position="top-center" richColors />
     </QueryClientProvider>
   );

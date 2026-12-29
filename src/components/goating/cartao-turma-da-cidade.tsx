@@ -3,8 +3,8 @@ import { CalendarDays, ChevronRight, Users } from "lucide-react";
 import type { TurmaDaCidade } from "@/hooks/use-turmas";
 import { urlDaFotoDaTurma } from "@/lib/foto-turma";
 import { cn } from "@/lib/utils";
-
-const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+import { diaCurto, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** "hoje", "amanhã", "sáb, 06/12" */
 function dia(data: string) {
@@ -12,9 +12,9 @@ function dia(data: string) {
   const hoje = new Date();
   hoje.setHours(12, 0, 0, 0);
   const distancia = Math.round((d.getTime() - hoje.getTime()) / 86_400_000);
-  if (distancia === 0) return "hoje";
-  if (distancia === 1) return "amanhã";
-  return `${SEMANA[d.getDay()]}, ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  if (distancia === 0) return tr("hoje");
+  if (distancia === 1) return tr("amanhã");
+  return diaCurto(d);
 }
 
 /** "hoje", "ontem", "há 3 dias" */
@@ -23,7 +23,7 @@ function haQuanto(data: string) {
   const hoje = new Date();
   hoje.setHours(12, 0, 0, 0);
   const dias = Math.round((hoje.getTime() - d.getTime()) / 86_400_000);
-  return dias <= 0 ? "hoje" : dias === 1 ? "ontem" : `há ${dias} dias`;
+  return dias <= 0 ? tr("hoje") : dias === 1 ? tr("ontem") : tr("há {{dias}} dias", { dias });
 }
 
 function Inicial({ nome, foto }: { nome: string; foto: string | null }) {
@@ -70,13 +70,11 @@ export function CartaoTurmaDaCidade({ turma }: { turma: TurmaDaCidade }) {
           <p className="truncate text-base font-extrabold text-foreground">{turma.nome}</p>
           <p className="text-xs text-muted-foreground">
             {turma.nota !== null && (
-              <span className="font-bold text-foreground">
-                ★ {Number(turma.nota).toFixed(1).replace(".", ",")} ·{" "}
-              </span>
+              <span className="font-bold text-foreground">★ {umaCasa(Number(turma.nota))} · </span>
             )}
-            {turma.membros} {Number(turma.membros) === 1 ? "jogador" : "jogadores"}
+            {turma.membros} {Number(turma.membros) === 1 ? tr("jogador") : tr("jogadores")}
             {turma.aceita_pedidos && (
-              <span className="font-semibold text-primary"> · aceita pedidos</span>
+              <span className="font-semibold text-primary"> {tr("· aceita pedidos")}</span>
             )}
           </p>
         </div>
@@ -93,18 +91,22 @@ export function CartaoTurmaDaCidade({ turma }: { turma: TurmaDaCidade }) {
           <span className="min-w-0">
             <span className="font-extrabold">{primeiro.nome.split(" ")[0]}</span>
             {outros > 0
-              ? ` e mais ${outros} que você segue estão aqui`
-              : " que você segue está aqui"}
+              ? tr(" e mais {{outros}} que você segue estão aqui", { outros })
+              : tr(" que você segue está aqui")}
           </span>
         </p>
       ) : (
         <p className="mt-3 flex items-center gap-2 rounded-2xl bg-secondary/60 px-3 py-2 text-xs font-semibold text-muted-foreground">
           <CalendarDays className="size-4 shrink-0" />
           {turma.proxima_pelada
-            ? `Próxima pelada: ${dia(turma.proxima_pelada)}`
+            ? tr("Próxima pelada: {{proxima_pelada}}", {
+                proxima_pelada: dia(turma.proxima_pelada),
+              })
             : turma.ultima_pelada
-              ? `Última pelada ${haQuanto(turma.ultima_pelada)}`
-              : "Turma nova na cidade"}
+              ? tr("Última pelada {{ultima_pelada}}", {
+                  ultima_pelada: haQuanto(turma.ultima_pelada),
+                })
+              : tr("Turma nova na cidade")}
         </p>
       )}
     </Link>

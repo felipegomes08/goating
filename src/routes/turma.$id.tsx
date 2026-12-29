@@ -72,6 +72,8 @@ import {
   compartilharTextoDosGoleiros,
 } from "@/lib/placar/goleiros-compartilhar";
 import { origemDoSite } from "@/lib/site";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 type Aba = "ranking" | "liga" | "peladas" | "membros" | "notas";
 
@@ -98,7 +100,7 @@ export const Route = createFileRoute("/turma/$id")({
         ? search["story"]
         : undefined,
   }),
-  head: () => ({ meta: [{ title: "Turma · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Turma · Goating") }] }),
   component: PaginaDaTurma,
 });
 
@@ -160,7 +162,7 @@ function PaginaDaTurma() {
         supabase
           .from("crews")
           .select(
-            "id, nome, dono_id, escudo_url, capa_url, cidade, aceita_pedidos, janela_avaliacao_horas",
+            "id, nome, dono_id, escudo_url, capa_url, cidade, moeda, aceita_pedidos, janela_avaliacao_horas",
           )
           .eq("id", id)
           .maybeSingle(),
@@ -260,15 +262,15 @@ function PaginaDaTurma() {
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-muted-foreground">
           {userId
-            ? "Essa turma não existe mais."
-            : "Entre na sua conta para ver a turma e entrar nela."}
+            ? tr("Essa turma não existe mais.")
+            : tr("Entre na sua conta para ver a turma e entrar nela.")}
         </p>
         <Button asChild>
           {userId ? (
-            <Link to="/turmas">Minhas turmas</Link>
+            <Link to="/turmas">{tr("Minhas turmas")}</Link>
           ) : (
             <Link to="/auth" search={{ turma: id, ...(codigo ? { c: codigo } : {}) }}>
-              Entrar no Goating
+              {tr("Entrar no Goating")}
             </Link>
           )}
         </Button>
@@ -312,7 +314,7 @@ function PaginaDaTurma() {
     setOcupado(false);
     if (error) {
       // mensagens das funções do banco já vêm em português e explicam o motivo
-      toast.error(/[áéíóúãõç]/i.test(error.message) ? error.message : falha);
+      toast.error(/[áéíóúãõç]/i.test(error.message) ? tr(error.message) : falha);
       return false;
     }
     toast.success(sucesso);
@@ -329,29 +331,29 @@ function PaginaDaTurma() {
           ...(memberId ? { p_member_id: memberId } : {}),
           ...(codigo ? { p_token: codigo } : {}),
         }),
-      "Você entrou na turma!",
-      "Não deu pra entrar na turma.",
+      tr("Você entrou na turma!"),
+      tr("Não deu pra entrar na turma."),
     );
 
   const pedirEntrada = () =>
     executar(
       () => supabase.rpc("pedir_entrada_na_turma", { p_crew_id: id }),
-      "Pedido enviado. O organizador vai responder.",
-      "Não deu pra enviar o pedido.",
+      tr("Pedido enviado. O organizador vai responder."),
+      tr("Não deu pra enviar o pedido."),
     );
 
   const cancelarPedido = () =>
     executar(
       () => supabase.rpc("cancelar_pedido_de_entrada", { p_crew_id: id }),
-      "Pedido cancelado.",
-      "Não deu pra cancelar o pedido.",
+      tr("Pedido cancelado."),
+      tr("Não deu pra cancelar o pedido."),
     );
 
   const sair = () =>
     executar(
       () => supabase.rpc("sair_da_turma", { p_crew_id: id }),
-      "Você saiu da turma.",
-      "Não deu pra sair da turma.",
+      tr("Você saiu da turma."),
+      tr("Não deu pra sair da turma."),
     );
 
   async function excluirTurma() {
@@ -360,11 +362,11 @@ function PaginaDaTurma() {
     setOcupado(false);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra excluir a turma.",
+        /[áéíóúãõç]/i.test(error.message) ? tr(error.message) : tr("Não deu pra excluir a turma."),
       );
       return;
     }
-    toast.success("Turma excluída.");
+    toast.success(tr("Turma excluída."));
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["minhas-turmas-resumo"] }),
       queryClient.invalidateQueries({ queryKey: ["minhas-turmas"] }),
@@ -379,8 +381,8 @@ function PaginaDaTurma() {
         supabase
           .from("crew_members")
           .insert({ crew_id: id, user_id: perfil.id, nome: perfil.nome_exibicao }),
-      `${perfil.nome_exibicao} entrou na turma.`,
-      "Não deu pra adicionar esse jogador.",
+      tr("{{nome_exibicao}} entrou na turma.", { nome_exibicao: perfil.nome_exibicao }),
+      tr("Não deu pra adicionar esse jogador."),
     );
 
   async function adicionarNome() {
@@ -388,13 +390,17 @@ function PaginaDaTurma() {
     if (!nome) return;
     const repetido = dados.membros.find((m) => chaveNome(m.nome) === chaveNome(nome));
     if (repetido) {
-      toast.error(`Já existe ${repetido.nome} na turma. Diferencie o nome (sobrenome, apelido).`);
+      toast.error(
+        tr("Já existe {{nome}} na turma. Diferencie o nome (sobrenome, apelido).", {
+          nome: repetido.nome,
+        }),
+      );
       return;
     }
     const ok = await executar(
       () => supabase.from("crew_members").insert({ crew_id: id, nome }),
-      `${nome} entrou na turma.`,
-      "Não deu pra adicionar esse jogador.",
+      tr("{{nome}} entrou na turma.", { nome }),
+      tr("Não deu pra adicionar esse jogador."),
     );
     if (ok) setNomeNovo("");
   }
@@ -402,41 +408,45 @@ function PaginaDaTurma() {
   const vincular = (memberId: string, perfil: PerfilAchado) =>
     executar(
       () => supabase.rpc("vincular_membro", { p_member_id: memberId, p_user_id: perfil.id }),
-      `Histórico ligado à conta de ${perfil.nome_exibicao}.`,
-      "Não deu pra vincular.",
+      tr("Histórico ligado à conta de {{nome_exibicao}}.", { nome_exibicao: perfil.nome_exibicao }),
+      tr("Não deu pra vincular."),
     );
 
   const juntar = (origem: { id: string; nome: string }, destino: { id: string; nome: string }) =>
     executar(
       () => supabase.rpc("juntar_membros", { p_origem: origem.id, p_destino: destino.id }),
-      `Histórico de ${origem.nome} passou pra ${destino.nome}.`,
-      "Não deu pra juntar os dois.",
+      tr("Histórico de {{nome}} passou pra {{nome2}}.", { nome: origem.nome, nome2: destino.nome }),
+      tr("Não deu pra juntar os dois."),
     );
 
   const renomear = (memberId: string, nome: string) =>
     executar(
       () => supabase.from("crew_members").update({ nome }).eq("id", memberId),
-      "Nome corrigido.",
-      "Não deu pra mudar o nome.",
+      tr("Nome corrigido."),
+      tr("Não deu pra mudar o nome."),
     );
 
   const remover = (memberId: string, nome: string) =>
     executar(
       () => supabase.rpc("remover_da_turma", { p_member_id: memberId }),
-      `${nome} saiu da turma.`,
-      "Não deu pra tirar esse jogador.",
+      tr("{{nome}} saiu da turma.", { nome }),
+      tr("Não deu pra tirar esse jogador."),
     );
 
   const definirAdmin = (memberId: string, nome: string, admin: boolean) =>
     executar(
       () => supabase.rpc("definir_admin", { p_member_id: memberId, p_admin: admin }),
-      admin ? `${nome} agora é administrador da turma.` : `${nome} não é mais administrador.`,
-      "Não deu pra mudar o administrador.",
+      admin
+        ? tr("{{nome}} agora é administrador da turma.", { nome })
+        : tr("{{nome}} não é mais administrador.", { nome }),
+      tr("Não deu pra mudar o administrador."),
     );
 
   async function convidar() {
-    const resultado = await compartilhar(`Entra na turma "${dados.nome}" no Goating:\n${link}`);
-    if (resultado === "copiado") toast.success("Link copiado. Manda no grupo!");
+    const resultado = await compartilhar(
+      tr('Entra na turma "{{nome}}" no Goating:\n{{link}}', { nome: dados.nome, link }),
+    );
+    if (resultado === "copiado") toast.success(tr("Link copiado. Manda no grupo!"));
   }
 
   const ordenar = <T extends LinhaRanking>(lista: T[]) =>
@@ -471,25 +481,28 @@ function PaginaDaTurma() {
   async function compartilharTextoGoleiros() {
     const resultado = await compartilharTextoDosGoleiros(
       dados.nome,
-      `Goleiros de ${rotuloPeriodo}, por ${colunaGoleiro?.nome ?? "média"}`,
+      tr("Goleiros de {{rotuloPeriodo}}, por {{nome}}", {
+        rotuloPeriodo,
+        nome: tr(colunaGoleiro?.nome ?? "média"),
+      }),
       linhasGoleiros,
     );
-    if (resultado === "copiado") toast.success("Goleiros copiados. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Goleiros copiados. Cola no grupo!"));
   }
 
   async function compartilharTabelaGoleiros() {
     setGerandoImagem(true);
     try {
       const resultado = await compartilharImagemDosGoleiros({
-        etiqueta: "GOLEIROS DA TURMA",
+        etiqueta: tr("GOLEIROS DA TURMA"),
         titulo: dados.nome,
         periodo: rotuloPeriodo,
         ordem: ordemGoleiros,
         linhas: linhasGoleiros,
       });
-      if (resultado === "baixado") toast.success("Tabela baixada. Manda no grupo!");
+      if (resultado === "baixado") toast.success(tr("Tabela baixada. Manda no grupo!"));
     } catch {
-      toast.error("Não deu pra gerar a tabela.");
+      toast.error(tr("Não deu pra gerar a tabela."));
     } finally {
       setGerandoImagem(false);
     }
@@ -500,18 +513,36 @@ function PaginaDaTurma() {
     const medalhas = ["🥇", "🥈", "🥉"];
     const texto = [
       `🏆 *${dados.nome}*`,
-      `Ranking de ${rotuloPeriodo}, por ${colunaOrdenada?.nome ?? "gols"}`,
+      tr("Ranking de {{rotuloPeriodo}}, por {{nome}}", {
+        rotuloPeriodo,
+        nome: tr(colunaOrdenada?.nome ?? "gols"),
+      }),
       "",
       ...linhas.slice(0, 15).flatMap((l, i) => [
         `${medalhas[i] ?? `${i + 1}.`} *${l.nome}*`,
-        `   ${l.jogos} ${l.jogos === 1 ? "jogo" : "jogos"} · ${l.vitorias} ${l.vitorias === 1 ? "vitória" : "vitórias"} · ${l.gols} ${l.gols === 1 ? "gol" : "gols"}${l.mvps ? ` · ${l.mvps} ${l.mvps === 1 ? "MVP" : "MVPs"}` : ""} · ${formatarMedia(l.media)} por jogo · ${l.aproveitamento}%`,
+        tr(
+          "   {{jogos}} {{jogo}} · {{vitorias}} {{vitoria}} · {{gols}} {{gol}}{{valor}} · {{media}} por jogo · {{aproveitamento}}%",
+          {
+            jogos: l.jogos,
+            jogo: l.jogos === 1 ? tr("jogo") : tr("jogos"),
+            vitorias: l.vitorias,
+            vitoria: l.vitorias === 1 ? tr("vitória") : tr("vitórias"),
+            gols: l.gols,
+            gol: l.gols === 1 ? tr("gol") : tr("gols"),
+            valor: l.mvps ? ` · ${l.mvps} ${l.mvps === 1 ? "MVP" : "MVPs"}` : "",
+            media: formatarMedia(l.media),
+            aproveitamento: l.aproveitamento,
+          },
+        ),
         // os outros lances só aparecem pra quem tem algum
         ...(l.assistencias + l.defesas + l.amarelos + l.azuis + l.vermelhos > 0
           ? [
               `   ${[
-                l.assistencias ? `${l.assistencias} assist.` : "",
+                l.assistencias
+                  ? tr("{{assistencias}} assist.", { assistencias: l.assistencias })
+                  : "",
                 l.defesas
-                  ? `${l.defesas} ${l.defesas === 1 ? "defesa épica" : "defesas épicas"}`
+                  ? `${l.defesas} ${l.defesas === 1 ? tr("defesa épica") : tr("defesas épicas")}`
                   : "",
                 l.amarelos ? `🟨 ${l.amarelos}` : "",
                 l.azuis ? `🟦 ${l.azuis}` : "",
@@ -524,7 +555,7 @@ function PaginaDaTurma() {
       ]),
     ].join("\n");
     const resultado = await compartilhar(texto);
-    if (resultado === "copiado") toast.success("Ranking copiado. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Ranking copiado. Cola no grupo!"));
   }
 
   async function compartilharTabela() {
@@ -549,9 +580,9 @@ function PaginaDaTurma() {
         },
         "goating-ranking.png",
       );
-      if (resultado === "baixado") toast.success("Tabela baixada. Manda no grupo!");
+      if (resultado === "baixado") toast.success(tr("Tabela baixada. Manda no grupo!"));
     } catch {
-      toast.error("Não deu pra gerar a tabela.");
+      toast.error(tr("Não deu pra gerar a tabela."));
     } finally {
       setGerandoImagem(false);
     }
@@ -576,7 +607,7 @@ function PaginaDaTurma() {
           </>
         )}
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Voltar" onClick={voltar}>
+          <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
             <ArrowLeft className="size-5 text-primary-foreground" />
           </button>
           <span
@@ -585,7 +616,7 @@ function PaginaDaTurma() {
               capa ? "text-white/80" : "text-mint",
             )}
           >
-            Turma
+            {tr("Turma")}
           </span>
           {souGestor && (
             <button
@@ -596,13 +627,13 @@ function PaginaDaTurma() {
                 capa ? "bg-black/45 text-white" : "bg-mint/15 text-mint",
               )}
             >
-              <Link2 className="size-4" /> Convidar
+              <Link2 className="size-4" /> {tr("Convidar")}
             </button>
           )}
           {souGestor && (
             <button
               type="button"
-              aria-label="Configurações da turma"
+              aria-label={tr("Configurações da turma")}
               onClick={() => setFolha({ tipo: "config" })}
               className={cn(
                 "relative flex size-8 items-center justify-center rounded-full",
@@ -631,13 +662,13 @@ function PaginaDaTurma() {
               {dados.nome}
             </h1>
             <p className={cn("mt-0.5 text-sm", capa ? "text-white/85" : "text-mint")}>
-              {dados.membros.length} {dados.membros.length === 1 ? "jogador" : "jogadores"} ·{" "}
-              {passadas.length} {passadas.length === 1 ? "pelada" : "peladas"}
+              {dados.membros.length} {dados.membros.length === 1 ? tr("jogador") : tr("jogadores")}{" "}
+              · {passadas.length} {passadas.length === 1 ? tr("pelada") : tr("peladas")}
               {resumo.data?.nota != null && (
                 <>
                   {" · "}
                   <Star className="mb-0.5 inline size-3.5 fill-current" />{" "}
-                  {Number(resumo.data.nota).toFixed(1).replace(".", ",")}
+                  {umaCasa(Number(resumo.data.nota))}
                 </>
               )}
             </p>
@@ -658,14 +689,14 @@ function PaginaDaTurma() {
           <Button asChild className="w-full justify-between" variant="outline">
             <Link to="/turma/$id/chat" params={{ id }}>
               <span className="flex items-center gap-2 font-bold">
-                <MessageCircle className="size-4 text-primary" /> Chat da turma
+                <MessageCircle className="size-4 text-primary" /> {tr("Chat da turma")}
               </span>
               {chats.naoLidas(id) > 0 ? (
                 <span className="rounded-full bg-mint px-2 py-0.5 text-xs font-extrabold text-mint-foreground">
-                  {chats.naoLidas(id)} {chats.naoLidas(id) === 1 ? "nova" : "novas"}
+                  {chats.naoLidas(id)} {chats.naoLidas(id) === 1 ? tr("nova") : tr("novas")}
                 </span>
               ) : (
-                <span className="text-xs text-muted-foreground">Abrir</span>
+                <span className="text-xs text-muted-foreground">{tr("Abrir")}</span>
               )}
             </Link>
           </Button>
@@ -677,7 +708,7 @@ function PaginaDaTurma() {
             disabled={ocupado}
             onClick={() => (semConta.length > 0 ? setFolha({ tipo: "entrar" }) : void entrar())}
           >
-            <UserPlus className="mr-2 size-4" /> Entrar na turma
+            <UserPlus className="mr-2 size-4" /> {tr("Entrar na turma")}
           </Button>
         )}
         {!souMembro && !souDono && !codigo && resumo.data && (
@@ -685,7 +716,7 @@ function PaginaDaTurma() {
             {meuPedido === "pendente" ? (
               <div className="flex items-center gap-3 rounded-2xl bg-mint-soft p-3">
                 <p className="flex-1 text-sm font-semibold text-primary">
-                  Pedido enviado. Esperando o organizador responder.
+                  {tr("Pedido enviado. Esperando o organizador responder.")}
                 </p>
                 <button
                   type="button"
@@ -693,7 +724,7 @@ function PaginaDaTurma() {
                   onClick={() => void cancelarPedido()}
                   className="shrink-0 text-xs font-semibold text-muted-foreground underline"
                 >
-                  Cancelar
+                  {tr("Cancelar")}
                 </button>
               </div>
             ) : resumo.data.aceita_pedidos ? (
@@ -702,11 +733,13 @@ function PaginaDaTurma() {
                 disabled={ocupado}
                 onClick={() => setFolha({ tipo: "pedir" })}
               >
-                <UserPlus className="mr-2 size-4" /> Pedir pra entrar
+                <UserPlus className="mr-2 size-4" /> {tr("Pedir pra entrar")}
               </Button>
             ) : (
               <p className="rounded-2xl bg-card p-3 text-center text-xs text-muted-foreground shadow-[var(--shadow-card)]">
-                Essa turma não está aceitando pedidos. Pra entrar, só com o link de quem organiza.
+                {tr(
+                  "Essa turma não está aceitando pedidos. Pra entrar, só com o link de quem organiza.",
+                )}
               </p>
             )}
           </>
@@ -739,7 +772,7 @@ function PaginaDaTurma() {
               }}
               premium={premium}
               livre="tudo"
-              onBloqueado={() => setBloqueio("Ranking do mês e do ano")}
+              onBloqueado={() => setBloqueio(tr("Ranking do mês e do ano"))}
             />
             {periodo !== "tudo" && (
               <NavegadorDoPeriodo
@@ -751,8 +784,8 @@ function PaginaDaTurma() {
             )}
             <PeriodosDoRanking
               opcoes={[
-                { id: "jogadores" as const, rotulo: "Jogadores" },
-                { id: "goleiros" as const, rotulo: "🧤 Goleiros" },
+                { id: "jogadores" as const, rotulo: tr("Jogadores") },
+                { id: "goleiros" as const, rotulo: tr("🧤 Goleiros") },
               ]}
               valor={tabelaDe}
               onMudar={setTabelaDe}
@@ -765,8 +798,9 @@ function PaginaDaTurma() {
                 <Skeleton className="h-64 w-full rounded-2xl" />
               ) : linhasGoleiros.length === 0 ? (
                 <Vazio>
-                  Nenhum goleiro marcado nesse período. No placar, o jogador com posição GOL de cada
-                  time já entra como goleiro.
+                  {tr(
+                    "Nenhum goleiro marcado nesse período. No placar, o jogador com posição GOL de cada time já entra como goleiro.",
+                  )}
                 </Vazio>
               ) : (
                 <TabelaGoleiros
@@ -779,7 +813,7 @@ function PaginaDaTurma() {
             ) : ranking.isLoading ? (
               <Skeleton className="h-64 w-full rounded-2xl" />
             ) : linhas.length === 0 ? (
-              <Vazio>Nenhuma pelada com placar nesse período ainda.</Vazio>
+              <Vazio>{tr("Nenhuma pelada com placar nesse período ainda.")}</Vazio>
             ) : (
               <TabelaRanking
                 linhas={linhas}
@@ -787,7 +821,7 @@ function PaginaDaTurma() {
                 onOrdenar={setOrdem}
                 userId={userId}
                 premium={premium}
-                onBloqueado={() => setBloqueio("Ordenar o ranking")}
+                onBloqueado={() => setBloqueio(tr("Ordenar o ranking"))}
                 posicoesAntes={posicoesAntes}
               />
             )}
@@ -809,12 +843,12 @@ function PaginaDaTurma() {
             {souGestor && (
               <Button asChild className="w-full">
                 <Link to="/criar" search={{ turma: id }}>
-                  <Plus className="mr-2 size-4" /> Criar pelada dessa turma
+                  <Plus className="mr-2 size-4" /> {tr("Criar pelada dessa turma")}
                 </Link>
               </Button>
             )}
             {dados.peladas.length === 0 ? (
-              <Vazio>Essa turma ainda não tem pelada.</Vazio>
+              <Vazio>{tr("Essa turma ainda não tem pelada.")}</Vazio>
             ) : (
               <PeladasDaTurma
                 peladas={dados.peladas.filter((p) => p.status !== "cancelada")}
@@ -828,13 +862,14 @@ function PaginaDaTurma() {
           <>
             {souGestor && (
               <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-                <h2 className="text-sm font-bold text-foreground">Chamar a galera</h2>
+                <h2 className="text-sm font-bold text-foreground">{tr("Chamar a galera")}</h2>
                 <Button variant="outline" className="w-full" onClick={convidar}>
-                  <Link2 className="mr-2 size-4" /> Mandar link da turma
+                  <Link2 className="mr-2 size-4" /> {tr("Mandar link da turma")}
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  Quem abrir o link entra sozinho. Se já jogou como nome solto, escolhe o próprio
-                  nome e leva o histórico.
+                  {tr(
+                    "Quem abrir o link entra sozinho. Se já jogou como nome solto, escolhe o próprio nome e leva o histórico.",
+                  )}
                 </p>
                 <BuscaJogador
                   ignorar={contasNaTurma}
@@ -848,17 +883,17 @@ function PaginaDaTurma() {
                     onKeyDown={(e) => {
                       if (e.key === "Enter") void adicionarNome();
                     }}
-                    placeholder="Ou só o nome, pra quem não tem conta"
+                    placeholder={tr("Ou só o nome, pra quem não tem conta")}
                   />
                   <Button disabled={ocupado || !nomeNovo.trim()} onClick={adicionarNome}>
-                    Adicionar
+                    {tr("Adicionar")}
                   </Button>
                 </div>
               </section>
             )}
 
             {dados.membros.length === 0 ? (
-              <Vazio>Ninguém na turma ainda.</Vazio>
+              <Vazio>{tr("Ninguém na turma ainda.")}</Vazio>
             ) : (
               <div className="divide-y divide-border rounded-2xl bg-card shadow-[var(--shadow-card)]">
                 {dados.membros.map((m) => (
@@ -867,23 +902,23 @@ function PaginaDaTurma() {
                       <span className="block truncate text-sm font-semibold text-foreground">
                         {m.nome}
                         {m.user_id === userId && (
-                          <span className="text-muted-foreground"> (você)</span>
+                          <span className="text-muted-foreground"> {tr("(você)")}</span>
                         )}
                       </span>
                       <span className="block text-[11px] text-muted-foreground">
                         {m.user_id === dados.dono_id
-                          ? "Dono da turma"
+                          ? tr("Dono da turma")
                           : m.admin
-                            ? "Administrador"
+                            ? tr("Administrador")
                             : m.user_id
-                              ? "Com conta"
-                              : "Sem conta"}
+                              ? tr("Com conta")
+                              : tr("Sem conta")}
                       </span>
                     </span>
                     {souGestor && (
                       <button
                         type="button"
-                        aria-label={`Corrigir o nome de ${m.nome}`}
+                        aria-label={tr("Corrigir o nome de {{nome}}", { nome: m.nome })}
                         onClick={() => setRenomeando({ memberId: m.id, nome: m.nome })}
                         className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
                       >
@@ -896,7 +931,7 @@ function PaginaDaTurma() {
                         params={{ id: m.user_id }}
                         className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                       >
-                        Perfil
+                        {tr("Perfil")}
                       </Link>
                     )}
                     {souDono && m.user_id && m.user_id !== dados.dono_id && (
@@ -906,7 +941,7 @@ function PaginaDaTurma() {
                         onClick={() => definirAdmin(m.id, m.nome, !m.admin)}
                         className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                       >
-                        {m.admin ? "Tirar admin" : "Tornar admin"}
+                        {m.admin ? tr("Tirar admin") : tr("Tornar admin")}
                       </button>
                     )}
                     {souGestor && !m.user_id && (
@@ -915,14 +950,14 @@ function PaginaDaTurma() {
                         onClick={() => setFolha({ tipo: "vincular", memberId: m.id, nome: m.nome })}
                         className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                       >
-                        Vincular conta
+                        {tr("Vincular conta")}
                       </button>
                     )}
                     {souGestor && !m.user_id && dados.membros.length > 1 && (
                       <button
                         type="button"
-                        aria-label={`Juntar ${m.nome} com outro jogador`}
-                        title="Juntar com outro jogador"
+                        aria-label={tr("Juntar {{nome}} com outro jogador", { nome: m.nome })}
+                        title={tr("Juntar com outro jogador")}
                         onClick={() =>
                           setFolha({ tipo: "juntar", memberId: m.id, nome: m.nome, com: null })
                         }
@@ -937,7 +972,7 @@ function PaginaDaTurma() {
                       (souDono || !m.admin) && (
                         <button
                           type="button"
-                          aria-label={`Tirar ${m.nome} da turma`}
+                          aria-label={tr("Tirar {{nome}} da turma", { nome: m.nome })}
                           disabled={ocupado}
                           onClick={() =>
                             setFolha({
@@ -963,7 +998,7 @@ function PaginaDaTurma() {
                 className="w-full text-muted-foreground"
                 onClick={() => setFolha({ tipo: "sair" })}
               >
-                <LogOut className="mr-2 size-4" /> Sair da turma
+                <LogOut className="mr-2 size-4" /> {tr("Sair da turma")}
               </Button>
             )}
           </>
@@ -979,7 +1014,7 @@ function PaginaDaTurma() {
                 className="flex-1"
                 onClick={tabelaDe === "goleiros" ? compartilharTextoGoleiros : compartilharTexto}
               >
-                <Share2 className="mr-2 size-4" /> Texto
+                <Share2 className="mr-2 size-4" /> {tr("Texto")}
               </Button>
               <Button
                 variant={souMembro || souDono ? "default" : "outline"}
@@ -988,7 +1023,7 @@ function PaginaDaTurma() {
                 onClick={tabelaDe === "goleiros" ? compartilharTabelaGoleiros : compartilharTabela}
               >
                 <ImageIcon className="mr-2 size-4" />{" "}
-                {gerandoImagem ? "Gerando…" : "Compartilhar tabela"}
+                {gerandoImagem ? tr("Gerando…") : tr("Compartilhar tabela")}
               </Button>
             </div>
           </div>
@@ -1004,9 +1039,9 @@ function PaginaDaTurma() {
       )}
 
       {folha?.tipo === "entrar" && (
-        <Folha titulo="Você já jogou nessa turma?" onFechar={() => setFolha(null)}>
+        <Folha titulo={tr("Você já jogou nessa turma?")} onFechar={() => setFolha(null)}>
           <p className="text-sm text-muted-foreground">
-            Se um desses nomes é você, toque nele: gols e vitórias passam pra sua conta.
+            {tr("Se um desses nomes é você, toque nele: gols e vitórias passam pra sua conta.")}
           </p>
           <div className="grid grid-cols-2 gap-1.5">
             {semConta.map((m) => (
@@ -1022,19 +1057,24 @@ function PaginaDaTurma() {
             ))}
           </div>
           <Button className="w-full" disabled={ocupado} onClick={() => entrar()}>
-            Não, sou novo aqui
+            {tr("Não, sou novo aqui")}
           </Button>
         </Folha>
       )}
 
       {folha?.tipo === "vincular" && (
-        <Folha titulo={`De quem é a conta de ${folha.nome}?`} onFechar={() => setFolha(null)}>
+        <Folha
+          titulo={tr("De quem é a conta de {{nome}}?", { nome: folha.nome })}
+          onFechar={() => setFolha(null)}
+        >
           <p className="text-sm text-muted-foreground">
-            O histórico de {folha.nome} nessa turma passa pra conta escolhida.
+            {tr("O histórico de {{nome}} nessa turma passa pra conta escolhida.", {
+              nome: folha.nome,
+            })}
           </p>
           <BuscaJogador
             ignorar={[]}
-            rotuloAcao="É essa"
+            rotuloAcao={tr("É essa")}
             ocupado={ocupado}
             onEscolher={(perfil) => vincular(folha.memberId, perfil)}
           />
@@ -1044,13 +1084,19 @@ function PaginaDaTurma() {
       {folha?.tipo === "juntar" &&
         (folha.com ? (
           <Folha
-            titulo={`Juntar ${folha.nome} com ${folha.com.nome}?`}
+            titulo={tr("Juntar {{nome}} com {{nome2}}?", {
+              nome: folha.nome,
+              nome2: folha.com.nome,
+            })}
             onFechar={() => setFolha(null)}
           >
             <p className="text-sm text-muted-foreground">
-              As peladas, os gols e as vitórias de <strong>{folha.nome}</strong> passam pra{" "}
-              <strong>{folha.com.nome}</strong>, e o cadastro de {folha.nome} some da turma. Use só
-              quando os dois são a mesma pessoa. Não dá pra desfazer.
+              {tr("As peladas, os gols e as vitórias de")} <strong>{folha.nome}</strong>{" "}
+              {tr("passam pra")} <strong>{folha.com.nome}</strong>
+              {tr(
+                ", e o cadastro de {{nome}} some da turma. Use só quando os dois são a mesma pessoa. Não dá pra desfazer.",
+                { nome: folha.nome },
+              )}
             </p>
             <Button
               className="w-full"
@@ -1059,20 +1105,25 @@ function PaginaDaTurma() {
                 if (folha.com) void juntar({ id: folha.memberId, nome: folha.nome }, folha.com);
               }}
             >
-              Juntar os dois
+              {tr("Juntar os dois")}
             </Button>
             <Button
               variant="outline"
               className="w-full"
               onClick={() => setFolha({ ...folha, com: null })}
             >
-              Escolher outro
+              {tr("Escolher outro")}
             </Button>
           </Folha>
         ) : (
-          <Folha titulo={`${folha.nome} é a mesma pessoa que...`} onFechar={() => setFolha(null)}>
+          <Folha
+            titulo={tr("{{nome}} é a mesma pessoa que...", { nome: folha.nome })}
+            onFechar={() => setFolha(null)}
+          >
             <p className="text-sm text-muted-foreground">
-              Pra cadastro duplicado: toque em quem fica com o histórico de {folha.nome}.
+              {tr("Pra cadastro duplicado: toque em quem fica com o histórico de {{nome}}.", {
+                nome: folha.nome,
+              })}
             </p>
             <div className="max-h-[50dvh] divide-y divide-border overflow-auto rounded-2xl border border-border">
               {dados.membros
@@ -1086,7 +1137,7 @@ function PaginaDaTurma() {
                   >
                     <span className="truncate text-sm font-semibold text-foreground">{m.nome}</span>
                     <span className="shrink-0 text-[11px] text-muted-foreground">
-                      {m.user_id ? "Com conta" : "Sem conta"}
+                      {m.user_id ? tr("Com conta") : tr("Sem conta")}
                     </span>
                   </button>
                 ))}
@@ -1095,11 +1146,18 @@ function PaginaDaTurma() {
         ))}
 
       {folha?.tipo === "remover" && (
-        <Folha titulo={`Tirar ${folha.nome} da turma?`} onFechar={() => setFolha(null)}>
+        <Folha
+          titulo={tr("Tirar {{nome}} da turma?", { nome: folha.nome })}
+          onFechar={() => setFolha(null)}
+        >
           <p className="text-sm text-muted-foreground">
             {folha.jaJogou
-              ? "Sai da lista de jogadores e do ranking. As peladas que já aconteceram continuam como foram. Se o nome voltar numa lista, o jogador volta pra turma com os gols e vitórias que tinha."
-              : "Esse jogador ainda não jogou nenhuma pelada da turma: sai sem deixar nada pra trás."}
+              ? tr(
+                  "Sai da lista de jogadores e do ranking. As peladas que já aconteceram continuam como foram. Se o nome voltar numa lista, o jogador volta pra turma com os gols e vitórias que tinha.",
+                )
+              : tr(
+                  "Esse jogador ainda não jogou nenhuma pelada da turma: sai sem deixar nada pra trás.",
+                )}
           </p>
           <Button
             variant="destructive"
@@ -1107,26 +1165,26 @@ function PaginaDaTurma() {
             disabled={ocupado}
             onClick={() => remover(folha.memberId, folha.nome)}
           >
-            Tirar da turma
+            {tr("Tirar da turma")}
           </Button>
           <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
         </Folha>
       )}
 
       {folha?.tipo === "pedir" && (
-        <Folha titulo="Pedir pra entrar na turma?" onFechar={() => setFolha(null)}>
+        <Folha titulo={tr("Pedir pra entrar na turma?")} onFechar={() => setFolha(null)}>
           <p className="text-sm text-muted-foreground">
-            O dono ou um administrador da turma recebe o seu pedido e vê o seu perfil: carta,
-            estatísticas e os comentários de quem já jogou com você. Se aprovarem, a turma aparece
-            na sua lista.
+            {tr(
+              "O dono ou um administrador da turma recebe o seu pedido e vê o seu perfil: carta, estatísticas e os comentários de quem já jogou com você. Se aprovarem, a turma aparece na sua lista.",
+            )}
           </p>
           <Button className="w-full" disabled={ocupado} onClick={() => void pedirEntrada()}>
-            Enviar pedido
+            {tr("Enviar pedido")}
           </Button>
           <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
         </Folha>
       )}
@@ -1145,29 +1203,41 @@ function PaginaDaTurma() {
       )}
 
       {folha?.tipo === "excluir" && (
-        <Folha titulo="Excluir a turma?" onFechar={() => setFolha(null)}>
+        <Folha titulo={tr("Excluir a turma?")} onFechar={() => setFolha(null)}>
           <p className="text-sm text-muted-foreground">
-            A turma some do app, com o ranking e a lista de jogadores, e não dá pra desfazer.
+            {tr(
+              "A turma some do app, com o ranking e a lista de jogadores, e não dá pra desfazer.",
+            )}
           </p>
           <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
             <li>
               {finalizadas === 0
-                ? "Nenhuma pelada já jogada pra guardar."
-                : `${finalizadas} ${finalizadas === 1 ? "pelada já jogada continua" : "peladas já jogadas continuam"} no histórico de quem jogou, com placar, gols, avaliações e XP.`}
+                ? tr("Nenhuma pelada já jogada pra guardar.")
+                : tr(
+                    "{{finalizadas}} {{pelada}} no histórico de quem jogou, com placar, gols, avaliações e XP.",
+                    {
+                      finalizadas,
+                      pelada:
+                        finalizadas === 1
+                          ? tr("pelada já jogada continua")
+                          : tr("peladas já jogadas continuam"),
+                    },
+                  )}
             </li>
             <li>
               {porJogar === 0
-                ? "Nenhuma pelada agendada pra apagar."
-                : `${porJogar} ${porJogar === 1 ? "pelada que ainda não aconteceu é apagada" : "peladas que ainda não aconteceram são apagadas"}.`}
+                ? tr("Nenhuma pelada agendada pra apagar.")
+                : `${porJogar} ${porJogar === 1 ? tr("pelada que ainda não aconteceu é apagada") : tr("peladas que ainda não aconteceram são apagadas")}.`}
             </li>
           </ul>
           <p className="text-sm text-foreground">
-            Pra confirmar, escreva o nome da turma: <span className="font-bold">{dados.nome}</span>
+            {tr("Pra confirmar, escreva o nome da turma:")}{" "}
+            <span className="font-bold">{dados.nome}</span>
           </p>
           <Input
             value={nomeConfirmado}
             onChange={(e) => setNomeConfirmado(e.target.value)}
-            aria-label="Nome da turma"
+            aria-label={tr("Nome da turma")}
             autoCapitalize="none"
             autoCorrect="off"
           />
@@ -1179,25 +1249,26 @@ function PaginaDaTurma() {
             }
             onClick={excluirTurma}
           >
-            Excluir turma
+            {tr("Excluir turma")}
           </Button>
           <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
         </Folha>
       )}
 
       {folha?.tipo === "sair" && (
-        <Folha titulo="Sair da turma?" onFechar={() => setFolha(null)}>
+        <Folha titulo={tr("Sair da turma?")} onFechar={() => setFolha(null)}>
           <p className="text-sm text-muted-foreground">
-            A turma some da sua lista. Seus gols e vitórias continuam no ranking dela, só com o
-            nome.
+            {tr(
+              "A turma some da sua lista. Seus gols e vitórias continuam no ranking dela, só com o nome.",
+            )}
           </p>
           <Button variant="destructive" className="w-full" disabled={ocupado} onClick={sair}>
-            Sair da turma
+            {tr("Sair da turma")}
           </Button>
           <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-            Ficar
+            {tr("Ficar")}
           </Button>
         </Folha>
       )}
@@ -1263,7 +1334,7 @@ function Abas<T extends string>({
             valor === o.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
           )}
         >
-          {o.rotulo}
+          {tr(o.rotulo)}
         </button>
       ))}
     </div>

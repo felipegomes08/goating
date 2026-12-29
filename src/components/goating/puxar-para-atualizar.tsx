@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { vibrar } from "@/lib/placar/alarme";
+import { tr } from "@/lib/idioma";
 
 /** Quanto precisa puxar (em px na tela) pra soltar e atualizar. */
 const LIMITE = 64;
@@ -81,7 +82,7 @@ export function PuxarParaAtualizar() {
       className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center"
       style={{ transform: `translateY(${puxada - 28}px)`, opacity: Math.min(1, puxada / 40) }}
       role="status"
-      aria-label={atualizando ? "Atualizando" : "Puxe para atualizar"}
+      aria-label={atualizando ? tr("Atualizando") : tr("Puxe para atualizar")}
     >
       <span className="flex size-9 items-center justify-center rounded-full bg-card shadow-[var(--shadow-float)]">
         <RefreshCw

@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { EscolhaNoGoating } from "@/hooks/use-tambem-no-goating";
+import { tr } from "@/lib/idioma";
 
 function Caixa({
   marcada,
@@ -52,26 +53,26 @@ export function CaixasNoGoating({
   return (
     <div className="rounded-2xl border border-border bg-background px-3 py-2">
       <p className="pt-1 text-xs font-extrabold text-muted-foreground uppercase">
-        Postar também no Goating
+        {tr("Postar também no Goating")}
       </p>
       <Caixa
         marcada={escolha.story}
         onClick={() => onMudar({ ...escolha, story: !escolha.story })}
-        titulo="Nos stories"
-        texto="Fica 24h na bolinha do topo do feed."
+        titulo={tr("Nos stories")}
+        texto={tr("Fica 24h na bolinha do topo do feed.")}
       />
       <Caixa
         marcada={escolha.feed}
         onClick={() => onMudar({ ...escolha, feed: !escolha.feed })}
-        titulo="No feed da Galera"
-        texto="Fica 30 dias, com reações."
+        titulo={tr("No feed da Galera")}
+        texto={tr("Fica 30 dias, com reações.")}
       />
       {algum && (
         <div className="mt-1 mb-1 grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
           {(
             [
-              ["seguidores", "Só seguidores"],
-              ["todos", "Todo mundo"],
+              ["seguidores", tr("Só seguidores")],
+              ["todos", tr("Todo mundo")],
             ] as const
           ).map(([v, rotulo]) => (
             <button

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chaveNome } from "@/lib/placar/lista";
+import { tr } from "@/lib/idioma";
 
 /** Folha pra corrigir o nome de um jogador (lista colada veio com erro, apelido mudou...). */
 export function FolhaNome({
@@ -41,10 +42,10 @@ export function FolhaNome({
     >
       <div
         role="dialog"
-        aria-label="Corrigir nome"
+        aria-label={tr("Corrigir nome")}
         className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
-        <h2 className="text-lg font-extrabold text-foreground">Corrigir nome</h2>
+        <h2 className="text-lg font-extrabold text-foreground">{tr("Corrigir nome")}</h2>
         <Input
           autoFocus
           value={nome}
@@ -53,24 +54,27 @@ export function FolhaNome({
           onKeyDown={(e) => {
             if (e.key === "Enter") void salvar();
           }}
-          aria-label="Nome do jogador"
+          aria-label={tr("Nome do jogador")}
         />
         {repetido && (
           <p className="text-xs font-medium text-destructive">
-            Já existe {repetido} na turma. Se for outra pessoa, diferencie o nome (sobrenome,
-            apelido). Se for a mesma, use o botão Juntar na lista de jogadores da turma.
+            {tr(
+              "Já existe {{repetido}} na turma. Se for outra pessoa, diferencie o nome (sobrenome, apelido). Se for a mesma, use o botão Juntar na lista de jogadores da turma.",
+              { repetido },
+            )}
           </p>
         )}
         <p className="text-xs text-muted-foreground">
-          Muda o nome na turma inteira: times, placar e ranking. Os gols e vitórias continuam com o
-          jogador.
+          {tr(
+            "Muda o nome na turma inteira: times, placar e ranking. Os gols e vitórias continuam com o jogador.",
+          )}
         </p>
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onFechar}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
           <Button className="flex-1" disabled={!pronto} onClick={salvar}>
-            {salvando ? "Salvando..." : "Salvar"}
+            {salvando ? tr("Salvando...") : tr("Salvar")}
           </Button>
         </div>
       </div>

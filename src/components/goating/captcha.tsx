@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { tr } from "@/lib/idioma";
 
 /**
  * "Não sou um robô" (Cloudflare Turnstile) do cadastro, do login e da entrada como convidado.
@@ -32,11 +33,11 @@ function carregarTurnstile(): Promise<Turnstile> {
     script.onload = () => {
       const t = (window as unknown as { turnstile?: Turnstile }).turnstile;
       if (t) resolve(t);
-      else reject(new Error("verificação indisponível"));
+      else reject(new Error(tr("verificação indisponível")));
     };
     script.onerror = () => {
       carregando = null;
-      reject(new Error("verificação indisponível"));
+      reject(new Error(tr("verificação indisponível")));
     };
     document.head.appendChild(script);
   });

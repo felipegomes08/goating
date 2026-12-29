@@ -5,6 +5,8 @@ import { FolhaCartao } from "@/components/goating/folha-cartao";
 import { Button } from "@/components/ui/button";
 import { CATEGORIAS, ORDEM_DAS_CATEGORIAS, periodoDaLiga, type Categoria } from "@/lib/ligas";
 import { gerarCartaoDaLiga } from "@/lib/placar/cartao-liga";
+import { tr } from "@/lib/idioma";
+import { juntarNomes } from "@/lib/formato";
 
 /**
  * Fim da liga: o campeão em destaque, os premiados de cada categoria e o cartão pra
@@ -31,19 +33,21 @@ export function PremiadosDaLiga({
       <div className="rounded-3xl border border-tier-ouro/50 bg-gradient-to-b from-tier-ouro/20 to-card p-4 text-center shadow-[var(--shadow-card)]">
         <p className="text-3xl">🏆</p>
         <p className="mt-1 text-[11px] font-extrabold tracking-wide text-amber-700 uppercase">
-          {campeoes.length > 1 ? "Campeões" : "Campeão"}
+          {campeoes.length > 1 ? tr("Campeões") : tr("Campeão")}
         </p>
         <p className="text-2xl leading-tight font-black text-foreground">
-          {campeoes.map((c) => c.nome).join(" e ") || "Ninguém pontuou"}
+          {juntarNomes(campeoes.map((c) => c.nome)) || tr("Ninguém pontuou")}
         </p>
         {campeoes[0] && (
-          <p className="text-sm font-semibold text-muted-foreground">{campeoes[0].valor} pontos</p>
+          <p className="text-sm font-semibold text-muted-foreground">
+            {tr("{{valor}} pontos", { valor: campeoes[0].valor })}
+          </p>
         )}
         <Button
           className="mt-3 w-full bg-tier-ouro font-bold text-primary hover:bg-tier-ouro/90"
           onClick={() => setCompartilhando(true)}
         >
-          <Share2 className="mr-2 size-4" /> Cartão do campeão
+          <Share2 className="mr-2 size-4" /> {tr("Cartão do campeão")}
         </Button>
       </div>
 
@@ -55,7 +59,7 @@ export function PremiadosDaLiga({
           return (
             <div key={c} className="rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
               <p className="flex items-center gap-1 text-[10px] font-extrabold tracking-wide text-muted-foreground uppercase">
-                <Icone className="size-3.5 text-tier-ouro" /> {rotulo}
+                <Icone className="size-3.5 text-tier-ouro" /> {tr(rotulo)}
               </p>
               <p className="mt-1 truncate text-sm font-extrabold text-foreground">
                 {ganhadores.map((g) => primeiroNome(g.nome)).join(", ")}
@@ -68,7 +72,7 @@ export function PremiadosDaLiga({
 
       {compartilhando && (
         <FolhaCartao
-          titulo="Cartão do campeão"
+          titulo={tr("Cartão do campeão")}
           nomeDoArquivo={`goating-liga-${liga.nome.toLowerCase().replace(/\s+/g, "-")}.png`}
           onFechar={() => setCompartilhando(false)}
           gerar={() =>
@@ -86,7 +90,7 @@ export function PremiadosDaLiga({
                 return ganhadores.length
                   ? [
                       {
-                        rotulo: CATEGORIAS[c].rotulo,
+                        rotulo: tr(CATEGORIAS[c].rotulo),
                         texto: `${ganhadores.map((g) => primeiroNome(g.nome)).join(", ")} · ${CATEGORIAS[c].unidade(ganhadores[0]!.valor)}`,
                       },
                     ]

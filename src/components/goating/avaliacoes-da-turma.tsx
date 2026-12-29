@@ -7,6 +7,8 @@ import { ListaDeComentarios } from "@/components/goating/comentarios-do-jogador"
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Os cinco critérios da avaliação de uma turma (colunas de `crew_reviews`). */
 export const CRITERIOS_DA_TURMA = [
@@ -84,11 +86,13 @@ export function AvaliacoesDaTurma({
     setEnviando(false);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra enviar a avaliação.",
+        /[áéíóúãõç]/i.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra enviar a avaliação."),
       );
       return;
     }
-    toast.success(resumo.minha ? "Avaliação atualizada." : "Avaliação enviada. Valeu!");
+    toast.success(resumo.minha ? tr("Avaliação atualizada.") : tr("Avaliação enviada. Valeu!"));
     setAvaliando(false);
     setNotas(null);
     setComentario(null);
@@ -102,19 +106,21 @@ export function AvaliacoesDaTurma({
         <div className="flex items-center gap-3">
           <span className="flex size-14 shrink-0 flex-col items-center justify-center rounded-2xl bg-primary">
             <span className="text-xl leading-none font-black text-primary-foreground tabular-nums">
-              {resumo.nota !== null ? Number(resumo.nota).toFixed(1).replace(".", ",") : "—"}
+              {resumo.nota !== null ? umaCasa(Number(resumo.nota)) : "—"}
             </span>
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-foreground">
               {resumo.total === 0
-                ? "Ninguém avaliou essa turma ainda"
-                : `${resumo.total} ${resumo.total === 1 ? "avaliação" : "avaliações"}`}
+                ? tr("Ninguém avaliou essa turma ainda")
+                : `${resumo.total} ${resumo.total === 1 ? tr("avaliação") : tr("avaliações")}`}
             </p>
             <p className="text-xs text-muted-foreground">
               {resumo.total < MIN_AVALIACOES_DA_TURMA
-                ? `Entra no ranking da cidade com ${MIN_AVALIACOES_DA_TURMA} avaliações.`
-                : "Nota de 0 a 10, dada por quem jogou na turma."}
+                ? tr("Entra no ranking da cidade com {{MIN_AVALIACOES_DA_TURMA}} avaliações.", {
+                    MIN_AVALIACOES_DA_TURMA,
+                  })
+                : tr("Nota de 0 a 10, dada por quem jogou na turma.")}
             </p>
           </div>
         </div>
@@ -125,7 +131,7 @@ export function AvaliacoesDaTurma({
               const valor = Number(resumo[c.chave] ?? 0);
               return (
                 <li key={c.chave} className="flex items-center gap-2 text-xs">
-                  <span className="w-24 shrink-0 font-semibold text-foreground">{c.nome}</span>
+                  <span className="w-24 shrink-0 font-semibold text-foreground">{tr(c.nome)}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-secondary">
                     <span
                       className="block h-full rounded-full bg-mint"
@@ -133,7 +139,7 @@ export function AvaliacoesDaTurma({
                     />
                   </span>
                   <span className="w-8 shrink-0 text-right font-extrabold text-foreground tabular-nums">
-                    {valor.toFixed(1).replace(".", ",")}
+                    {umaCasa(valor)}
                   </span>
                 </li>
               );
@@ -144,12 +150,13 @@ export function AvaliacoesDaTurma({
         {resumo.posso_avaliar ? (
           <Button className="mt-4 w-full" onClick={() => setAvaliando(true)}>
             <Star className="mr-2 size-4" />
-            {resumo.minha ? "Atualizar minha avaliação" : "Avaliar a turma"}
+            {resumo.minha ? tr("Atualizar minha avaliação") : tr("Avaliar a turma")}
           </Button>
         ) : (
           <p className="mt-3 text-xs text-muted-foreground">
-            Avalia quem já jogou uma pelada finalizada da turma. Dono e administradores não avaliam
-            a própria turma.
+            {tr(
+              "Avalia quem já jogou uma pelada finalizada da turma. Dono e administradores não avaliam a própria turma.",
+            )}
           </p>
         )}
       </section>
@@ -157,8 +164,8 @@ export function AvaliacoesDaTurma({
       <ListaDeComentarios
         chave={["comentarios-turma", crewId]}
         tipo="comentario_turma"
-        titulo="O que falam da turma"
-        subtitulo="Comentários anônimos de quem jogou nela."
+        titulo={tr("O que falam da turma")}
+        subtitulo={tr("Comentários anônimos de quem jogou nela.")}
         carregar={async (limite, pular) => {
           const { data, error } = await supabase.rpc("comentarios_da_turma", {
             p_crew_id: crewId,
@@ -186,13 +193,13 @@ export function AvaliacoesDaTurma({
         >
           <div
             role="dialog"
-            aria-label="Avaliar a turma"
+            aria-label={tr("Avaliar a turma")}
             className="max-h-[92dvh] w-full max-w-[480px] space-y-4 overflow-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-extrabold text-foreground">Avaliar a turma</h2>
+              <h2 className="text-lg font-extrabold text-foreground">{tr("Avaliar a turma")}</h2>
               <span className="text-2xl font-extrabold text-primary tabular-nums">
-                {media.toFixed(1).replace(".", ",")}
+                {umaCasa(media)}
               </span>
             </div>
 
@@ -200,11 +207,11 @@ export function AvaliacoesDaTurma({
               <div key={c.chave}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span>
-                    <span className="font-semibold text-foreground">{c.nome}</span>{" "}
-                    <span className="text-xs text-muted-foreground">{c.dica}</span>
+                    <span className="font-semibold text-foreground">{tr(c.nome)}</span>{" "}
+                    <span className="text-xs text-muted-foreground">{tr(c.dica)}</span>
                   </span>
                   <span className="shrink-0 font-bold text-primary tabular-nums">
-                    {atuais[c.chave].toFixed(1).replace(".", ",")}
+                    {umaCasa(atuais[c.chave])}
                   </span>
                 </div>
                 <Slider
@@ -220,7 +227,7 @@ export function AvaliacoesDaTurma({
 
             <div>
               <label htmlFor="comentario-turma" className="text-sm font-semibold text-foreground">
-                Comentário (opcional)
+                {tr("Comentário (opcional)")}
               </label>
               <Textarea
                 id="comentario-turma"
@@ -229,10 +236,10 @@ export function AvaliacoesDaTurma({
                 maxLength={200}
                 value={texto}
                 onChange={(e) => setComentario(e.target.value)}
-                placeholder="Como é jogar nessa turma?"
+                placeholder={tr("Como é jogar nessa turma?")}
               />
               <p className="mt-1.5 flex justify-between gap-3 text-xs text-muted-foreground">
-                <span>Aparece na página da turma sem o seu nome. É tudo anônimo.</span>
+                <span>{tr("Aparece na página da turma sem o seu nome. É tudo anônimo.")}</span>
                 <span className="shrink-0 tabular-nums">{texto.length}/200</span>
               </p>
             </div>
@@ -244,10 +251,10 @@ export function AvaliacoesDaTurma({
                 disabled={enviando}
                 onClick={() => setAvaliando(false)}
               >
-                Cancelar
+                {tr("Cancelar")}
               </Button>
               <Button className="flex-1" disabled={enviando} onClick={() => void enviar()}>
-                {enviando ? "Enviando..." : "Enviar"}
+                {enviando ? tr("Enviando...") : tr("Enviar")}
               </Button>
             </div>
           </div>

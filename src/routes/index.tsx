@@ -33,6 +33,7 @@ import { epocaDeRetrospectiva } from "@/lib/retrospectiva/dados";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 type Aba = "proximas" | "finalizadas";
 /** as seções do feed: as peladas (padrão), a Galera (posts) e os campeonatos (em breve) */
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/")({
   }),
   head: () => ({
     meta: [
-      { title: "Goating · Peladas de futebol na sua cidade" },
+      { title: tr("Goating · Peladas de futebol na sua cidade") },
       {
         name: "description",
         content:
@@ -171,10 +172,10 @@ function Feed() {
                     {cidade ? (
                       <>
                         <MapPin className="size-4 shrink-0 text-mint" />
-                        <span className="truncate">Peladas em {cidade}</span>
+                        <span className="truncate">{tr("Peladas em {{cidade}}", { cidade })}</span>
                       </>
                     ) : (
-                      "Suas peladas"
+                      tr("Suas peladas")
                     )}
                   </h1>
                   {cidade && (
@@ -186,7 +187,7 @@ function Feed() {
                           type="button"
                           className="shrink-0 rounded-full bg-white/12 px-2.5 py-1 text-[11px] font-bold text-primary-foreground active:scale-95"
                         >
-                          Trocar
+                          {tr("Trocar")}
                         </button>
                       }
                     />
@@ -199,15 +200,17 @@ function Feed() {
                     className="flex max-w-full items-center gap-1.5 rounded-full bg-tier-ouro/20 px-2.5 py-1 text-[11px] font-bold text-primary-foreground active:scale-95"
                   >
                     <Plane className="size-3.5 shrink-0 text-tier-ouro" />
-                    <span className="truncate">Visitando · voltar pra {cidadeDoPerfil}</span>
+                    <span className="truncate">
+                      {tr("Visitando · voltar pra {{cidadeDoPerfil}}", { cidadeDoPerfil })}
+                    </span>
                   </button>
                 )}
               </div>
               <Segmentos colunas={2}>
                 {(
                   [
-                    ["proximas", "Próximas"],
-                    ["finalizadas", "Finalizadas"],
+                    ["proximas", tr("Próximas")],
+                    ["finalizadas", tr("Finalizadas")],
                   ] as const
                 ).map(([a, rotulo]) => (
                   <Link
@@ -241,57 +244,65 @@ function Feed() {
         ) : vendoCampeonatos ? (
           <EmBreve
             icone={Trophy}
-            titulo="Campeonatos"
-            texto="Torneios entre times da sua cidade, com tabela, chaveamento e artilharia."
+            titulo={tr("Campeonatos")}
+            texto={tr("Torneios entre times da sua cidade, com tabela, chaveamento e artilharia.")}
           />
         ) : carregando || carregandoPerfil || (!!userId && feed.isLoading) ? (
           [0, 1, 2].map((i) => <Skeleton key={i} className="h-36 w-full rounded-3xl" />)
         ) : !userId ? (
           <div className="mt-16 text-center">
             <p className="text-sm text-muted-foreground">
-              Entre na sua conta para ver as peladas da sua cidade.
+              {tr("Entre na sua conta para ver as peladas da sua cidade.")}
             </p>
             <Button asChild className="mt-4">
-              <Link to="/auth">Entrar no Goating</Link>
+              <Link to="/auth">{tr("Entrar no Goating")}</Link>
             </Button>
           </div>
         ) : feed.isError ? (
           <Vazio
             icone={<Flag className="size-7 text-primary" strokeWidth={1.8} />}
-            titulo="Não conseguimos carregar as peladas"
-            texto="Confere a internet e puxa a tela pra baixo pra tentar de novo."
+            titulo={tr("Não conseguimos carregar as peladas")}
+            texto={tr("Confere a internet e puxa a tela pra baixo pra tentar de novo.")}
           />
         ) : lista.length === 0 ? (
           aba === "finalizadas" ? (
             <Vazio
               icone={<Flag className="size-7 text-primary" strokeWidth={1.8} />}
               titulo={
-                outra ? `Nenhuma pelada finalizada em ${cidade}` : "Nenhuma pelada finalizada ainda"
+                outra
+                  ? tr("Nenhuma pelada finalizada em {{cidade}}", { cidade })
+                  : tr("Nenhuma pelada finalizada ainda")
               }
               texto={
                 outra
-                  ? "Quando rolar pelada com placar por lá, ela aparece aqui."
-                  : "As peladas que você jogar aparecem aqui, com o placar e as avaliações."
+                  ? tr("Quando rolar pelada com placar por lá, ela aparece aqui.")
+                  : tr("As peladas que você jogar aparecem aqui, com o placar e as avaliações.")
               }
             />
           ) : !cidade ? (
             <div className="mt-12 space-y-3 text-center">
-              <p className="text-base font-semibold text-foreground">Falta só um passo</p>
+              <p className="text-base font-semibold text-foreground">{tr("Falta só um passo")}</p>
               <p className="text-sm text-muted-foreground">
-                Complete seu cadastro para ver as peladas perto de você.
+                {tr("Complete seu cadastro para ver as peladas perto de você.")}
               </p>
               <Button className="mt-2" onClick={() => void navigate({ to: "/perfil" })}>
-                Completar cadastro
+                {tr("Completar cadastro")}
               </Button>
             </div>
           ) : (
             <Vazio
               icone={<CalendarPlus className="size-7 text-primary" strokeWidth={1.8} />}
-              titulo={`Nenhuma pelada em ${cidade} nos próximos ${DIAS_NO_FEED} dias`}
+              titulo={tr("Nenhuma pelada em {{cidade}} nos próximos {{DIAS_NO_FEED}} dias", {
+                cidade,
+                DIAS_NO_FEED,
+              })}
               texto={
                 outra && cidadeDoPerfil
-                  ? `Ainda não marcaram pelada lá. Toque em "voltar pra ${cidadeDoPerfil}" lá em cima pra ver as suas.`
-                  : "Toque no + aqui embaixo pra organizar a primeira."
+                  ? tr(
+                      'Ainda não marcaram pelada lá. Toque em "voltar pra {{cidadeDoPerfil}}" lá em cima pra ver as suas.',
+                      { cidadeDoPerfil },
+                    )
+                  : tr("Toque no + aqui embaixo pra organizar a primeira.")
               }
             />
           )
@@ -327,11 +338,11 @@ function SeletorDeSecao({ secao, temPostNovo }: { secao: Secao; temPostNovo: boo
         onClick={() => setAberto((v) => !v)}
         className="relative flex items-center gap-1 rounded-full bg-white/12 py-1.5 pr-2 pl-3 text-[13px] font-extrabold text-primary-foreground active:scale-95"
       >
-        {atual.rotulo}
+        {tr(atual.rotulo)}
         {temPostNovo && (
           <>
             <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-primary bg-tier-ouro" />
-            <span className="sr-only">(post novo na Galera)</span>
+            <span className="sr-only">{tr("(post novo na Galera)")}</span>
           </>
         )}
         <ChevronDown className={cn("size-4 transition-transform", aberto && "rotate-180")} />
@@ -340,7 +351,7 @@ function SeletorDeSecao({ secao, temPostNovo }: { secao: Secao; temPostNovo: boo
         <>
           <button
             type="button"
-            aria-label="Fechar"
+            aria-label={tr("Fechar")}
             className="fixed inset-0 z-40 cursor-default"
             onClick={() => setAberto(false)}
           />
@@ -364,14 +375,14 @@ function SeletorDeSecao({ secao, temPostNovo }: { secao: Secao; temPostNovo: boo
                 <Icone className="size-5 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center gap-1.5 text-sm font-extrabold text-foreground">
-                    {rotulo}
+                    {tr(rotulo)}
                     {id === "galera" && temPostNovo && (
                       <span className="rounded-full bg-tier-ouro px-1.5 py-px text-[10px] font-extrabold text-primary">
-                        Novo
+                        {tr("Novo")}
                       </span>
                     )}
                   </span>
-                  <span className="block text-xs text-muted-foreground">{texto}</span>
+                  <span className="block text-xs text-muted-foreground">{tr(texto)}</span>
                 </span>
                 {id === secao && <Check className="size-4 text-primary" />}
               </Link>
@@ -395,8 +406,8 @@ function AbaGalera({ userId }: { userId: string | null }) {
     return (
       <Vazio
         icone={<Users className="size-7 text-primary" strokeWidth={1.8} />}
-        titulo="Não conseguimos carregar a Galera"
-        texto="Confere a internet e puxa a tela pra baixo pra tentar de novo."
+        titulo={tr("Não conseguimos carregar a Galera")}
+        texto={tr("Confere a internet e puxa a tela pra baixo pra tentar de novo.")}
       />
     );
   }
@@ -405,13 +416,15 @@ function AbaGalera({ userId }: { userId: string | null }) {
       <div className="space-y-4">
         <Vazio
           icone={<Users className="size-7 text-primary" strokeWidth={1.8} />}
-          titulo="A Galera ainda está quieta"
-          texto="Siga a galera da pelada ou poste o resumo, o MVP ou a sua cartinha: no botão Postar no Goating, onde você compartilha."
+          titulo={tr("A Galera ainda está quieta")}
+          texto={tr(
+            "Siga a galera da pelada ou poste o resumo, o MVP ou a sua cartinha: no botão Postar no Goating, onde você compartilha.",
+          )}
         />
         <div className="flex justify-center">
           <Button asChild variant="outline">
             <Link to="/rede" search={{ aba: "seguindo" }}>
-              Encontrar a galera
+              {tr("Encontrar a galera")}
             </Link>
           </Button>
         </div>
@@ -431,7 +444,7 @@ function AbaGalera({ userId }: { userId: string | null }) {
           onClick={() => void feed.fetchNextPage()}
         >
           {feed.isFetchingNextPage && <Loader2 className="mr-2 size-4 animate-spin" />}
-          Carregar mais
+          {tr("Carregar mais")}
         </Button>
       )}
     </>

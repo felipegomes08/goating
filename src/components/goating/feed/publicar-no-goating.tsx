@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { usePublicar } from "@/hooks/use-publicacoes";
 import { cn } from "@/lib/utils";
 import type { FormatoDePublicacao, PublicacaoNova, Visibilidade } from "@/lib/feed/publicacao";
+import { tr } from "@/lib/idioma";
 
 /** Uma escolha grande (ícone, título e explicação), no jeito de botão de rádio. */
 function Opcao({
@@ -69,10 +70,12 @@ export function PublicarNoGoating({
   async function enviar() {
     try {
       await publicar.mutateAsync({ formato, visibilidade, publicacao });
-      toast.success(formato === "story" ? "Story no ar por 24h!" : "Publicado no feed da Galera!");
+      toast.success(
+        formato === "story" ? tr("Story no ar por 24h!") : tr("Publicado no feed da Galera!"),
+      );
       setAberto(false);
     } catch (e) {
-      toast.error((e as { message?: string } | null)?.message ?? "Não deu pra publicar agora.");
+      toast.error(tr((e as { message?: string } | null)?.message ?? "Não deu pra publicar agora."));
     }
   }
 
@@ -87,7 +90,7 @@ export function PublicarNoGoating({
           className,
         )}
       >
-        <Send className="size-4" /> Postar no Goating
+        <Send className="size-4" /> {tr("Postar no Goating")}
       </button>
       {aberto &&
         createPortal(
@@ -99,45 +102,45 @@ export function PublicarNoGoating({
           >
             <div
               role="dialog"
-              aria-label="Postar no Goating"
+              aria-label={tr("Postar no Goating")}
               className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
             >
-              <h2 className="text-lg font-extrabold text-foreground">Postar no Goating</h2>
-              <p className="text-xs font-bold text-muted-foreground uppercase">Onde</p>
+              <h2 className="text-lg font-extrabold text-foreground">{tr("Postar no Goating")}</h2>
+              <p className="text-xs font-bold text-muted-foreground uppercase">{tr("Onde")}</p>
               <div className="space-y-2">
                 <Opcao
                   ativa={formato === "post"}
                   onClick={() => setFormato("post")}
                   icone={<Send className="size-4" />}
-                  titulo="Post na aba Galera"
-                  texto="Fica 30 dias no feed, com reações."
+                  titulo={tr("Post na aba Galera")}
+                  texto={tr("Fica 30 dias no feed, com reações.")}
                 />
                 <Opcao
                   ativa={formato === "story"}
                   onClick={() => setFormato("story")}
                   icone={<Clock className="size-4" />}
-                  titulo="Story"
-                  texto="Aparece na bolinha do topo e some em 24h."
+                  titulo={tr("Story")}
+                  texto={tr("Aparece na bolinha do topo e some em 24h.")}
                 />
               </div>
-              <p className="text-xs font-bold text-muted-foreground uppercase">Quem vê</p>
+              <p className="text-xs font-bold text-muted-foreground uppercase">{tr("Quem vê")}</p>
               <div className="space-y-2">
                 <Opcao
                   ativa={visibilidade === "seguidores"}
                   onClick={() => setVisibilidade("seguidores")}
                   icone={<Users className="size-4" />}
-                  titulo="Só quem me segue"
-                  texto="Seus seguidores veem."
+                  titulo={tr("Só quem me segue")}
+                  texto={tr("Seus seguidores veem.")}
                 />
                 <Opcao
                   ativa={visibilidade === "todos"}
                   onClick={() => setVisibilidade("todos")}
                   icone={<Globe className="size-4" />}
-                  titulo="Todo mundo"
+                  titulo={tr("Todo mundo")}
                   texto={
                     formato === "story"
-                      ? "Quem te segue vê no topo; qualquer um pode abrir."
-                      : "Aparece também pra galera da sua cidade."
+                      ? tr("Quem te segue vê no topo; qualquer um pode abrir.")
+                      : tr("Aparece também pra galera da sua cidade.")
                   }
                 />
               </div>
@@ -147,10 +150,10 @@ export function PublicarNoGoating({
                 ) : (
                   <Send className="mr-2 size-4" />
                 )}
-                Publicar
+                {tr("Publicar")}
               </Button>
               <Button variant="ghost" className="w-full" onClick={() => setAberto(false)}>
-                Cancelar
+                {tr("Cancelar")}
               </Button>
             </div>
           </div>,

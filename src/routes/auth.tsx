@@ -12,12 +12,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { origemDoSite } from "@/lib/site";
 import { entrarComAppleNoApp, entrarComGoogleNoApp, noApp, temLoginApple } from "@/lib/nativo";
+import { idiomaAtual, tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Entrar no Goating · Peladas da sua cidade" },
+      { title: tr("Entrar no Goating · Peladas da sua cidade") },
       {
         name: "description",
         content:
@@ -97,7 +98,9 @@ function AuthPage() {
       if (error) throw error;
     } catch (err) {
       toast.error(
-        err instanceof Error && err.message ? err.message : "Não deu pra entrar com Google agora.",
+        err instanceof Error && err.message
+          ? tr(err.message)
+          : tr("Não deu pra entrar com Google agora."),
       );
     } finally {
       setCarregando(false);
@@ -114,7 +117,9 @@ function AuthPage() {
       // fechar a janela da Apple sem entrar não é erro
       if (err instanceof Error && /cancel/i.test(err.message)) return;
       toast.error(
-        err instanceof Error && err.message ? err.message : "Não deu pra entrar com a Apple agora.",
+        err instanceof Error && err.message
+          ? tr(err.message)
+          : tr("Não deu pra entrar com a Apple agora."),
       );
     } finally {
       setCarregando(false);
@@ -130,7 +135,7 @@ function AuthPage() {
         ...comCaptcha(comprovante),
       });
       if (error) throw error;
-      toast.success("Se esse e-mail tiver conta, mandamos um link pra redefinir a senha.");
+      toast.success(tr("Se esse e-mail tiver conta, mandamos um link pra redefinir a senha."));
       setModo("entrar");
     } catch (err) {
       toast.error(traduzirErroAuth(err));
@@ -150,12 +155,12 @@ function AuthPage() {
         options: comCaptcha(comprovante),
       });
       if (error) throw error;
-      toast.success("Conta confirmada. Bem-vindo ao Goating!");
+      toast.success(tr("Conta confirmada. Bem-vindo ao Goating!"));
       irParaDestino();
     } catch (err) {
       toast.error(
         err instanceof Error && /email not confirmed/i.test(err.message)
-          ? "Ainda não confirmou. Abra o e-mail e toque no link."
+          ? tr("Ainda não confirmou. Abra o e-mail e toque no link.")
           : traduzirErroAuth(err),
       );
     } finally {
@@ -173,7 +178,7 @@ function AuthPage() {
         options: { emailRedirectTo: voltaDoEmail, ...comCaptcha(comprovante) },
       });
       if (error) throw error;
-      toast.success("Mandamos o e-mail de novo.");
+      toast.success(tr("Mandamos o e-mail de novo."));
     } catch (err) {
       toast.error(traduzirErroAuth(err));
     } finally {
@@ -192,7 +197,8 @@ function AuthPage() {
           password: senha,
           options: {
             emailRedirectTo: voltaDoEmail,
-            data: { nome_exibicao: nome, ...(destino ? { destino } : {}) },
+            // o idioma escolhe o texto do e-mail de confirmação (supabase/templates)
+            data: { nome_exibicao: nome, idioma: idiomaAtual(), ...(destino ? { destino } : {}) },
             ...comCaptcha(comprovante),
           },
         });
@@ -202,7 +208,7 @@ function AuthPage() {
           setModo("confirmar");
           return;
         }
-        toast.success("Conta criada. Bem-vindo ao Goating!");
+        toast.success(tr("Conta criada. Bem-vindo ao Goating!"));
         irParaDestino();
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -232,7 +238,7 @@ function AuthPage() {
         <h1 className="mt-4 flex justify-center [@media(max-height:740px)]:mt-0">
           <GoatingLogo variant="wordmark" size={48} />
         </h1>
-        <p className="mt-1 text-sm text-mint">Jogue. Conecte. Evolua.</p>
+        <p className="mt-1 text-sm text-mint">{tr("Jogue. Conecte. Evolua.")}</p>
       </div>
 
       {modo === "confirmar" ? (
@@ -240,13 +246,16 @@ function AuthPage() {
           <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-mint-soft">
             <MailCheck className="size-7 text-primary" strokeWidth={1.8} />
           </span>
-          <h2 className="mt-4 text-lg font-extrabold text-foreground">Confirme seu e-mail</h2>
+          <h2 className="mt-4 text-lg font-extrabold text-foreground">
+            {tr("Confirme seu e-mail")}
+          </h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Mandamos um link pra <span className="font-semibold text-foreground">{email}</span>.
-            Abra o e-mail, toque no link e depois volte aqui.
+            {tr("Mandamos um link pra")}{" "}
+            <span className="font-semibold text-foreground">{email}</span>
+            {tr(". Abra o e-mail, toque no link e depois volte aqui.")}
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
-            Não achou? Olha na caixa de spam ou promoções.
+            {tr("Não achou? Olha na caixa de spam ou promoções.")}
           </p>
           <div className="mt-4">
             <Captcha key={`confirmar-${rodada}`} onComprovante={setComprovante} />
@@ -256,7 +265,7 @@ function AuthPage() {
             disabled={carregando || faltaCaptcha}
             onClick={entrarDepoisDeConfirmar}
           >
-            Já confirmei, entrar
+            {tr("Já confirmei, entrar")}
           </Button>
           <Button
             variant="outline"
@@ -264,14 +273,14 @@ function AuthPage() {
             disabled={carregando || faltaCaptcha}
             onClick={reenviarConfirmacao}
           >
-            Reenviar e-mail
+            {tr("Reenviar e-mail")}
           </Button>
           <button
             type="button"
             onClick={() => setModo("criar")}
             className="mt-4 text-xs font-semibold text-muted-foreground underline"
           >
-            Usar outro e-mail
+            {tr("Usar outro e-mail")}
           </button>
         </div>
       ) : modo === "recuperar" ? (
@@ -280,10 +289,10 @@ function AuthPage() {
           className="rounded-2xl bg-card p-5 shadow-[var(--shadow-card)]"
         >
           <p className="mb-4 text-sm text-muted-foreground">
-            Digita seu e-mail que a gente manda um link pra você criar uma senha nova.
+            {tr("Digita seu e-mail que a gente manda um link pra você criar uma senha nova.")}
           </p>
           <div className="mb-5">
-            <Label htmlFor="email-recuperar">E-mail</Label>
+            <Label htmlFor="email-recuperar">{tr("E-mail")}</Label>
             <Input
               id="email-recuperar"
               type="email"
@@ -297,14 +306,14 @@ function AuthPage() {
             <Captcha key={`recuperar-${rodada}`} onComprovante={setComprovante} />
           </div>
           <Button type="submit" disabled={carregando || faltaCaptcha} className="w-full">
-            Enviar link de recuperação
+            {tr("Enviar link de recuperação")}
           </Button>
           <button
             type="button"
             onClick={() => setModo("entrar")}
             className="mt-4 w-full text-center text-sm font-semibold text-muted-foreground"
           >
-            Voltar para o login
+            {tr("Voltar para o login")}
           </button>
         </form>
       ) : (
@@ -320,7 +329,7 @@ function AuthPage() {
                   (modo === m ? "bg-primary text-primary-foreground" : "text-muted-foreground")
                 }
               >
-                {m === "entrar" ? "Entrar" : "Criar conta"}
+                {m === "entrar" ? tr("Entrar") : tr("Criar conta")}
               </button>
             ))}
           </div>
@@ -332,7 +341,7 @@ function AuthPage() {
             className="flex h-11 w-full items-center justify-center gap-2.5 rounded-xl border border-border bg-white text-sm font-semibold text-[#1f1f1f] shadow-sm transition-colors hover:bg-secondary disabled:opacity-60"
           >
             <LogoGoogle />
-            {modo === "criar" ? "Criar conta com Google" : "Entrar com Google"}
+            {modo === "criar" ? tr("Criar conta com Google") : tr("Entrar com Google")}
           </button>
           {temLoginApple() && (
             <button
@@ -342,31 +351,31 @@ function AuthPage() {
               className="mt-2 flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-black text-sm font-semibold text-white shadow-sm disabled:opacity-60"
             >
               <LogoApple />
-              {modo === "criar" ? "Criar conta com a Apple" : "Entrar com a Apple"}
+              {modo === "criar" ? tr("Criar conta com a Apple") : tr("Entrar com a Apple")}
             </button>
           )}
           <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />
-            ou com e-mail
+            {tr("ou com e-mail")}
             <span className="h-px flex-1 bg-border" />
           </div>
 
           {modo === "criar" && (
             <div className="mb-3">
-              <Label htmlFor="nome">Nome de exibição</Label>
+              <Label htmlFor="nome">{tr("Nome de exibição")}</Label>
               <Input
                 id="nome"
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
                 required
-                placeholder="Como a galera te chama"
+                placeholder={tr("Como a galera te chama")}
                 className="mt-1"
               />
             </div>
           )}
 
           <div className="mb-3">
-            <Label htmlFor="email">E-mail</Label>
+            <Label htmlFor="email">{tr("E-mail")}</Label>
             <Input
               id="email"
               type="email"
@@ -378,7 +387,7 @@ function AuthPage() {
           </div>
 
           <div className="mb-2">
-            <Label htmlFor="senha">Senha</Label>
+            <Label htmlFor="senha">{tr("Senha")}</Label>
             <CampoSenha
               id="senha"
               value={senha}
@@ -388,7 +397,7 @@ function AuthPage() {
               className="mt-1"
             />
             {modo === "criar" && (
-              <p className="mt-1 text-xs text-muted-foreground">Pelo menos 8 caracteres.</p>
+              <p className="mt-1 text-xs text-muted-foreground">{tr("Pelo menos 8 caracteres.")}</p>
             )}
           </div>
 
@@ -398,7 +407,7 @@ function AuthPage() {
               onClick={() => setModo("recuperar")}
               className="mb-4 block text-right text-xs font-semibold text-muted-foreground"
             >
-              Esqueci minha senha
+              {tr("Esqueci minha senha")}
             </button>
           )}
 
@@ -406,13 +415,13 @@ function AuthPage() {
             <Captcha key={`${modo}-${rodada}`} onComprovante={setComprovante} />
           </div>
           <Button type="submit" disabled={carregando || faltaCaptcha} className="w-full">
-            {modo === "entrar" ? "Entrar" : "Criar conta"}
+            {modo === "entrar" ? tr("Entrar") : tr("Criar conta")}
           </Button>
           {modo === "criar" && (
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              Ao criar a conta você concorda com a{" "}
+              {tr("Ao criar a conta você concorda com a")}{" "}
               <Link to="/privacidade" className="font-semibold underline">
-                política de privacidade
+                {tr("política de privacidade")}
               </Link>
               .
             </p>
@@ -424,7 +433,7 @@ function AuthPage() {
         to="/privacidade"
         className="mt-6 block text-center text-xs font-medium text-primary-foreground/60 underline [@media(max-height:740px)]:mt-3"
       >
-        Política de privacidade
+        {tr("Política de privacidade")}
       </Link>
     </div>
   );

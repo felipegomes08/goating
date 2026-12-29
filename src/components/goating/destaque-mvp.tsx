@@ -13,6 +13,8 @@ import { tierPorNome } from "@/lib/tiers";
 import { molduraDe } from "@/lib/molduras";
 import { ehPremium } from "@/lib/premium";
 import { SeloPremium } from "@/components/goating/selo-premium";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /**
  * O MVP da pelada, depois que a janela de avaliação fechou: quem foi, e o cartão dele
@@ -111,7 +113,7 @@ export function DestaqueDoMvp({
         )}
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-tier-ouro">
-            <Crown className="size-3.5" /> MVP DA PARTIDA
+            <Crown className="size-3.5" /> {tr("MVP DA PARTIDA")}
           </p>
           <p className="flex min-w-0 items-center gap-1.5 text-lg leading-tight font-extrabold text-foreground">
             <span className="truncate">{perfil.nome_exibicao}</span>
@@ -119,8 +121,12 @@ export function DestaqueDoMvp({
           </p>
           {dados.nota !== null && (
             <p className="text-xs text-muted-foreground">
-              Nota {dados.nota.toFixed(1).replace(".", ",")} na pelada
-              {dados.gols ? ` · ${dados.gols} ${dados.gols === 1 ? "gol" : "gols"}` : ""}
+              {tr("Nota {{nota}} na pelada{{valor}}", {
+                nota: umaCasa(dados.nota),
+                valor: dados.gols
+                  ? ` · ${dados.gols} ${dados.gols === 1 ? tr("gol") : tr("gols")}`
+                  : "",
+              })}
             </p>
           )}
         </div>
@@ -130,14 +136,14 @@ export function DestaqueDoMvp({
         disabled={!pronto}
         onClick={() => setCompartilhando(true)}
       >
-        <Share2 className="mr-2 size-4" /> Ver cartão do MVP
+        <Share2 className="mr-2 size-4" /> {tr("Ver cartão do MVP")}
       </Button>
       <Button
         variant="outline"
         className="mt-2 w-full border-tier-ouro/50 bg-card font-semibold"
         onClick={() => setVendoAvaliacoes(true)}
       >
-        <ListOrdered className="mr-2 size-4" /> Ver avaliações e quem te avaliou
+        <ListOrdered className="mr-2 size-4" /> {tr("Ver avaliações e quem te avaliou")}
       </Button>
 
       {vendoAvaliacoes && (
@@ -151,7 +157,7 @@ export function DestaqueDoMvp({
       {compartilhando && (
         <FolhaCartao
           gerar={() => gerarCartaoMvp(dados)}
-          titulo="Cartão do MVP"
+          titulo={tr("Cartão do MVP")}
           noGoating={userId === mvpId ? { tipo: "mvp", ref: matchId, dados } : undefined}
           nomeDoArquivo={`goating-mvp-${perfil.handle ?? "da-partida"}.png`}
           onFechar={() => setCompartilhando(false)}

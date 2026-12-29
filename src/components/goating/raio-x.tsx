@@ -16,6 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { FolhaPremium } from "@/components/goating/cadeado";
 import { atributosDe } from "@/lib/atributos";
 import { cn } from "@/lib/utils";
+import { localeAtual, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 type Medias = Record<string, number | null>;
 type RaioX = {
@@ -26,9 +28,12 @@ type RaioX = {
   peladas: { id: string; titulo: string; data: string; nota: number; avaliacoes: number }[];
 };
 
-const nota = (n: number) => n.toFixed(1).replace(".", ",");
+const nota = (n: number) => umaCasa(n);
 const diaCurto = (data: string) =>
-  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+  new Date(`${data}T12:00:00`).toLocaleDateString(localeAtual(), {
+    day: "2-digit",
+    month: "2-digit",
+  });
 
 /**
  * Raio-X das avaliações (Premium): a média de cada habilidade nos últimos 30 dias contra antes,
@@ -89,7 +94,7 @@ export function RaioXDoJogador({
         .sort(([a], [b]) => a.localeCompare(b))
         .slice(-6)
         .map(([mes, v]) => ({
-          mes: new Date(`${mes}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "short" }),
+          mes: new Date(`${mes}-15T12:00:00`).toLocaleDateString(localeAtual(), { month: "short" }),
           ...v,
         }));
     },
@@ -99,7 +104,7 @@ export function RaioXDoJogador({
     return (
       <section className="relative overflow-hidden rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <Activity className="size-4 text-primary" /> Raio-X
+          <Activity className="size-4 text-primary" /> {tr("Raio-X")}
         </h2>
         <div aria-hidden className="pointer-events-none mt-3 space-y-2 blur-[5px] select-none">
           {[78, 64, 85, 70].map((v, i) => (
@@ -115,9 +120,11 @@ export function RaioXDoJogador({
           className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-center"
         >
           <Lock className="size-5 text-tier-ouro" />
-          <span className="text-sm font-extrabold text-foreground">Raio-X das avaliações</span>
+          <span className="text-sm font-extrabold text-foreground">
+            {tr("Raio-X das avaliações")}
+          </span>
           <span className="px-6 text-xs text-muted-foreground">
-            Sua média em cada habilidade, onde melhorou e sua nota pelada a pelada
+            {tr("Sua média em cada habilidade, onde melhorou e sua nota pelada a pelada")}
           </span>
         </button>
         {convite && <FolhaPremium recurso="Raio-X" onFechar={() => setConvite(false)} />}
@@ -140,11 +147,14 @@ export function RaioXDoJogador({
     <section className="space-y-4 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
       <div>
         <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-          <Activity className="size-4 text-primary" /> Raio-X
+          <Activity className="size-4 text-primary" /> {tr("Raio-X")}
         </h2>
         {dados && (
           <p className="text-xs text-muted-foreground">
-            {dados.total} avaliações recebidas · {dados.recentes} nos últimos 30 dias
+            {tr("{{total}} avaliações recebidas · {{recentes}} nos últimos 30 dias", {
+              total: dados.total,
+              recentes: dados.recentes,
+            })}
           </p>
         )}
       </div>
@@ -152,23 +162,29 @@ export function RaioXDoJogador({
       {melhor && pior && melhor.chave !== pior.chave && (
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl bg-mint-soft p-3">
-            <p className="text-[10px] font-bold tracking-wide text-primary uppercase">Seu forte</p>
+            <p className="text-[10px] font-bold tracking-wide text-primary uppercase">
+              {tr("Seu forte")}
+            </p>
             <p className="text-sm font-extrabold text-foreground">{melhor.nome}</p>
-            <p className="text-xs text-muted-foreground">{nota(melhor.recente!)} de média</p>
+            <p className="text-xs text-muted-foreground">
+              {tr("{{recente}} de média", { recente: nota(melhor.recente!) })}
+            </p>
           </div>
           <div className="rounded-xl bg-secondary p-3">
             <p className="text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
-              Dá pra subir
+              {tr("Dá pra subir")}
             </p>
             <p className="text-sm font-extrabold text-foreground">{pior.nome}</p>
-            <p className="text-xs text-muted-foreground">{nota(pior.recente!)} de média</p>
+            <p className="text-xs text-muted-foreground">
+              {tr("{{recente}} de média", { recente: nota(pior.recente!) })}
+            </p>
           </div>
         </div>
       )}
 
       <div className="space-y-2">
         <p className="text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-          Últimos 30 dias
+          {tr("Últimos 30 dias")}
         </p>
         {habilidades.map((h) => {
           const diferenca = h.recente != null && h.antes != null ? h.recente - h.antes : null;
@@ -214,14 +230,14 @@ export function RaioXDoJogador({
           );
         })}
         <p className="text-[10px] text-muted-foreground">
-          As setas comparam com a sua média de antes dos últimos 30 dias.
+          {tr("As setas comparam com a sua média de antes dos últimos 30 dias.")}
         </p>
       </div>
 
       {(dados?.peladas.length ?? 0) > 1 && (
         <div>
           <p className="mb-1 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-            Nota pelada a pelada
+            {tr("Nota pelada a pelada")}
           </p>
           <div className="h-36">
             <ResponsiveContainer width="100%" height="100%">
@@ -249,7 +265,7 @@ export function RaioXDoJogador({
       {(porMes.data?.length ?? 0) > 0 && (
         <div>
           <p className="mb-1 text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
-            Gols e assistências por mês
+            {tr("Gols e assistências por mês")}
           </p>
           <div className="h-36">
             <ResponsiveContainer width="100%" height="100%">

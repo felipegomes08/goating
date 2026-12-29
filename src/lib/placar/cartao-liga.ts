@@ -16,6 +16,8 @@ import {
   retanguloArredondado,
 } from "@/lib/placar/poster";
 import { hostDoSite } from "@/lib/site";
+import { tr } from "@/lib/idioma";
+import { juntarNomes } from "@/lib/formato";
 
 export type DadosDoCartaoDaLiga = {
   liga: string;
@@ -42,7 +44,7 @@ export async function desenharCartaoDaLiga(dados: DadosDoCartaoDaLiga) {
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   const util = LARGURA - MARGEM * 2;
   ctx.textBaseline = "alphabetic";
 
@@ -57,7 +59,7 @@ export async function desenharCartaoDaLiga(dados: DadosDoCartaoDaLiga) {
   ctx.fillRect(0, 0, LARGURA, ALTURA);
 
   await desenharLogo(ctx);
-  escrever(ctx, "FIM DE LIGA", LARGURA - MARGEM, 120, {
+  escrever(ctx, tr("FIM DE LIGA"), LARGURA - MARGEM, 120, {
     peso: 700,
     tamanho: 26,
     cor: APAGADO,
@@ -101,14 +103,14 @@ export async function desenharCartaoDaLiga(dados: DadosDoCartaoDaLiga) {
   retanguloArredondado(ctx, cx - 80, 560, 160, 34, 10);
   ctx.fill();
 
-  escrever(ctx, dados.campeoes.length > 1 ? "CAMPEÕES" : "CAMPEÃO", cx, 660, {
+  escrever(ctx, dados.campeoes.length > 1 ? tr("CAMPEÕES") : tr("CAMPEÃO"), cx, 660, {
     peso: 800,
     tamanho: 30,
     cor: OURO,
     largura: util,
     alinhar: "center",
   });
-  const nomes = dados.campeoes.map((c) => c.nome).join(" e ") || "Ninguém pontuou";
+  const nomes = juntarNomes(dados.campeoes.map((c) => c.nome)) || tr("Ninguém pontuou");
   escrever(ctx, nomes, cx, 745, {
     peso: 900,
     tamanho: 76,
@@ -118,7 +120,7 @@ export async function desenharCartaoDaLiga(dados: DadosDoCartaoDaLiga) {
     minimo: 40,
   });
   if (dados.campeoes[0]) {
-    escrever(ctx, `${dados.campeoes[0].pontos} pontos`, cx, 800, {
+    escrever(ctx, tr("{{pontos}} pontos", { pontos: dados.campeoes[0].pontos }), cx, 800, {
       peso: 700,
       tamanho: 34,
       cor: MENTA,
@@ -145,7 +147,7 @@ export async function desenharCartaoDaLiga(dados: DadosDoCartaoDaLiga) {
       cor: BRANCO,
       largura: util - 320,
     });
-    escrever(ctx, `${p.pontos} pts`, LARGURA - MARGEM - 30, y + 52, {
+    escrever(ctx, tr("{{pontos}} pts", { pontos: p.pontos }), LARGURA - MARGEM - 30, y + 52, {
       peso: 800,
       tamanho: 34,
       cor: MENTA,

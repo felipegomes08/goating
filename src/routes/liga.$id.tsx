@@ -27,10 +27,12 @@ import {
   type ColunaGoleiro,
 } from "@/components/goating/tabela-ranking";
 import { CompartilharGoleiros } from "@/components/goating/liga/compartilhar-goleiros";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/liga/$id")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Liga · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Liga · Goating") }] }),
   component: PaginaDaLiga,
 });
 
@@ -92,17 +94,17 @@ function PaginaDaLiga() {
     setConfirmando(null);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra fazer isso agora.",
+        /[áéíóúãõç]/i.test(error.message) ? tr(error.message) : tr("Não deu pra fazer isso agora."),
       );
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["ligas-da-turma", crewId] });
     if (acao === "apagar") {
-      toast.success("Liga apagada.");
+      toast.success(tr("Liga apagada."));
       voltar();
       return;
     }
-    toast.success("Liga encerrada. Os prêmios saíram! 🏆");
+    toast.success(tr("Liga encerrada. Os prêmios saíram! 🏆"));
     await queryClient.invalidateQueries({ queryKey: ["liga", id] });
     await queryClient.invalidateQueries({ queryKey: ["premios-da-liga", id] });
   }
@@ -118,9 +120,9 @@ function PaginaDaLiga() {
   if (!liga.data) {
     return (
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-muted-foreground">Essa liga não existe mais.</p>
+        <p className="text-sm text-muted-foreground">{tr("Essa liga não existe mais.")}</p>
         <Button asChild>
-          <Link to="/turmas">Ver minhas turmas</Link>
+          <Link to="/turmas">{tr("Ver minhas turmas")}</Link>
         </Button>
       </div>
     );
@@ -133,11 +135,11 @@ function PaginaDaLiga() {
   return (
     <div className="app-shell flex min-h-dvh flex-col bg-background">
       <header className="flex items-center gap-3 bg-primary px-4 pt-4 pb-3">
-        <button type="button" aria-label="Voltar" onClick={voltar}>
+        <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
           <ArrowLeft className="size-5 text-primary-foreground" />
         </button>
         <span className="truncate text-xs font-semibold tracking-wide text-mint uppercase">
-          {turma.data?.nome ?? "Turma"}
+          {turma.data?.nome ?? tr("Turma")}
         </span>
       </header>
 
@@ -159,12 +161,12 @@ function PaginaDaLiga() {
           ) : (
             <>
               <h3 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-                {encerrada ? "Tabela final" : "Tabela"}
+                {encerrada ? tr("Tabela final") : tr("Tabela")}
               </h3>
               <PeriodosDoRanking
                 opcoes={[
-                  { id: "jogadores" as const, rotulo: "Jogadores" },
-                  { id: "goleiros" as const, rotulo: "🧤 Goleiros" },
+                  { id: "jogadores" as const, rotulo: tr("Jogadores") },
+                  { id: "goleiros" as const, rotulo: tr("🧤 Goleiros") },
                 ]}
                 valor={tabelaDe}
                 onMudar={setTabelaDe}
@@ -177,7 +179,7 @@ function PaginaDaLiga() {
                   <Skeleton className="h-48 w-full rounded-2xl" />
                 ) : linhasGoleiros.length === 0 ? (
                   <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-                    Nenhum goleiro marcado nas peladas da liga ainda.
+                    {tr("Nenhum goleiro marcado nas peladas da liga ainda.")}
                   </p>
                 ) : (
                   <>
@@ -189,7 +191,7 @@ function PaginaDaLiga() {
                     />
                     <CompartilharGoleiros
                       liga={liga.data.nome}
-                      turma={turma.data?.nome ?? "Turma"}
+                      turma={turma.data?.nome ?? tr("Turma")}
                       periodo={periodoDaLiga(liga.data)}
                       linhas={linhasGoleiros}
                       ordem={ordemGoleiros}
@@ -207,7 +209,7 @@ function PaginaDaLiga() {
                   {(tabela.data ?? []).length > 0 && (
                     <CompartilharLiga
                       liga={liga.data.nome}
-                      turma={turma.data?.nome ?? "Turma"}
+                      turma={turma.data?.nome ?? tr("Turma")}
                       periodo={periodoDaLiga(liga.data)}
                       linhas={tabela.data ?? []}
                       ordem={ordem}
@@ -221,8 +223,9 @@ function PaginaDaLiga() {
 
         {situacao === "futura" && (
           <p className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-            A liga começa dia {new Date(`${liga.data.inicio}T12:00:00`).toLocaleDateString("pt-BR")}
-            .
+            {tr("A liga começa dia {{data}}.", {
+              data: new Date(`${liga.data.inicio}T12:00:00`).toLocaleDateString(localeAtual()),
+            })}
           </p>
         )}
 
@@ -233,7 +236,7 @@ function PaginaDaLiga() {
               onClick={() => setEditando(true)}
               className="flex items-center gap-1.5 py-2 text-xs font-semibold text-primary"
             >
-              <Pencil className="size-3.5" /> Editar liga
+              <Pencil className="size-3.5" /> {tr("Editar liga")}
             </button>
             {situacao === "rolando" ? (
               <button
@@ -241,7 +244,7 @@ function PaginaDaLiga() {
                 onClick={() => setConfirmando("encerrar")}
                 className="flex items-center gap-1.5 py-2 text-xs font-semibold text-destructive"
               >
-                <Square className="size-3.5" /> Encerrar agora
+                <Square className="size-3.5" /> {tr("Encerrar agora")}
               </button>
             ) : (
               <button
@@ -249,7 +252,7 @@ function PaginaDaLiga() {
                 onClick={() => setConfirmando("apagar")}
                 className="flex items-center gap-1.5 py-2 text-xs font-semibold text-destructive"
               >
-                <Trash2 className="size-3.5" /> Apagar liga
+                <Trash2 className="size-3.5" /> {tr("Apagar liga")}
               </button>
             )}
           </div>
@@ -269,16 +272,18 @@ function PaginaDaLiga() {
         >
           <div
             role="dialog"
-            aria-label={confirmando === "encerrar" ? "Encerrar liga" : "Apagar liga"}
+            aria-label={confirmando === "encerrar" ? tr("Encerrar liga") : tr("Apagar liga")}
             className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
             <h2 className="text-lg font-extrabold text-foreground">
-              {confirmando === "encerrar" ? "Encerrar a liga agora?" : "Apagar a liga?"}
+              {confirmando === "encerrar" ? tr("Encerrar a liga agora?") : tr("Apagar a liga?")}
             </h2>
             <p className="text-sm text-muted-foreground">
               {confirmando === "encerrar"
-                ? "Vale a tabela de hoje: saem o campeão e os prêmios, e a turma recebe o aviso. Não dá pra desfazer."
-                : "Ela ainda não começou, então some sem deixar nada."}
+                ? tr(
+                    "Vale a tabela de hoje: saem o campeão e os prêmios, e a turma recebe o aviso. Não dá pra desfazer.",
+                  )
+                : tr("Ela ainda não começou, então some sem deixar nada.")}
             </p>
             <Button
               variant="destructive"
@@ -286,7 +291,11 @@ function PaginaDaLiga() {
               disabled={ocupado}
               onClick={() => void executar(confirmando)}
             >
-              {ocupado ? "..." : confirmando === "encerrar" ? "Encerrar liga" : "Apagar liga"}
+              {ocupado
+                ? "..."
+                : confirmando === "encerrar"
+                  ? tr("Encerrar liga")
+                  : tr("Apagar liga")}
             </Button>
             <Button
               variant="outline"
@@ -294,7 +303,7 @@ function PaginaDaLiga() {
               disabled={ocupado}
               onClick={() => setConfirmando(null)}
             >
-              Voltar
+              {tr("Voltar")}
             </Button>
           </div>
         </div>

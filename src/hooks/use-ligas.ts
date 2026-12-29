@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
+import { tr } from "@/lib/idioma";
 
 export type Liga = Tables<"ligas">;
 export type Premio = Tables<"premios_de_liga">;
@@ -132,7 +133,7 @@ export function useTrofeus(userId: string | null) {
           const liga = (ligas ?? []).find((l) => l.id === p.liga_id);
           return {
             ...p,
-            liga: liga?.nome ?? "Liga",
+            liga: liga?.nome ?? tr("Liga"),
             fim: liga?.fim ?? "",
             turma: (turmas ?? []).find((t) => t.id === liga?.crew_id)?.nome ?? null,
           };

@@ -234,6 +234,49 @@ async function enviarPeloFirebase(banco: Banco, tokens: string[], aviso: Aviso) 
   );
 }
 
+type Idioma = "pt" | "en" | "es";
+
+/** Textos dos avisos do chat, no idioma de quem recebe. Os do sino já chegam traduzidos do banco. */
+const TEXTOS: Record<
+  Idioma,
+  {
+    alguem: string;
+    pelada: string;
+    ligaFim: (liga: string, campeao: string | null) => string;
+    rodada: (liga: string, rodada: number, lider: string | null, pontos: number) => string;
+    lista: (pelada: string) => string;
+    cobranca: (pelada: string) => string;
+  }
+> = {
+  pt: {
+    alguem: "Alguém",
+    pelada: "pelada",
+    ligaFim: (liga, campeao) => `🏆 ${liga} acabou${campeao ? `: ${campeao} campeão` : ""}!`,
+    rodada: (liga, rodada, lider, pontos) =>
+      `🏆 ${liga} · Rodada ${rodada}${lider ? `: ${lider} lidera com ${pontos} pontos` : ""}`,
+    lista: (pelada) => `📋 Lista: ${pelada}. Toque pra dizer se vai.`,
+    cobranca: (pelada) => `💰 Cobrança: ${pelada}. Veja quem já pagou.`,
+  },
+  en: {
+    alguem: "Someone",
+    pelada: "game",
+    ligaFim: (liga, campeao) => `🏆 ${liga} is over${campeao ? `. Champion: ${campeao}` : ""}!`,
+    rodada: (liga, rodada, lider, pontos) =>
+      `🏆 ${liga} · Round ${rodada}${lider ? `: ${lider} leads with ${pontos} points` : ""}`,
+    lista: (pelada) => `📋 List: ${pelada}. Tap to say if you're in.`,
+    cobranca: (pelada) => `💰 Payment: ${pelada}. See who already paid.`,
+  },
+  es: {
+    alguem: "Alguien",
+    pelada: "partido",
+    ligaFim: (liga, campeao) => `🏆 ¡${liga} terminó${campeao ? `! Campeón: ${campeao}` : "!"}`,
+    rodada: (liga, rodada, lider, pontos) =>
+      `🏆 ${liga} · Fecha ${rodada}${lider ? `: ${lider} lidera con ${pontos} puntos` : ""}`,
+    lista: (pelada) => `📋 Lista: ${pelada}. Toca para decir si vas.`,
+    cobranca: (pelada) => `💰 Cobro: ${pelada}. Mira quién ya pagó.`,
+  },
+};
+
 const limitar = (texto: string, max: number) =>
   texto.length > max ? `${texto.slice(0, max - 1).trimEnd()}…` : texto;
 
@@ -296,21 +339,23 @@ async function avisoDoChat(banco: Banco, mensagemId: string) {
   // quem desligou "Chat das turmas" nos avisos do celular fica de fora
   const { data: perfis } = await banco
     .from("profiles")
-    .select("id, push_desligados")
+    .select("id, push_desligados, idioma")
     .in("id", [...destino]);
+  const idiomaDe = new Map<string, Idioma>();
   for (const p of perfis ?? []) {
     if (((p.push_desligados as string[] | null) ?? []).includes("chat")) destino.delete(p.id);
+    idiomaDe.set(p.id as string, p.idioma as Idioma);
   }
   if (destino.size === 0) return "todos desligados";
 
   const { data: celulares } = await banco
     .from("dispositivos")
-    .select("token, plataforma")
+    .select("token, plataforma, user_id")
     .in("user_id", [...destino]);
   if (!celulares?.length) return "sem celular";
 
-  const autor = (autorRes.data?.nome_exibicao as string | undefined)?.split(" ")[0] ?? "Alguém";
-  const pelada = (peladaRes.data?.titulo as string | undefined) ?? "pelada";
+  const autor = (autorRes.data?.nome_exibicao as string | undefined)?.split(" ")[0];
+  const pelada = peladaRes.data?.titulo as string | undefined;
   const liga = (msg.dados ?? {}) as {
     evento?: string;
     liga?: string;
@@ -318,24 +363,40 @@ async function avisoDoChat(banco: Banco, mensagemId: string) {
     lider?: string | null;
     pontos?: number;
   };
-  const corpo =
-    msg.tipo === "liga"
-      ? liga.evento === "fim"
-        ? `🏆 ${liga.liga} acabou${liga.lider ? `: ${liga.lider} campeão` : ""}!`
-        : `🏆 ${liga.liga} · Rodada ${liga.rodada}${liga.lider ? `: ${liga.lider.split(" ")[0]} lidera com ${liga.pontos} pontos` : ""}`
-      : msg.tipo === "lista"
-        ? `📋 Lista: ${pelada}. Toque pra dizer se vai.`
-        : msg.tipo === "pagamento"
-          ? `💰 Cobrança: ${pelada}. Veja quem já pagou.`
-          : `${autor}: ${limitar((msg.texto as string | null) ?? "", 180)}`;
+  const corpoEm = (t: (typeof TEXTOS)[Idioma]) => {
+    if (msg.tipo === "liga") {
+      return liga.evento === "fim"
+        ? t.ligaFim(liga.liga ?? "", liga.lider ?? null)
+        : t.rodada(
+            liga.liga ?? "",
+            liga.rodada ?? 0,
+            liga.lider?.split(" ")[0] ?? null,
+            liga.pontos ?? 0,
+          );
+    }
+    if (msg.tipo === "lista") return t.lista(pelada ?? t.pelada);
+    if (msg.tipo === "pagamento") return t.cobranca(pelada ?? t.pelada);
+    return `${autor ?? t.alguem}: ${limitar((msg.texto as string | null) ?? "", 180)}`;
+  };
 
-  await enviarParaCelulares(banco, celulares as Celular[], {
-    titulo: turma.nome as string,
-    corpo,
-    link: `/turma/${msg.crew_id}/chat`,
-    etiqueta: `chat-${msg.crew_id}`,
-    chat: msg.crew_id as string,
-  });
+  // um envio por idioma, com os celulares de quem usa o app nele
+  await Promise.all(
+    (Object.keys(TEXTOS) as Idioma[]).map((idioma) =>
+      enviarParaCelulares(
+        banco,
+        (celulares as (Celular & { user_id: string })[]).filter(
+          (c) => (idiomaDe.get(c.user_id) ?? "pt") === idioma,
+        ),
+        {
+          titulo: turma.nome as string,
+          corpo: corpoEm(TEXTOS[idioma]),
+          link: `/turma/${msg.crew_id}/chat`,
+          etiqueta: `chat-${msg.crew_id}`,
+          chat: msg.crew_id as string,
+        },
+      ),
+    ),
+  );
   return "ok";
 }
 

@@ -14,13 +14,17 @@ import {
 import { categoriaDeDestaque } from "@/lib/placar/cartao-destaque";
 import { VisorDeArtes } from "@/components/goating/stories/visor-de-artes";
 import { cn } from "@/lib/utils";
+import { umaCasa, juntarNomes } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
+import { detalheDoDestaque, periodoDoDestaque } from "@/lib/placar/destaque-texto";
 
 const dataCurta = (data: string) => {
   const [a, m, d] = data.split("-");
   return a && m && d ? `${d}/${m}` : data;
 };
 
-const virgula = (n: number) => n.toFixed(1).replace(".", ",");
+const virgula = (n: number) => umaCasa(n);
 
 export function Avatar({
   foto,
@@ -72,7 +76,7 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl bg-muted/60 px-3 py-3">
               <span className="truncate text-right text-sm font-extrabold">{d.placar.timeA}</span>
               <span className="text-2xl font-black tabular-nums">
-                {d.placar.golsA} × {d.placar.golsB}
+                {`${d.placar.golsA} × ${d.placar.golsB}`}
               </span>
               <span className="truncate text-sm font-extrabold">{d.placar.timeB}</span>
             </div>
@@ -82,7 +86,11 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
                 <Linha
                   key={t.nome}
                   rotulo={`${i + 1}º ${t.nome}`}
-                  valor={`${t.vitorias}V ${t.empates}E ${t.derrotas}D`}
+                  valor={tr("{{vitorias}}V {{empates}}E {{derrotas}}D", {
+                    vitorias: t.vitorias,
+                    empates: t.empates,
+                    derrotas: t.derrotas,
+                  })}
                 />
               ))}
             </div>
@@ -95,7 +103,7 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
               {d.destaques?.assistencias[0] && (
                 <Linha
                   rotulo={`🅰️ ${d.destaques.assistencias[0].nome}`}
-                  valor={`${d.destaques.assistencias[0].total} assist.`}
+                  valor={tr("{{total}} assist.", { total: d.destaques.assistencias[0].total })}
                 />
               )}
             </div>
@@ -110,15 +118,24 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
           <Avatar foto={foto} nome={d.nome} className="size-16 shrink-0 text-xl" />
           <div className="min-w-0">
             <p className="flex items-center gap-1 text-[11px] font-extrabold tracking-wide text-tier-ouro">
-              <Crown className="size-3.5" /> MVP DA PELADA
+              <Crown className="size-3.5" /> {tr("MVP DA PELADA")}
             </p>
             <p className="truncate text-base font-extrabold text-foreground">{d.pelada}</p>
             <p className="text-xs text-muted-foreground">
-              {d.nota !== null ? `Nota ${virgula(d.nota)} · ${d.avaliacoes} avaliações` : ""}
-              {d.gols ? ` · ${d.gols} ${d.gols === 1 ? "gol" : "gols"}` : ""}
-              {d.assistencias ? ` · ${d.assistencias} assist.` : ""}
+              {d.nota !== null
+                ? tr("Nota {{nota}} · {{avaliacoes}} avaliações", {
+                    nota: virgula(d.nota),
+                    avaliacoes: d.avaliacoes,
+                  })
+                : ""}
+              {d.gols ? ` · ${d.gols} ${d.gols === 1 ? tr("gol") : tr("gols")}` : ""}
+              {d.assistencias
+                ? tr(" · {{assistencias}} assist.", { assistencias: d.assistencias })
+                : ""}
             </p>
-            <p className="text-xs font-semibold text-foreground">{d.mvps}º MVP da carreira</p>
+            <p className="text-xs font-semibold text-foreground">
+              {tr("{{mvps}}º MVP da carreira", { mvps: d.mvps })}
+            </p>
           </div>
         </div>
       );
@@ -131,15 +148,22 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
             <span className="text-2xl leading-none font-black tabular-nums">
               {Math.round(d.overall)}
             </span>
-            <span className="text-[10px] font-extrabold">{d.posicao ?? ""}</span>
+            <span className="text-[10px] font-extrabold">{siglaDaPosicao(d.posicao)}</span>
           </div>
           <div className="min-w-0">
             <p className="text-[11px] font-extrabold tracking-wide text-mint">
-              {d.conquista ? `SUBIU PRA ${d.tier?.toUpperCase() ?? ""}` : "MINHA CARTINHA"}
+              {d.conquista
+                ? tr("SUBIU PRA {{tier}}", { tier: tr(d.tier ?? "").toUpperCase() })
+                : tr("MINHA CARTINHA")}
             </p>
             <p className="truncate text-base font-extrabold">{d.nome}</p>
             <p className="text-xs text-primary-foreground/75">
-              {d.tier ?? "Sem tier"} · {d.peladas} peladas · {d.mvps} MVPs · {d.xp} XP
+              {tr("{{tier}} · {{peladas}} peladas · {{mvps}} MVPs · {{xp}} XP", {
+                tier: tr(d.tier ?? "Sem tier"),
+                peladas: d.peladas,
+                mvps: d.mvps,
+                xp: d.xp,
+              })}
             </p>
           </div>
         </div>
@@ -154,13 +178,14 @@ function Conteudo({ c, foto }: { c: PublicacaoNova; foto: string | null }) {
           style={{ background: `color-mix(in oklch, ${cat.cor} 16%, transparent)` }}
         >
           <p className="text-[11px] font-extrabold tracking-wide" style={{ color: cat.cor }}>
-            {cat.emoji} {cat.nome.toUpperCase()} · {d.titulo.toUpperCase()}
+            {cat.emoji} {tr(cat.nome).toUpperCase()} ·{" "}
+            {periodoDoDestaque(d.tipo, d.titulo).toUpperCase()}
           </p>
           <p className="truncate text-base font-extrabold text-foreground">
-            {d.vencedores.map((v) => v.nome).join(" e ")}
+            {juntarNomes(d.vencedores.map((v) => v.nome))}
           </p>
           <p className="text-xs text-muted-foreground">
-            {d.detalhe} · {d.turma}
+            {detalheDoDestaque(d.detalhe)} · {d.turma}
           </p>
         </div>
       );
@@ -199,24 +224,24 @@ export function CartaoPublicacao({ p, userId }: { p: Publicacao; userId: string 
             {p.autorNome}
           </Link>
           <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
-            {NOME_DO_TIPO[p.conteudo.tipo]} · {haQuanto(p.criadoEm)} ·{" "}
+            {tr(NOME_DO_TIPO[p.conteudo.tipo])} · {haQuanto(p.criadoEm)} ·{" "}
             {p.visibilidade === "todos" ? (
-              <Globe className="size-3" aria-label="Todo mundo" />
+              <Globe className="size-3" aria-label={tr("Todo mundo")} />
             ) : (
-              <Users className="size-3" aria-label="Seguidores" />
+              <Users className="size-3" aria-label={tr("Seguidores")} />
             )}
           </p>
         </div>
         {meu && (
           <button
             type="button"
-            aria-label="Apagar publicação"
+            aria-label={tr("Apagar publicação")}
             disabled={apagar.isPending}
             onClick={() => {
-              if (!window.confirm("Apagar essa publicação?")) return;
+              if (!window.confirm(tr("Apagar essa publicação?"))) return;
               apagar.mutate(p.id, {
-                onSuccess: () => toast.success("Publicação apagada."),
-                onError: () => toast.error("Não deu pra apagar agora."),
+                onSuccess: () => toast.success(tr("Publicação apagada.")),
+                onError: () => toast.error(tr("Não deu pra apagar agora.")),
               });
             }}
             className="p-2 text-muted-foreground"
@@ -238,12 +263,12 @@ export function CartaoPublicacao({ p, userId }: { p: Publicacao; userId: string 
             <button
               key={r.tipo}
               type="button"
-              aria-label={r.nome}
+              aria-label={tr(r.nome)}
               aria-pressed={minha}
               onClick={() =>
                 reagir.mutate(
                   { id: p.id, tipo: r.tipo },
-                  { onError: () => toast.error("Não deu pra reagir agora.") },
+                  { onError: () => toast.error(tr("Não deu pra reagir agora.")) },
                 )
               }
               className={cn(
@@ -261,7 +286,7 @@ export function CartaoPublicacao({ p, userId }: { p: Publicacao; userId: string 
           onClick={() => setVendoArte(true)}
           className="ml-auto flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-bold text-primary"
         >
-          <ImageIcon className="size-4" /> Ver arte
+          <ImageIcon className="size-4" /> {tr("Ver arte")}
         </button>
       </footer>
 
@@ -271,7 +296,7 @@ export function CartaoPublicacao({ p, userId }: { p: Publicacao; userId: string 
           titulo={p.autorNome}
           telas={[
             {
-              nome: NOME_DO_TIPO[p.conteudo.tipo],
+              nome: tr(NOME_DO_TIPO[p.conteudo.tipo]),
               arquivo: nomeDoArquivo(p.conteudo),
               gerar: () =>
                 gerarArteDaPublicacao(

@@ -37,10 +37,12 @@ import { quandoDaPelada } from "@/lib/quando-da-pelada";
 import { urlDaFotoDaTurma } from "@/lib/foto-turma";
 import { abrirForaDoApp, noApp } from "@/lib/nativo";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr, trErro } from "@/lib/idioma";
 
 export const Route = createFileRoute("/turma/$id_/chat")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Chat da turma · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Chat da turma · Goating") }] }),
   component: ChatDaTurma,
 });
 
@@ -57,9 +59,9 @@ function rotuloDoDia(iso: string) {
   const hoje = new Date();
   const ontem = new Date();
   ontem.setDate(hoje.getDate() - 1);
-  if (data.toDateString() === hoje.toDateString()) return "Hoje";
-  if (data.toDateString() === ontem.toDateString()) return "Ontem";
-  return data.toLocaleDateString("pt-BR", {
+  if (data.toDateString() === hoje.toDateString()) return tr("Hoje");
+  if (data.toDateString() === ontem.toDateString()) return tr("Ontem");
+  return data.toLocaleDateString(localeAtual(), {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
@@ -71,7 +73,7 @@ function rotuloDoDia(iso: string) {
 const encerrada = (m: Mensagem) => !!(m.dados as { encerrada_em?: string } | null)?.encerrada_em;
 
 const hora = (iso: string) =>
-  new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  new Date(iso).toLocaleTimeString(localeAtual(), { hour: "2-digit", minute: "2-digit" });
 
 /** Texto com os links (http/https) clicáveis; o resto continua texto puro. */
 function comLinks(texto: string, meu: boolean): ReactNode[] {
@@ -157,13 +159,13 @@ function ChatDaTurma() {
     const { error } = bloquear
       ? await supabase.from("bloqueios").insert({ user_id: userId!, bloqueado_id: pessoa })
       : await supabase.from("bloqueios").delete().eq("bloqueado_id", pessoa);
-    if (error) return void toast.error("Não deu pra fazer isso agora.");
+    if (error) return void toast.error(tr("Não deu pra fazer isso agora."));
     await queryClient.invalidateQueries({ queryKey: ["bloqueios", userId] });
     await queryClient.invalidateQueries({ queryKey: ["chats-nao-lidos"] });
     toast.success(
       bloquear
-        ? "Pessoa bloqueada. As mensagens dela não aparecem mais pra você."
-        : "Pessoa desbloqueada.",
+        ? tr("Pessoa bloqueada. As mensagens dela não aparecem mais pra você.")
+        : tr("Pessoa desbloqueada."),
     );
   }
   const naoLidos = useChatsNaoLidos(userId);
@@ -291,7 +293,7 @@ function ChatDaTurma() {
   return (
     <div className="mx-auto flex h-dvh w-full max-w-[480px] flex-col bg-background">
       <header className="flex items-center gap-3 bg-primary px-3 pt-[max(calc(var(--sa-top)-var(--topo)),0.75rem)] pb-3">
-        <button type="button" aria-label="Voltar" onClick={voltar} className="p-1">
+        <button type="button" aria-label={tr("Voltar")} onClick={voltar} className="p-1">
           <ArrowLeft className="size-5 text-primary-foreground" />
         </button>
         {/* abre os jogadores da turma no lugar do chat: o "voltar" de lá não volta pro chat */}
@@ -311,11 +313,11 @@ function ChatDaTurma() {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-base leading-tight font-extrabold text-primary-foreground">
-              {crew?.nome ?? "Turma"}
+              {crew?.nome ?? tr("Turma")}
             </span>
             <span className="block text-xs text-mint">
               {turma.data
-                ? `${turma.data.participantes.length} ${turma.data.participantes.length === 1 ? "participante" : "participantes"}`
+                ? `${turma.data.participantes.length} ${turma.data.participantes.length === 1 ? tr("participante") : tr("participantes")}`
                 : " "}
             </span>
           </span>
@@ -323,16 +325,20 @@ function ChatDaTurma() {
         {souMembro && (
           <button
             type="button"
-            aria-label={silenciado ? "Voltar a receber avisos" : "Silenciar avisos deste chat"}
+            aria-label={
+              silenciado ? tr("Voltar a receber avisos") : tr("Silenciar avisos deste chat")
+            }
             onClick={async () => {
               const { error } = await supabase.rpc("silenciar_chat", {
                 p_crew_id: id,
                 p_silenciar: !silenciado,
               });
-              if (error) return void toast.error("Não deu pra mudar os avisos.");
+              if (error) return void toast.error(tr("Não deu pra mudar os avisos."));
               await queryClient.invalidateQueries({ queryKey: ["chats-nao-lidos"] });
               toast.success(
-                silenciado ? "Avisos do chat ligados." : "Chat silenciado. Sem avisos no celular.",
+                silenciado
+                  ? tr("Avisos do chat ligados.")
+                  : tr("Chat silenciado. Sem avisos no celular."),
               );
             }}
             className="flex size-9 items-center justify-center rounded-full bg-mint/15 text-mint"
@@ -351,11 +357,11 @@ function ChatDaTurma() {
       ) : !souMembro ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
           <p className="text-sm text-muted-foreground">
-            Só quem é da turma participa do chat. Entre na turma pra conversar com a galera.
+            {tr("Só quem é da turma participa do chat. Entre na turma pra conversar com a galera.")}
           </p>
           <Button asChild>
             <Link to="/turma/$id" params={{ id }}>
-              Ver a turma
+              {tr("Ver a turma")}
             </Link>
           </Button>
         </div>
@@ -380,9 +386,11 @@ function ChatDaTurma() {
               ) : chat.mensagens.length === 0 ? (
                 <div className="m-auto max-w-[260px] rounded-2xl bg-card p-4 text-center shadow-sm">
                   <p className="text-2xl">👋</p>
-                  <p className="mt-1 text-sm font-bold text-foreground">Chat da turma</p>
+                  <p className="mt-1 text-sm font-bold text-foreground">{tr("Chat da turma")}</p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    Combina a pelada, manda a lista, zoa o perna de pau. Só quem é da turma vê.
+                    {tr(
+                      "Combina a pelada, manda a lista, zoa o perna de pau. Só quem é da turma vê.",
+                    )}
                   </p>
                 </div>
               ) : (
@@ -414,7 +422,7 @@ function ChatDaTurma() {
                       {m.tipo === "liga" ? (
                         <div className="mt-3 mb-1 space-y-1">
                           <p className="text-center text-[11px] text-muted-foreground">
-                            Liga da turma · {hora(m.criado_em)}
+                            {tr("Liga da turma · {{criado_em}}", { criado_em: hora(m.criado_em) })}
                           </p>
                           <CartaoLiga dados={m.dados} />
                         </div>
@@ -422,14 +430,18 @@ function ChatDaTurma() {
                         <div className="mt-3 mb-1 space-y-1">
                           <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
                             <Wallet className="size-3.5" />
-                            {m.autor_id === userId
-                              ? "Você"
-                              : (mapa.get(m.autor_id ?? "")?.nome.split(" ")[0] ?? "Alguém")}{" "}
-                            mandou a cobrança · {hora(m.criado_em)}
+                            {tr("{{voce}} mandou a cobrança · {{criado_em}}", {
+                              voce:
+                                m.autor_id === userId
+                                  ? tr("Você")
+                                  : (mapa.get(m.autor_id ?? "")?.nome.split(" ")[0] ??
+                                    tr("Alguém")),
+                              criado_em: hora(m.criado_em),
+                            })}
                             {!m.apagada_em && (m.autor_id === userId || turma.data?.souGestor) && (
                               <button
                                 type="button"
-                                aria-label="Opções da cobrança"
+                                aria-label={tr("Opções da cobrança")}
                                 onClick={() => setMenu(m)}
                                 className="ml-1 p-0.5"
                               >
@@ -439,13 +451,14 @@ function ChatDaTurma() {
                           </p>
                           {m.apagada_em ? (
                             <p className="text-center text-xs text-muted-foreground italic">
-                              Cobrança apagada
+                              {tr("Cobrança apagada")}
                             </p>
                           ) : (
                             <CartaoCobranca
                               encerrada={encerrada(m)}
                               matchId={m.match_id}
                               valor={Number((m.dados as { valor?: number } | null)?.valor ?? 0)}
+                              moeda={(m.dados as { moeda?: string } | null)?.moeda ?? "BRL"}
                               pix={(m.dados as { pix?: string | null } | null)?.pix ?? null}
                               userId={userId}
                             />
@@ -455,14 +468,18 @@ function ChatDaTurma() {
                         <div className="mt-3 mb-1 space-y-1">
                           <p className="flex items-center justify-center gap-1 text-[11px] text-muted-foreground">
                             <ClipboardList className="size-3.5" />
-                            {m.autor_id === userId
-                              ? "Você"
-                              : (mapa.get(m.autor_id ?? "")?.nome.split(" ")[0] ?? "Alguém")}{" "}
-                            mandou a lista · {hora(m.criado_em)}
+                            {tr("{{voce}} mandou a lista · {{criado_em}}", {
+                              voce:
+                                m.autor_id === userId
+                                  ? tr("Você")
+                                  : (mapa.get(m.autor_id ?? "")?.nome.split(" ")[0] ??
+                                    tr("Alguém")),
+                              criado_em: hora(m.criado_em),
+                            })}
                             {!m.apagada_em && (m.autor_id === userId || turma.data?.souGestor) && (
                               <button
                                 type="button"
-                                aria-label="Opções da lista"
+                                aria-label={tr("Opções da lista")}
                                 onClick={() => setMenu(m)}
                                 className="ml-1 p-0.5"
                               >
@@ -472,7 +489,7 @@ function ChatDaTurma() {
                           </p>
                           {m.apagada_em ? (
                             <p className="text-center text-xs text-muted-foreground italic">
-                              Lista apagada
+                              {tr("Lista apagada")}
                             </p>
                           ) : (
                             <CartaoLista
@@ -484,13 +501,13 @@ function ChatDaTurma() {
                         </div>
                       ) : m.autor_id && bloqueados.has(m.autor_id) ? (
                         <p className="mt-1.5 text-center text-[11px] text-muted-foreground">
-                          Mensagem de pessoa bloqueada ·{" "}
+                          {tr("Mensagem de pessoa bloqueada ·")}{" "}
                           <button
                             type="button"
                             onClick={() => void bloquear(m.autor_id!, false)}
                             className="font-semibold underline"
                           >
-                            Desbloquear
+                            {tr("Desbloquear")}
                           </button>
                         </p>
                       ) : (
@@ -510,7 +527,9 @@ function ChatDaTurma() {
               )}
               <div ref={topo} className="h-px shrink-0" />
               {chat.carregandoMais && (
-                <p className="py-2 text-center text-xs text-muted-foreground">Carregando...</p>
+                <p className="py-2 text-center text-xs text-muted-foreground">
+                  {tr("Carregando...")}
+                </p>
               )}
             </div>
 
@@ -524,7 +543,7 @@ function ChatDaTurma() {
                 )}
               >
                 <ArrowDown className="size-4" />
-                {novasAbaixo && "Novas mensagens"}
+                {novasAbaixo && tr("Novas mensagens")}
               </button>
             )}
           </div>
@@ -544,13 +563,13 @@ function ChatDaTurma() {
       )}
 
       {listaAberta && (
-        <Folha titulo="Lista da pelada" onFechar={() => setListaAberta(null)}>
+        <Folha titulo={tr("Lista da pelada")} onFechar={() => setListaAberta(null)}>
           <CartaoLista matchId={listaAberta} userId={userId} />
         </Folha>
       )}
 
       {mais && (
-        <Folha titulo="Mandar no chat" onFechar={() => setMais(false)}>
+        <Folha titulo={tr("Mandar no chat")} onFechar={() => setMais(false)}>
           <div className="grid gap-2">
             <button
               type="button"
@@ -565,10 +584,10 @@ function ChatDaTurma() {
               </span>
               <span>
                 <span className="block text-sm font-extrabold text-foreground">
-                  Lista de presença
+                  {tr("Lista de presença")}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  A galera responde Vou ou Não vou e já entra na pelada.
+                  {tr("A galera responde Vou ou Não vou e já entra na pelada.")}
                 </span>
               </span>
             </button>
@@ -585,10 +604,10 @@ function ChatDaTurma() {
               </span>
               <span>
                 <span className="block text-sm font-extrabold text-foreground">
-                  Cobrança da pelada
+                  {tr("Cobrança da pelada")}
                 </span>
                 <span className="block text-xs text-muted-foreground">
-                  Valor por pessoa, Pix e quem já pagou.
+                  {tr("Valor por pessoa, Pix e quem já pagou.")}
                 </span>
               </span>
             </button>
@@ -619,8 +638,10 @@ function ChatDaTurma() {
           }
           onEncerrar={async () => {
             const { error } = await supabase.rpc("encerrar_mensagem", { p_id: menu.id });
-            if (error) return void toast.error("Não deu pra encerrar.");
-            toast.success(menu.tipo === "lista" ? "Lista encerrada." : "Cobrança encerrada.");
+            if (error) return void toast.error(tr("Não deu pra encerrar."));
+            toast.success(
+              menu.tipo === "lista" ? tr("Lista encerrada.") : tr("Cobrança encerrada."),
+            );
           }}
           podeDenunciar={!menu.apagada_em && !!menu.autor_id && menu.autor_id !== userId}
           onDenunciar={() => setDenunciando(menu)}
@@ -709,7 +730,7 @@ function Balao({
         )}
         {apagada ? (
           <p className={cn("italic", meu ? "text-primary-foreground/70" : "text-muted-foreground")}>
-            Mensagem apagada
+            {tr("Mensagem apagada")}
           </p>
         ) : (
           <p className="break-words whitespace-pre-wrap">{comLinks(mensagem.texto ?? "", meu)}</p>
@@ -770,7 +791,7 @@ function CampoDeMensagem({
       {onLista && (
         <button
           type="button"
-          aria-label="Mandar lista ou cobrança"
+          aria-label={tr("Mandar lista ou cobrança")}
           onClick={onLista}
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-mint-soft text-primary"
         >
@@ -789,13 +810,13 @@ function CampoDeMensagem({
             mandar();
           }
         }}
-        placeholder="Mensagem"
-        aria-label="Mensagem"
+        placeholder={tr("Mensagem")}
+        aria-label={tr("Mensagem")}
         className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-input bg-background px-3.5 py-2 text-base leading-snug outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
       />
       <button
         type="submit"
-        aria-label="Enviar"
+        aria-label={tr("Enviar")}
         disabled={!texto.trim()}
         className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-mint transition-opacity disabled:opacity-40"
       >
@@ -841,7 +862,7 @@ function MenuDaMensagem({
     >
       <div
         role="dialog"
-        aria-label="Opções da mensagem"
+        aria-label={tr("Opções da mensagem")}
         className="w-full max-w-[480px] space-y-2 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         {mensagem.texto && !mensagem.apagada_em && (
@@ -856,11 +877,11 @@ function MenuDaMensagem({
             onClick={() => {
               void navigator.clipboard
                 ?.writeText(mensagem.texto ?? "")
-                .then(() => toast.success("Copiado."));
+                .then(() => toast.success(tr("Copiado.")));
               onFechar();
             }}
           >
-            <Copy className="mr-2 size-4" /> Copiar
+            <Copy className="mr-2 size-4" /> {tr("Copiar")}
           </Button>
         )}
         {podeDenunciar && (
@@ -872,7 +893,7 @@ function MenuDaMensagem({
               onFechar();
             }}
           >
-            <Flag className="mr-2 size-4" /> Denunciar mensagem
+            <Flag className="mr-2 size-4" /> {tr("Denunciar mensagem")}
           </Button>
         )}
         {podeDenunciar &&
@@ -885,7 +906,10 @@ function MenuDaMensagem({
                 onFechar();
               }}
             >
-              <Ban className="mr-2 size-4" /> Bloquear {nomeDoAutor ?? "essa pessoa"} mesmo
+              <Ban className="mr-2 size-4" />{" "}
+              {tr("Bloquear {{nomeDoAutor}} mesmo", {
+                nomeDoAutor: nomeDoAutor ?? tr("essa pessoa"),
+              })}
             </Button>
           ) : (
             <Button
@@ -893,7 +917,8 @@ function MenuDaMensagem({
               className="w-full justify-start"
               onClick={() => setConfirmandoBloqueio(true)}
             >
-              <Ban className="mr-2 size-4" /> Bloquear {nomeDoAutor ?? "essa pessoa"}
+              <Ban className="mr-2 size-4" />{" "}
+              {tr("Bloquear {{nomeDoAutor}}", { nomeDoAutor: nomeDoAutor ?? tr("essa pessoa") })}
             </Button>
           ))}
         {podeEncerrar && (
@@ -906,7 +931,7 @@ function MenuDaMensagem({
             }}
           >
             <CircleSlash className="mr-2 size-4" />{" "}
-            {mensagem.tipo === "lista" ? "Encerrar lista" : "Encerrar cobrança"}
+            {mensagem.tipo === "lista" ? tr("Encerrar lista") : tr("Encerrar cobrança")}
           </Button>
         )}
         {podeApagar &&
@@ -919,7 +944,7 @@ function MenuDaMensagem({
                 onFechar();
               }}
             >
-              <Trash2 className="mr-2 size-4" /> Apagar pra todo mundo
+              <Trash2 className="mr-2 size-4" /> {tr("Apagar pra todo mundo")}
             </Button>
           ) : (
             <Button
@@ -927,11 +952,11 @@ function MenuDaMensagem({
               className="w-full justify-start text-destructive"
               onClick={() => setConfirmando(true)}
             >
-              <Trash2 className="mr-2 size-4" /> Apagar
+              <Trash2 className="mr-2 size-4" /> {tr("Apagar")}
             </Button>
           ))}
         <Button variant="ghost" className="w-full" onClick={onFechar}>
-          Fechar
+          {tr("Fechar")}
         </Button>
       </div>
     </div>
@@ -961,7 +986,7 @@ function Folha({
       >
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-extrabold text-foreground">{titulo}</h2>
-          <button type="button" aria-label="Fechar" onClick={onFechar} className="p-1">
+          <button type="button" aria-label={tr("Fechar")} onClick={onFechar} className="p-1">
             <X className="size-5 text-muted-foreground" />
           </button>
         </div>
@@ -1000,26 +1025,27 @@ function FolhaEnviarLista({ crewId, onFechar }: { crewId: string; onFechar: () =
     if (error) {
       toast.error(
         /começou|organizador|rolando/.test(error.message)
-          ? error.message
-          : "Não deu pra mandar a lista.",
+          ? trErro(error.message)
+          : tr("Não deu pra mandar a lista."),
       );
       return;
     }
-    toast.success("Lista mandada no chat.");
+    toast.success(tr("Lista mandada no chat."));
     onFechar();
   }
 
   return (
-    <Folha titulo="Mandar lista de presença" onFechar={onFechar}>
+    <Folha titulo={tr("Mandar lista de presença")} onFechar={onFechar}>
       <p className="text-xs text-muted-foreground">
-        A galera recebe o aviso e responde "Vou" ou "Não vou" ali mesmo. Quem vai já entra na
-        pelada.
+        {tr(
+          'A galera recebe o aviso e responde "Vou" ou "Não vou" ali mesmo. Quem vai já entra na pelada.',
+        )}
       </p>
       {peladas.isLoading ? (
         <Skeleton className="h-24 w-full rounded-2xl" />
       ) : (peladas.data ?? []).length === 0 ? (
         <p className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground">
-          Nenhuma pelada marcada nessa turma. Crie uma no + da barra de baixo.
+          {tr("Nenhuma pelada marcada nessa turma. Crie uma no + da barra de baixo.")}
         </p>
       ) : (
         <div className="divide-y divide-border rounded-2xl bg-card shadow-sm">
@@ -1039,7 +1065,7 @@ function FolhaEnviarLista({ crewId, onFechar }: { crewId: string; onFechar: () =
                 </span>
               </span>
               <span className="text-xs font-bold text-primary">
-                {enviando === p.id ? "Mandando..." : "Mandar"}
+                {enviando === p.id ? tr("Mandando...") : tr("Mandar")}
               </span>
             </button>
           ))}
@@ -1065,23 +1091,26 @@ function FolhaDenuncia({ mensagem, onFechar }: { mensagem: Mensagem; onFechar: (
     });
     setEnviando(false);
     if (error) {
-      toast.error(/[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra denunciar.");
+      toast.error(
+        /[áéíóúãõç]/i.test(error.message) ? tr(error.message) : tr("Não deu pra denunciar."),
+      );
       return;
     }
-    toast.success("Denúncia enviada. Os administradores da turma vão olhar.");
+    toast.success(tr("Denúncia enviada. Os administradores da turma vão olhar."));
     onFechar();
   }
 
   return (
-    <Folha titulo="Denunciar mensagem" onFechar={onFechar}>
+    <Folha titulo={tr("Denunciar mensagem")} onFechar={onFechar}>
       {mensagem.texto && (
         <p className="line-clamp-3 rounded-2xl bg-card px-3 py-2 text-sm text-foreground">
           {mensagem.texto}
         </p>
       )}
       <p className="text-xs text-muted-foreground">
-        A denúncia é anônima. Os administradores da turma recebem o aviso, e com 3 denúncias a
-        mensagem some pra todo mundo.
+        {tr(
+          "A denúncia é anônima. Os administradores da turma recebem o aviso, e com 3 denúncias a mensagem some pra todo mundo.",
+        )}
       </p>
       <div className="grid gap-2">
         {MOTIVOS.map((m) => (
@@ -1096,12 +1125,12 @@ function FolhaDenuncia({ mensagem, onFechar }: { mensagem: Mensagem; onFechar: (
                 : "border-border bg-card text-foreground",
             )}
           >
-            {m}
+            {tr(m)}
           </button>
         ))}
       </div>
       <Button className="w-full" disabled={!motivo || enviando} onClick={() => void enviar()}>
-        {enviando ? "Enviando..." : "Enviar denúncia"}
+        {enviando ? tr("Enviando...") : tr("Enviar denúncia")}
       </Button>
     </Folha>
   );

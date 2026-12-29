@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { tr } from "@/lib/idioma";
 
 export type RespostaDaLista = "vou" | "pendente" | "nao_vou" | null;
 
@@ -74,12 +75,16 @@ export function useListaDaPelada(matchId: string, userId: string | null) {
     setRespondendo(null);
     if (error) {
       toast.error(
-        /Lotou|começou|turma/.test(error.message) ? error.message : "Não deu pra responder.",
+        /Lotou|começou|turma/.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra responder."),
       );
       return false;
     }
     toast.success(
-      data === "nao_vou" ? "Beleza, fica pra próxima." : "Tá dentro! Seu nome entrou na lista.",
+      data === "nao_vou"
+        ? tr("Beleza, fica pra próxima.")
+        : tr("Tá dentro! Seu nome entrou na lista."),
     );
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["lista-da-pelada", matchId] }),

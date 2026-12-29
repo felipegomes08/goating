@@ -35,6 +35,7 @@ import { DestaqueDoMvp } from "@/components/goating/destaque-mvp";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { podeGerirPelada } from "@/lib/placar/dados";
+import { FolhaConfirmar } from "@/components/goating/folha-confirmar";
 import { FolhaCobranca } from "@/components/goating/chat/folha-cobranca";
 import { tierPorNome } from "@/lib/tiers";
 import { destinosDoLocal } from "@/lib/local";
@@ -49,6 +50,8 @@ import {
   fimDaJanela as fimDaJanelaDe,
   janelaAberta,
 } from "@/lib/janela-avaliacao";
+import { localeAtual } from "@/lib/formato";
+import { tr, trErro } from "@/lib/idioma";
 
 export const Route = createFileRoute("/pelada/$id")({
   ssr: false,
@@ -58,7 +61,7 @@ export const Route = createFileRoute("/pelada/$id")({
   }),
   head: () => ({
     meta: [
-      { title: "Detalhes da pelada · Goating" },
+      { title: tr("Detalhes da pelada · Goating") },
       {
         name: "description",
         content: "Veja os confirmados, entre na pelada e avalie os jogadores depois do jogo.",
@@ -73,8 +76,8 @@ export const Route = createFileRoute("/pelada/$id")({
     ],
   }),
   component: DetalhePelada,
-  errorComponent: () => <Aviso texto="Não conseguimos carregar essa pelada." />,
-  notFoundComponent: () => <Aviso texto="Essa pelada não existe mais." />,
+  errorComponent: () => <Aviso texto={tr("Não conseguimos carregar essa pelada.")} />,
+  notFoundComponent: () => <Aviso texto={tr("Essa pelada não existe mais.")} />,
 });
 
 function Aviso({ texto }: { texto: string }) {
@@ -82,7 +85,7 @@ function Aviso({ texto }: { texto: string }) {
     <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-sm text-muted-foreground">{texto}</p>
       <Button asChild>
-        <Link to="/">Voltar ao feed</Link>
+        <Link to="/">{tr("Voltar ao feed")}</Link>
       </Button>
     </div>
   );
@@ -110,10 +113,10 @@ function iniciais(nome: string) {
 function dataLonga(data: string, horario: string, horarioFim?: string | null) {
   const d = new Date(`${data}T${horario}`);
   const faixa = horarioFim
-    ? `${horario.slice(0, 5)} às ${horarioFim.slice(0, 5)}`
+    ? tr("{{valor}} às {{valor2}}", { valor: horario.slice(0, 5), valor2: horarioFim.slice(0, 5) })
     : horario.slice(0, 5);
   return (
-    d.toLocaleDateString("pt-BR", {
+    d.toLocaleDateString(localeAtual(), {
       weekday: "long",
       day: "2-digit",
       month: "long",
@@ -135,6 +138,7 @@ function DetalhePelada() {
   const [ocupado, setOcupado] = useState(false);
   const [cobrando, setCobrando] = useState(false);
   const [confirmandoApagar, setConfirmandoApagar] = useState(false);
+  const [recusando, setRecusando] = useState<{ id: string; nome: string } | null>(null);
   const [tirando, setTirando] = useState<{ userId: string; nome: string } | null>(null);
   const [escolhendoRota, setEscolhendoRota] = useState(false);
 
@@ -184,7 +188,7 @@ function DetalhePelada() {
           id: p.id,
           user_id: p.user_id,
           status: p.status,
-          nome: perfil?.nome_exibicao ?? "Jogador",
+          nome: perfil?.nome_exibicao ?? tr("Jogador"),
           overall: perfil?.overall ?? null,
           tier_reconhecido: perfil?.tier_reconhecido ?? null,
           foto: perfil?.foto_url ?? null,
@@ -210,7 +214,7 @@ function DetalhePelada() {
                 (x) => x.user_id === j.crew_members?.user_id && x.status === "aprovado",
               ),
           )
-          .map((j) => ({ id: j.member_id, nome: j.crew_members?.nome ?? "Jogador" }))
+          .map((j) => ({ id: j.member_id, nome: j.crew_members?.nome ?? tr("Jogador") }))
           .sort((a, b) => a.nome.localeCompare(b.nome)),
       };
     },
@@ -228,15 +232,17 @@ function DetalhePelada() {
   if (!userId) {
     return (
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-muted-foreground">Entre na sua conta para ver essa pelada.</p>
+        <p className="text-sm text-muted-foreground">
+          {tr("Entre na sua conta para ver essa pelada.")}
+        </p>
         <Button asChild>
-          <Link to="/auth">Entrar no Goating</Link>
+          <Link to="/auth">{tr("Entrar no Goating")}</Link>
         </Button>
       </div>
     );
   }
 
-  if (!consulta.data) return <Aviso texto="Essa pelada não existe mais." />;
+  if (!consulta.data) return <Aviso texto={tr("Essa pelada não existe mais.")} />;
 
   const {
     pelada,
@@ -267,7 +273,13 @@ function DetalhePelada() {
   const jaAvaliei = avaliados.total > 0 && avaliados.feitos === avaliados.total;
   const fimDaJanela = fimDaJanelaDe(pelada);
   const fimDaJanelaTexto = fimDaJanela
-    ? `${fimDaJanela.toDateString() === new Date().toDateString() ? "hoje" : "amanhã"} às ${fimDaJanela.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+    ? tr("{{hoje}} às {{fimDaJanela}}", {
+        hoje: fimDaJanela.toDateString() === new Date().toDateString() ? tr("hoje") : tr("amanhã"),
+        fimDaJanela: fimDaJanela.toLocaleTimeString(localeAtual(), {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      })
     : null;
   const linkConvite = token ? `${origemDoSite()}/p/${token}` : null;
 
@@ -285,10 +297,10 @@ function DetalhePelada() {
     });
     setOcupado(false);
     if (error) {
-      toast.error("Não deu pra entrar. A pelada pode ter lotado.");
+      toast.error(tr("Não deu pra entrar. A pelada pode ter lotado."));
       return;
     }
-    toast.success(pelada.tipo === "aberta" ? "Você está dentro!" : "Solicitação enviada.");
+    toast.success(pelada.tipo === "aberta" ? tr("Você está dentro!") : tr("Solicitação enviada."));
     await atualizar();
   }
 
@@ -297,10 +309,10 @@ function DetalhePelada() {
     const { error } = await supabase.from("match_participants").delete().eq("id", eu!.id);
     setOcupado(false);
     if (error) {
-      toast.error("Não deu pra sair da pelada.");
+      toast.error(tr("Não deu pra sair da pelada."));
       return;
     }
-    toast.success("Você saiu da pelada.");
+    toast.success(tr("Você saiu da pelada."));
     await atualizar();
   }
 
@@ -312,9 +324,10 @@ function DetalhePelada() {
         : await supabase.from("match_participants").delete().eq("id", participanteId);
     setOcupado(false);
     if (error) {
-      toast.error("Não deu pra atualizar esse jogador.");
+      toast.error(tr("Não deu pra atualizar esse jogador."));
       return;
     }
+    setRecusando(null);
     await atualizar();
   }
 
@@ -325,11 +338,13 @@ function DetalhePelada() {
     setOcupado(false);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra tirar esse jogador.",
+        /[áéíóúãõç]/i.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra tirar esse jogador."),
       );
       return;
     }
-    toast.success("Saiu da pelada.");
+    toast.success(tr("Saiu da pelada."));
     setTirando(null);
     await atualizar();
   }
@@ -341,12 +356,14 @@ function DetalhePelada() {
     setOcupado(false);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra cancelar a pelada.",
+        /[áéíóúãõç]/i.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra cancelar a pelada."),
       );
       return;
     }
     setConfirmandoApagar(false);
-    toast.success("Pelada cancelada. Quem confirmou recebe o aviso.");
+    toast.success(tr("Pelada cancelada. Quem confirmou recebe o aviso."));
     await atualizar();
     await queryClient.invalidateQueries({ queryKey: ["turma"] });
     await queryClient.invalidateQueries({ queryKey: ["minhas-turmas-resumo"] });
@@ -364,21 +381,25 @@ function DetalhePelada() {
     if (error) {
       // as recusas do banco já vêm em português e dizem o motivo (ex.: ainda não deu o horário)
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra finalizar a pelada.",
+        /[áéíóúãõç]/i.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra finalizar a pelada."),
       );
       return;
     }
     // o fim da janela vem do banco (as horas que a turma escolheu)
     const ate = finalizou?.avaliacao_ate
-      ? new Date(finalizou.avaliacao_ate).toLocaleTimeString("pt-BR", {
+      ? new Date(finalizou.avaliacao_ate).toLocaleTimeString(localeAtual(), {
           hour: "2-digit",
           minute: "2-digit",
         })
       : null;
     toast.success(
       ate
-        ? `Pelada finalizada! Todo mundo pode avaliar até ${ate}.`
-        : `Pelada finalizada! Agora todo mundo pode avaliar por ${JANELA_AVALIACAO_TEXTO}.`,
+        ? tr("Pelada finalizada! Todo mundo pode avaliar até {{ate}}.", { ate })
+        : tr("Pelada finalizada! Agora todo mundo pode avaliar por {{JANELA_AVALIACAO_TEXTO}}.", {
+            JANELA_AVALIACAO_TEXTO,
+          }),
     );
     await atualizar();
   }
@@ -392,30 +413,32 @@ function DetalhePelada() {
         )}
       >
         <div className="flex items-center gap-3">
-          <button type="button" aria-label="Voltar" onClick={voltar}>
+          <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
             <ArrowLeft className="size-5 text-primary-foreground" />
           </button>
           {finalizada ? (
             <span className="flex items-center gap-1 text-xs font-bold tracking-wide text-destructive uppercase">
-              <Flag className="size-3.5" /> Pelada finalizada
+              <Flag className="size-3.5" /> {tr("Pelada finalizada")}
             </span>
           ) : cancelada ? (
             <span className="flex items-center gap-1 text-xs font-bold tracking-wide text-white/80 uppercase">
-              <Ban className="size-3.5" /> Pelada cancelada
+              <Ban className="size-3.5" /> {tr("Pelada cancelada")}
             </span>
           ) : pendente ? (
             <span className="flex items-center gap-1 text-xs font-bold tracking-wide text-tier-ouro uppercase">
-              <Clock className="size-3.5" /> Pendente · ninguém iniciou ainda
+              <Clock className="size-3.5" /> {tr("Pendente · ninguém iniciou ainda")}
             </span>
           ) : (
             <span className="text-xs font-semibold tracking-wide text-mint uppercase">
-              {pelada.tipo === "aberta" ? "Pelada aberta" : "Pelada fechada"}
+              {pelada.tipo === "aberta" ? tr("Pelada aberta") : tr("Pelada fechada")}
             </span>
           )}
         </div>
         <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">{pelada.titulo}</h1>
         <p className={cn("mt-1 text-sm", finalizada ? "text-primary-foreground/60" : "text-mint")}>
-          por {organizador?.nome_exibicao ?? "organizador"}
+          {tr("por {{nome_exibicao}}", {
+            nome_exibicao: organizador?.nome_exibicao ?? tr("organizador"),
+          })}
         </p>
       </header>
 
@@ -440,7 +463,7 @@ function DetalhePelada() {
             <span className="min-w-0 flex-1">
               {pelada.local} · {pelada.cidade}
             </span>
-            <span className="shrink-0 text-xs font-semibold text-primary">Como chegar</span>
+            <span className="shrink-0 text-xs font-semibold text-primary">{tr("Como chegar")}</span>
           </button>
           <p className="flex items-center gap-2 px-4 py-3 text-sm text-foreground">
             {finalizada ? (
@@ -450,7 +473,8 @@ function DetalhePelada() {
             ) : (
               <Lock className="size-4 text-muted-foreground" />
             )}
-            {aprovados.length}/{pelada.quantidade_vagas} {finalizada ? "jogaram" : "confirmados"}
+            {aprovados.length}/{pelada.quantidade_vagas}{" "}
+            {finalizada ? tr("jogaram") : tr("confirmados")}
           </p>
           {pelada.descricao && (
             <div className="flex gap-2 px-4 py-3 text-sm text-foreground">
@@ -465,7 +489,9 @@ function DetalhePelada() {
           <div className="flex items-center gap-2 rounded-2xl border border-border bg-card px-4 py-3">
             <Crown className="size-4 shrink-0 text-muted-foreground" />
             <p className="text-sm text-muted-foreground">
-              O MVP sai {fimDaJanelaTexto ?? "em breve"}, quando fecharem as avaliações.
+              {tr("O MVP sai {{fimDaJanelaTexto}}, quando fecharem as avaliações.", {
+                fimDaJanelaTexto: fimDaJanelaTexto ?? tr("em breve"),
+              })}
             </p>
           </div>
         ) : finalizada && pelada.mvp_id ? (
@@ -493,7 +519,7 @@ function DetalhePelada() {
             className="w-full"
           >
             <Link to="/pelada/$id/resumo" params={{ id }}>
-              <Trophy className="mr-2 size-4" /> Ver placar e artilharia
+              <Trophy className="mr-2 size-4" /> {tr("Ver placar e artilharia")}
             </Link>
           </Button>
         )}
@@ -501,7 +527,7 @@ function DetalhePelada() {
         {pelada.crew_id && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/turma/$id" params={{ id: pelada.crew_id }}>
-              <Trophy className="mr-2 size-4" /> Ranking da turma
+              <Trophy className="mr-2 size-4" /> {tr("Ranking da turma")}
             </Link>
           </Button>
         )}
@@ -513,17 +539,17 @@ function DetalhePelada() {
             data-tour="pelada-convite"
             onClick={() => {
               void navigator.clipboard.writeText(linkConvite);
-              toast.success("Link de convite copiado!");
+              toast.success(tr("Link de convite copiado!"));
             }}
           >
-            <Share2 className="mr-2 size-4" /> Copiar link de convite
+            <Share2 className="mr-2 size-4" /> {tr("Copiar link de convite")}
           </Button>
         )}
 
         {!finalizada && souOrganizador && pendentes.length > 0 && (
           <section>
             <h2 className="mb-2 text-sm font-bold text-foreground">
-              Pedidos para entrar ({pendentes.length})
+              {tr("Pedidos para entrar ({{pendentes}})", { pendentes: pendentes.length })}
             </h2>
             <div className="space-y-2">
               {pendentes.map((p) => (
@@ -534,15 +560,15 @@ function DetalhePelada() {
                   <Avatar nome={p.nome} foto={p.foto} />
                   <span className="flex-1 text-sm font-semibold text-foreground">{p.nome}</span>
                   <button
-                    aria-label={`Recusar ${p.nome}`}
+                    aria-label={tr("Recusar {{nome}}", { nome: p.nome })}
                     disabled={ocupado}
-                    onClick={() => decidir(p.id, "recusado")}
+                    onClick={() => setRecusando({ id: p.id, nome: p.nome })}
                     className="flex size-8 items-center justify-center rounded-lg bg-secondary"
                   >
                     <X className="size-4" />
                   </button>
                   <button
-                    aria-label={`Aprovar ${p.nome}`}
+                    aria-label={tr("Aprovar {{nome}}", { nome: p.nome })}
                     disabled={ocupado || lotado}
                     onClick={() => decidir(p.id, "aprovado")}
                     className="flex size-8 items-center justify-center rounded-lg bg-mint text-mint-foreground"
@@ -557,11 +583,11 @@ function DetalhePelada() {
 
         <section data-tour="pelada-confirmados">
           <h2 className="mb-2 text-sm font-bold text-foreground">
-            {finalizada ? "Jogaram" : "Confirmados"} ({aprovados.length})
+            {finalizada ? tr("Jogaram") : tr("Confirmados")} ({aprovados.length})
           </h2>
           <div className="space-y-2">
             {aprovados.length === 0 && (
-              <p className="text-sm text-muted-foreground">Ninguém confirmado ainda.</p>
+              <p className="text-sm text-muted-foreground">{tr("Ninguém confirmado ainda.")}</p>
             )}
             {aprovados.map((p) => {
               const tier = tierPorNome(p.tier_reconhecido);
@@ -579,7 +605,7 @@ function DetalhePelada() {
                       {p.premium && <SeloPremium />}
                       {p.user_id === pelada.organizador_id && (
                         <span className="shrink-0 text-[10px] font-bold text-muted-foreground">
-                          ORG
+                          {tr("ORG")}
                         </span>
                       )}
                     </p>
@@ -593,19 +619,19 @@ function DetalhePelada() {
                           color: `color-mix(in oklch, ${tier.destaque} 55%, black)`,
                         }}
                       >
-                        {tier.nome}
+                        {tr(tier.nome)}
                       </span>
                     )}
                   </div>
                   {ehMvp && (
-                    <span title="MVP da partida">
+                    <span title={tr("MVP da partida")}>
                       <Crown className="size-4 text-tier-ouro" />
                     </span>
                   )}
                   {podeGerir && !finalizada && p.user_id !== pelada.organizador_id && (
                     <button
                       type="button"
-                      aria-label={`Tirar ${p.nome} da pelada`}
+                      aria-label={tr("Tirar {{nome}} da pelada", { nome: p.nome })}
                       disabled={ocupado}
                       onClick={() => setTirando({ userId: p.user_id, nome: p.nome })}
                       className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
@@ -622,10 +648,12 @@ function DetalhePelada() {
         {adicionados.length > 0 && (
           <section>
             <h2 className="mb-1 text-sm font-bold text-foreground">
-              Adicionados pelo organizador ({adicionados.length})
+              {tr("Adicionados pelo organizador ({{adicionados}})", {
+                adicionados: adicionados.length,
+              })}
             </h2>
             <p className="mb-2 text-xs text-muted-foreground">
-              Estão no elenco do dia sem ter confirmado pelo app.
+              {tr("Estão no elenco do dia sem ter confirmado pelo app.")}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {adicionados.map((j) => (
@@ -654,24 +682,24 @@ function DetalhePelada() {
               if (error) {
                 toast.error(
                   /rolando|começou/.test(error.message)
-                    ? error.message
-                    : "Não deu pra mandar a lista no chat.",
+                    ? trErro(error.message)
+                    : tr("Não deu pra mandar a lista no chat."),
                 );
                 return;
               }
-              toast.success("Lista mandada no chat da turma.");
+              toast.success(tr("Lista mandada no chat da turma."));
               // vai direto pro chat: dá pra ver a lista e evita mandar duas vezes
               void navigate({ to: "/turma/$id/chat", params: { id: pelada.crew_id! } });
             }}
           >
-            <ClipboardList className="mr-2 size-4" /> Mandar lista no chat da turma
+            <ClipboardList className="mr-2 size-4" /> {tr("Mandar lista no chat da turma")}
           </Button>
         )}
 
         {/* pelada da turma que já terminou: o organizador ou ADM cobra no chat da turma */}
         {podeGerir && pelada.crew_id && finalizada && (
           <Button variant="outline" className="w-full" onClick={() => setCobrando(true)}>
-            <Wallet className="mr-2 size-4" /> Cobrar no chat da turma
+            <Wallet className="mr-2 size-4" /> {tr("Cobrar no chat da turma")}
           </Button>
         )}
         {cobrando && pelada.crew_id && (
@@ -684,11 +712,11 @@ function DetalhePelada() {
         {/* passou da hora e ninguém iniciou: o organizador decide se rolou */}
         {pendente && podeGerir && (
           <div className="rounded-2xl border border-tier-ouro/40 bg-tier-ouro/10 p-4 text-sm">
-            <p className="font-extrabold text-foreground">A pelada rolou?</p>
+            <p className="font-extrabold text-foreground">{tr("A pelada rolou?")}</p>
             <p className="mt-1 text-xs text-muted-foreground">
-              Já passou do horário e ninguém iniciou. Se rolou, inicie a partida ou finalize sem
-              placar. Se não rolou, cancele. Sem nada disso, ela é cancelada sozinha quando acabar o
-              tempo de avaliação depois do horário de fim, e não conta pra ninguém.
+              {tr(
+                "Já passou do horário e ninguém iniciou. Se rolou, inicie a partida ou finalize sem placar. Se não rolou, cancele. Sem nada disso, ela é cancelada sozinha quando acabar o tempo de avaliação depois do horário de fim, e não conta pra ninguém.",
+              )}
             </p>
           </div>
         )}
@@ -701,7 +729,7 @@ function DetalhePelada() {
                 params={{ id }}
                 className="flex items-center gap-1.5 py-2 text-xs font-semibold text-primary"
               >
-                <Pencil className="size-3.5" /> Editar pelada
+                <Pencil className="size-3.5" /> {tr("Editar pelada")}
               </Link>
             )}
             <button
@@ -709,7 +737,7 @@ function DetalhePelada() {
               onClick={() => setConfirmandoApagar(true)}
               className="flex items-center gap-1.5 py-2 text-xs font-semibold text-destructive"
             >
-              <Ban className="size-3.5" /> Cancelar pelada
+              <Ban className="size-3.5" /> {tr("Cancelar pelada")}
             </button>
           </div>
         )}
@@ -723,7 +751,7 @@ function DetalhePelada() {
         {finalizada && podeGerir && temPlacar && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/pelada/$id/placar" params={{ id }}>
-              <Pencil className="mr-2 size-4" /> Editar gols e assistências
+              <Pencil className="mr-2 size-4" /> {tr("Editar gols e assistências")}
             </Link>
           </Button>
         )}
@@ -733,27 +761,29 @@ function DetalhePelada() {
             className="w-full"
             onClick={async () => {
               const resultado = await chamarPraAvaliar(pelada);
-              if (resultado === "copiado") toast.success("Mensagem copiada. Cola no grupo!");
+              if (resultado === "copiado") toast.success(tr("Mensagem copiada. Cola no grupo!"));
             }}
           >
-            <Share2 className="mr-2 size-4" /> Chamar a galera pra avaliar
+            <Share2 className="mr-2 size-4" /> {tr("Chamar a galera pra avaliar")}
           </Button>
         )}
         {cancelada ? (
           <p className="text-center text-xs text-muted-foreground">
-            Essa pelada foi cancelada. Fica no histórico e não conta pra ninguém.
+            {tr("Essa pelada foi cancelada. Fica no histórico e não conta pra ninguém.")}
           </p>
         ) : finalizada ? (
           dentroDaJanela && eu?.status === "aprovado" && souConvidado ? (
             <p className="text-center text-xs text-muted-foreground">
-              Pra avaliar a galera você precisa de uma conta. Convidado só joga.
+              {tr("Pra avaliar a galera você precisa de uma conta. Convidado só joga.")}
             </p>
           ) : dentroDaJanela && eu?.status === "aprovado" && aprovados.length > 1 && jaAvaliei ? (
             <>
               <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-primary">
                 <CheckCheck className="size-4" />
-                Você já avaliou todo mundo
-                {fimDaJanelaTexto ? ` · dá pra revisar até ${fimDaJanelaTexto}` : ""}
+                {tr("Você já avaliou todo mundo")}
+                {fimDaJanelaTexto
+                  ? tr(" · dá pra revisar até {{fimDaJanelaTexto}}", { fimDaJanelaTexto })
+                  : ""}
               </p>
               <Button
                 variant="outline"
@@ -762,7 +792,7 @@ function DetalhePelada() {
                   navigate({ to: "/pelada/$id/avaliar", params: { id }, search: { de: "pelada" } })
                 }
               >
-                Revisar minhas notas
+                {tr("Revisar minhas notas")}
               </Button>
             </>
           ) : dentroDaJanela &&
@@ -772,8 +802,13 @@ function DetalhePelada() {
             <>
               <p className="flex items-center justify-center gap-1.5 text-center text-xs font-medium text-primary">
                 <CheckCheck className="size-4" />
-                Você avaliou {avaliados.feitos} de {avaliados.total}
-                {fimDaJanelaTexto ? ` · dá pra avaliar até ${fimDaJanelaTexto}` : ""}
+                {tr("Você avaliou {{feitos}} de {{total}}", {
+                  feitos: avaliados.feitos,
+                  total: avaliados.total,
+                })}
+                {fimDaJanelaTexto
+                  ? tr(" · dá pra avaliar até {{fimDaJanelaTexto}}", { fimDaJanelaTexto })
+                  : ""}
               </p>
               <Button
                 className="w-full"
@@ -792,11 +827,13 @@ function DetalhePelada() {
                 navigate({ to: "/pelada/$id/avaliar", params: { id }, search: { de: "pelada" } })
               }
             >
-              <Star className="mr-2 size-4" /> Avaliar jogadores
+              <Star className="mr-2 size-4" /> {tr("Avaliar jogadores")}
             </Button>
           ) : (
             <p className="text-center text-xs text-muted-foreground">
-              {dentroDaJanela ? "Só quem jogou pode avaliar." : "A janela de avaliações já fechou."}
+              {dentroDaJanela
+                ? tr("Só quem jogou pode avaliar.")
+                : tr("A janela de avaliações já fechou.")}
             </p>
           )
         ) : podeGerir ? (
@@ -805,13 +842,13 @@ function DetalhePelada() {
               <div className="flex gap-2">
                 <Button asChild variant="outline" className="flex-[3]">
                   <Link to="/pelada/$id/times" params={{ id }}>
-                    <Users className="mr-2 size-4" /> Jogadores e times
+                    <Users className="mr-2 size-4" /> {tr("Jogadores e times")}
                   </Link>
                 </Button>
                 <Button asChild className="flex-[4]">
                   <Link to="/pelada/$id/placar" params={{ id }}>
                     <Play className="mr-2 size-4" />{" "}
-                    {emAndamento ? "Voltar pro placar" : "Iniciar partida"}
+                    {emAndamento ? tr("Voltar pro placar") : tr("Iniciar partida")}
                   </Link>
                 </Button>
               </div>
@@ -819,45 +856,47 @@ function DetalhePelada() {
               <>
                 <Button asChild className="w-full">
                   <Link to="/pelada/$id/times" params={{ id }}>
-                    <Users className="mr-2 size-4" /> Revisar e iniciar
+                    <Users className="mr-2 size-4" /> {tr("Revisar e iniciar")}
                   </Link>
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">
-                  Lá você adiciona jogadores, monta os times e inicia quando quiser.
+                  {tr("Lá você adiciona jogadores, monta os times e inicia quando quiser.")}
                 </p>
               </>
             )}
             {jaComecou ? (
               <Button variant="ghost" className="w-full" disabled={ocupado} onClick={finalizar}>
-                <Flag className="mr-2 size-4" /> Finalizar sem placar
+                <Flag className="mr-2 size-4" /> {tr("Finalizar sem placar")}
               </Button>
             ) : (
               <p className="text-center text-xs text-muted-foreground">
-                Dá pra finalizar a partir do horário da pelada ({pelada.horario.slice(0, 5)}).
+                {tr("Dá pra finalizar a partir do horário da pelada ({{valor}}).", {
+                  valor: pelada.horario.slice(0, 5),
+                })}
               </p>
             )}
           </>
         ) : eu?.status === "aprovado" ? (
           <Button variant="outline" className="w-full" disabled={ocupado} onClick={sair}>
-            <LogOut className="mr-2 size-4" /> Sair da pelada
+            <LogOut className="mr-2 size-4" /> {tr("Sair da pelada")}
           </Button>
         ) : eu?.status === "pendente" ? (
           <Button variant="outline" className="w-full" disabled={ocupado} onClick={sair}>
-            Cancelar solicitação
+            {tr("Cancelar solicitação")}
           </Button>
         ) : emAndamento ? (
           <Button asChild className="w-full">
             <Link to="/pelada/$id/ao-vivo" params={{ id }}>
-              Acompanhar ao vivo
+              {tr("Acompanhar ao vivo")}
             </Link>
           </Button>
         ) : lotado ? (
           <Button disabled className="w-full">
-            Lotado
+            {tr("Lotado")}
           </Button>
         ) : (
           <Button className="w-full" disabled={ocupado} onClick={entrar}>
-            {pelada.tipo === "aberta" ? "Entrar na pelada" : "Solicitar entrada"}
+            {pelada.tipo === "aberta" ? tr("Entrar na pelada") : tr("Solicitar entrada")}
           </Button>
         )}
       </div>
@@ -871,14 +910,14 @@ function DetalhePelada() {
         >
           <div
             role="dialog"
-            aria-label="Como chegar"
+            aria-label={tr("Como chegar")}
             className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
-            <h2 className="text-lg font-extrabold text-foreground">Como chegar</h2>
+            <h2 className="text-lg font-extrabold text-foreground">{tr("Como chegar")}</h2>
             <p className="text-sm text-muted-foreground">
               {pelada.local} · {pelada.cidade}
               {!pelada.local_link &&
-                ". O organizador não marcou o ponto: a busca é pelo nome do local."}
+                tr(". O organizador não marcou o ponto: a busca é pelo nome do local.")}
             </p>
             {destinos.maps && (
               <Button asChild className="w-full">
@@ -888,7 +927,7 @@ function DetalhePelada() {
                   rel="noopener noreferrer"
                   onClick={() => setEscolhendoRota(false)}
                 >
-                  Abrir no Google Maps
+                  {tr("Abrir no Google Maps")}
                 </a>
               </Button>
             )}
@@ -900,54 +939,43 @@ function DetalhePelada() {
                   rel="noopener noreferrer"
                   onClick={() => setEscolhendoRota(false)}
                 >
-                  Abrir no Waze
+                  {tr("Abrir no Waze")}
                 </a>
               </Button>
             )}
             <Button variant="ghost" className="w-full" onClick={() => setEscolhendoRota(false)}>
-              Fechar
+              {tr("Fechar")}
             </Button>
           </div>
         </div>
       )}
 
       {tirando && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/55"
-          onClick={(e) => {
-            if (e.target === e.currentTarget && !ocupado) setTirando(null);
-          }}
-        >
-          <div
-            role="dialog"
-            aria-label="Tirar da pelada"
-            className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
-          >
-            <h2 className="text-lg font-extrabold text-foreground">
-              Tirar {tirando.nome} da pelada?
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              Sai da lista de confirmados e dos times de hoje. Continua na turma, e pode confirmar
-              de novo se mudar de ideia.
-            </p>
-            <Button
-              variant="destructive"
-              className="w-full"
-              disabled={ocupado}
-              onClick={() => void tirarDaPelada(tirando.userId)}
-            >
-              {ocupado ? "Tirando…" : "Tirar da pelada"}
-            </Button>
-            <Button
-              variant="outline"
-              className="w-full"
-              disabled={ocupado}
-              onClick={() => setTirando(null)}
-            >
-              Cancelar
-            </Button>
-          </div>
-        </div>
+        <FolhaConfirmar
+          titulo={tr("Tirar {{nome}} da pelada?", { nome: tirando.nome })}
+          texto={tr(
+            "Sai da lista de confirmados e dos times de hoje. Continua na turma, e pode confirmar de novo se mudar de ideia.",
+          )}
+          acao={tr("Tirar da pelada")}
+          acaoRodando={tr("Tirando…")}
+          ocupado={ocupado}
+          onConfirmar={() => void tirarDaPelada(tirando.userId)}
+          onFechar={() => setTirando(null)}
+        />
+      )}
+
+      {recusando && (
+        <FolhaConfirmar
+          titulo={tr("Recusar o pedido de {{nome}}?", { nome: recusando.nome })}
+          texto={tr(
+            "O pedido some da lista. Se mudar de ideia, a pessoa precisa pedir pra entrar de novo.",
+          )}
+          acao={tr("Recusar pedido")}
+          acaoRodando={tr("Recusando…")}
+          ocupado={ocupado}
+          onConfirmar={() => void decidir(recusando.id, "recusado")}
+          onFechar={() => setRecusando(null)}
+        />
       )}
 
       {confirmandoApagar && (
@@ -959,16 +987,19 @@ function DetalhePelada() {
         >
           <div
             role="dialog"
-            aria-label="Cancelar pelada"
+            aria-label={tr("Cancelar pelada")}
             className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
-            <h2 className="text-lg font-extrabold text-foreground">Cancelar essa pelada?</h2>
+            <h2 className="text-lg font-extrabold text-foreground">
+              {tr("Cancelar essa pelada?")}
+            </h2>
             <p className="text-sm text-muted-foreground">
-              Ela fica no histórico como cancelada e não conta pra ninguém: nada de gols, vitórias,
-              XP ou avaliação desse dia. Quem confirmou recebe o aviso. Não dá pra desfazer.
+              {tr(
+                "Ela fica no histórico como cancelada e não conta pra ninguém: nada de gols, vitórias, XP ou avaliação desse dia. Quem confirmou recebe o aviso. Não dá pra desfazer.",
+              )}
             </p>
             <p className="text-xs text-muted-foreground">
-              Se for uma pelada recorrente, só esta data é cancelada.
+              {tr("Se for uma pelada recorrente, só esta data é cancelada.")}
             </p>
             <Button
               variant="destructive"
@@ -976,7 +1007,7 @@ function DetalhePelada() {
               disabled={ocupado}
               onClick={() => void cancelar()}
             >
-              {ocupado ? "Cancelando…" : "Cancelar pelada"}
+              {ocupado ? tr("Cancelando…") : tr("Cancelar pelada")}
             </Button>
             <Button
               variant="outline"
@@ -984,7 +1015,7 @@ function DetalhePelada() {
               disabled={ocupado}
               onClick={() => setConfirmandoApagar(false)}
             >
-              Manter
+              {tr("Manter")}
             </Button>
           </div>
         </div>

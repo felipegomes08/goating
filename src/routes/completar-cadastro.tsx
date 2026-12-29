@@ -7,7 +7,7 @@ import { esquecerPushNoApp } from "@/lib/nativo";
 import { useSession, usePerfil } from "@/hooks/use-session";
 import { salvarCelular, useCelular } from "@/hooks/use-celular";
 import { GoatingLogo } from "@/components/goating/logo";
-import { CidadeCombobox } from "@/components/goating/cidade-combobox";
+import { CampoCidade } from "@/components/goating/campo-cidade";
 import { CampoCelular } from "@/components/goating/campo-celular";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +15,9 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { POSICOES, cadastroCompleto } from "@/lib/cadastro";
 import { problemaDoCelular } from "@/lib/celular";
+import { paisDaCidade } from "@/lib/cidades";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 /** Só caminhos do próprio app ("/turma/..."), nunca outro site ("//site.com"). */
 function destinoSeguro(voltar: unknown) {
@@ -28,7 +31,7 @@ export const Route = createFileRoute("/completar-cadastro")({
   validateSearch: (search: Record<string, unknown>): { voltar?: string | undefined } => ({
     voltar: typeof search["voltar"] === "string" ? search["voltar"] : undefined,
   }),
-  head: () => ({ meta: [{ title: "Complete seu cadastro · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Complete seu cadastro · Goating") }] }),
   component: CompletarCadastro,
 });
 
@@ -68,11 +71,11 @@ function CompletarCadastro() {
 
   const problemaCelular = problemaDoCelular(celular);
   const falta = !nome.trim()
-    ? "Coloque seu nome."
+    ? tr("Coloque seu nome.")
     : !cidade
-      ? "Escolha sua cidade."
+      ? tr("Escolha sua cidade.")
       : !posicao
-        ? "Escolha sua posição."
+        ? tr("Escolha sua posição.")
         : null;
 
   async function salvar() {
@@ -92,12 +95,12 @@ function CompletarCadastro() {
     ]);
     setSalvando(false);
     if (perfilSalvo.error || celularGravado?.error) {
-      toast.error("Não consegui salvar. Tenta de novo.");
+      toast.error(tr("Não consegui salvar. Tenta de novo."));
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["perfil", userId] });
     await queryClient.invalidateQueries({ queryKey: ["celular", userId] });
-    toast.success("Cadastro completo! Bora pro jogo.");
+    toast.success(tr("Cadastro completo! Bora pro jogo."));
     router.history.replace(destinoSeguro(voltar));
   }
 
@@ -123,10 +126,12 @@ function CompletarCadastro() {
           <GoatingLogo withWordmark iconTone="light" wordmarkTone="dark" />
         </div>
         <h1 className="mt-5 text-2xl font-extrabold text-primary-foreground">
-          Complete seu cadastro
+          {tr("Complete seu cadastro")}
         </h1>
         <p className="mt-1 text-sm text-mint">
-          Falta pouco. Com a sua cidade a gente mostra as peladas e os rankings perto de você.
+          {tr(
+            "Falta pouco. Com a sua cidade a gente mostra as peladas e os rankings perto de você.",
+          )}
         </p>
       </div>
 
@@ -141,21 +146,18 @@ function CompletarCadastro() {
           }}
         >
           <div className="space-y-1.5">
-            <Label htmlFor="nome">Nome de exibição</Label>
+            <Label htmlFor="nome">{tr("Nome de exibição")}</Label>
             <Input
               id="nome"
               value={nome}
               maxLength={40}
               onChange={(e) => setNome(e.target.value)}
-              placeholder="Como a galera te chama"
+              placeholder={tr("Como a galera te chama")}
             />
           </div>
+          <CampoCidade value={cidade || null} onMudar={setCidade} />
           <div className="space-y-1.5">
-            <Label>Cidade</Label>
-            <CidadeCombobox value={cidade || null} onChange={setCidade} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Posição preferida</Label>
+            <Label>{tr("Posição preferida")}</Label>
             <div className="flex flex-wrap gap-2">
               {POSICOES.map((p) => (
                 <button
@@ -168,19 +170,23 @@ function CompletarCadastro() {
                       : "rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground"
                   }
                 >
-                  {p}
+                  {siglaDaPosicao(p)}
                 </button>
               ))}
             </div>
           </div>
-          <CampoCelular value={celular} onChange={setCelular} />
+          <CampoCelular
+            value={celular}
+            onChange={setCelular}
+            paisPadrao={paisDaCidade(cidade).codigo}
+          />
 
           <Button
             type="submit"
             className="w-full"
             disabled={salvando || !!falta || !!problemaCelular}
           >
-            {salvando ? "Salvando..." : "Salvar e continuar"}
+            {salvando ? tr("Salvando...") : tr("Salvar e continuar")}
           </Button>
           {falta && <p className="text-center text-xs text-muted-foreground">{falta}</p>}
         </form>
@@ -191,7 +197,7 @@ function CompletarCadastro() {
         onClick={() => void sair()}
         className="mt-6 text-center text-xs font-semibold text-mint underline"
       >
-        Sair desta conta
+        {tr("Sair desta conta")}
       </button>
     </div>
   );

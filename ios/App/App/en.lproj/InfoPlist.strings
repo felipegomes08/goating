@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "Goating uses the camera to take your profile picture, the crew photo and the group photo for the game poster.";
+"NSPhotoLibraryUsageDescription" = "Goating uses your photos so you can choose your profile picture, the crew's crest and cover, and the photo for the game poster.";
+"NSPhotoLibraryAddUsageDescription" = "Goating saves to your photos the cards and posters you choose to keep.";
+"NSMicrophoneUsageDescription" = "Goating uses the microphone only when you tap \"Say the names\", to build the player list for the draw by voice.";
+"NSSpeechRecognitionUsageDescription" = "Goating turns into text the names you say when setting up the teams. Nothing is recorded.";
+"NSLocationWhenInUseUsageDescription" = "Goating uses your location only when you tap \"Where I am\", to center the map when marking the field for the game.";

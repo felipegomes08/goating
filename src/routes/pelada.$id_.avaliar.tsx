@@ -32,10 +32,13 @@ import {
   atributosDe,
   posicaoDe,
   type Posicao,
+  siglaDaPosicao,
 } from "@/lib/atributos";
 import { chamarPraAvaliar, fimDaJanela, janelaAberta } from "@/lib/janela-avaliacao";
 import { podeGerirPelada } from "@/lib/placar/dados";
 import { cn } from "@/lib/utils";
+import { localeAtual, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/pelada/$id_/avaliar")({
   ssr: false,
@@ -45,7 +48,7 @@ export const Route = createFileRoute("/pelada/$id_/avaliar")({
   }),
   head: () => ({
     meta: [
-      { title: "Avaliar jogadores · Goating" },
+      { title: tr("Avaliar jogadores · Goating") },
       {
         name: "description",
         content:
@@ -61,8 +64,8 @@ export const Route = createFileRoute("/pelada/$id_/avaliar")({
     ],
   }),
   component: Avaliar,
-  errorComponent: () => <Aviso texto="Não conseguimos carregar as avaliações." />,
-  notFoundComponent: () => <Aviso texto="Essa pelada não existe mais." />,
+  errorComponent: () => <Aviso texto={tr("Não conseguimos carregar as avaliações.")} />,
+  notFoundComponent: () => <Aviso texto={tr("Essa pelada não existe mais.")} />,
 });
 
 function Aviso({ texto }: { texto: string }) {
@@ -70,7 +73,7 @@ function Aviso({ texto }: { texto: string }) {
     <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
       <p className="text-sm text-muted-foreground">{texto}</p>
       <Button asChild>
-        <Link to="/">Voltar ao feed</Link>
+        <Link to="/">{tr("Voltar ao feed")}</Link>
       </Button>
     </div>
   );
@@ -200,7 +203,7 @@ function Avaliar() {
           const p = (perfis ?? []).find((x) => x.id === uid);
           return {
             id: uid,
-            nome: p?.nome_exibicao ?? "Jogador",
+            nome: p?.nome_exibicao ?? tr("Jogador"),
             foto: p?.foto_url ?? null,
             posicaoNoPerfil: posicaoDe(p?.posicao_preferida),
           };
@@ -222,13 +225,13 @@ function Avaliar() {
   }
 
   if (!userId) {
-    return <Aviso texto="Entre na sua conta para avaliar os jogadores." />;
+    return <Aviso texto={tr("Entre na sua conta para avaliar os jogadores.")} />;
   }
-  if (!consulta.data) return <Aviso texto="Essa pelada não existe mais." />;
+  if (!consulta.data) return <Aviso texto={tr("Essa pelada não existe mais.")} />;
 
   const { pelada, jogadores, salvas, podeGerir } = consulta.data;
   if (!janelaAberta(pelada)) {
-    return <Aviso texto="A janela pra avaliar essa pelada já fechou." />;
+    return <Aviso texto={tr("A janela pra avaliar essa pelada já fechou.")} />;
   }
 
   /**
@@ -243,7 +246,7 @@ function Avaliar() {
 
   async function chamarAGalera() {
     const resultado = await chamarPraAvaliar(pelada);
-    if (resultado === "copiado") toast.success("Mensagem copiada. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Mensagem copiada. Cola no grupo!"));
   }
 
   const jaEnviado = (uid: string) => uid in salvas || enviadosAgora.has(uid);
@@ -253,8 +256,10 @@ function Avaliar() {
   const jogador = indice >= 0 ? jogadores[indice] : undefined;
 
   const horaDoFim =
-    fimDaJanela(pelada)?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) ??
-    null;
+    fimDaJanela(pelada)?.toLocaleTimeString(localeAtual(), {
+      hour: "2-digit",
+      minute: "2-digit",
+    }) ?? null;
 
   function irPara(i: number) {
     setIndiceEscolhido(i);
@@ -269,32 +274,39 @@ function Avaliar() {
           <Check className="size-8 text-primary" />
         </div>
         <h1 className="text-xl font-extrabold text-foreground">
-          {jogadores.length === 0 ? "Ninguém para avaliar" : "Avaliações enviadas!"}
+          {jogadores.length === 0 ? tr("Ninguém para avaliar") : tr("Avaliações enviadas!")}
         </h1>
         <p className="text-sm text-muted-foreground">
           {jogadores.length === 0
-            ? "Não tem outros jogadores confirmados nessa pelada."
-            : `Você avaliou ${totalEnviados} de ${jogadores.length}. Até a janela fechar${horaDoFim ? `, às ${horaDoFim},` : ""} dá para revisar suas notas.`}
+            ? tr("Não tem outros jogadores confirmados nessa pelada.")
+            : tr(
+                "Você avaliou {{totalEnviados}} de {{jogadores}}. Até a janela fechar{{as}} dá para revisar suas notas.",
+                {
+                  totalEnviados,
+                  jogadores: jogadores.length,
+                  as: horaDoFim ? tr(", às {{horaDoFim}},", { horaDoFim }) : "",
+                },
+              )}
         </p>
         <div className="flex flex-col gap-2">
           {jogadores.length > 0 && (
             <Button variant="outline" onClick={() => irPara(0)}>
-              Revisar minhas notas
+              {tr("Revisar minhas notas")}
             </Button>
           )}
           {pelada.crew_id && (
             <Button asChild variant="outline">
               <Link to="/turma/$id" params={{ id: pelada.crew_id }} search={{ aba: "notas" }}>
-                Avaliar a turma também
+                {tr("Avaliar a turma também")}
               </Link>
             </Button>
           )}
           {podeGerir && (
             <Button variant="outline" onClick={() => void chamarAGalera()}>
-              <Share2 className="mr-2 size-4" /> Chamar a galera pra avaliar
+              <Share2 className="mr-2 size-4" /> {tr("Chamar a galera pra avaliar")}
             </Button>
           )}
-          <Button onClick={voltarPraPelada}>Voltar para a pelada</Button>
+          <Button onClick={voltarPraPelada}>{tr("Voltar para a pelada")}</Button>
         </div>
       </div>
     );
@@ -368,17 +380,19 @@ function Avaliar() {
     setEnviando(false);
 
     if (erro) {
-      console.error("avaliação não salva", erro);
+      console.error(tr("avaliação não salva"), erro);
       toast.error(
         erro.code === "sem_permissao"
-          ? "Não deu pra atualizar: a janela de avaliação pode ter fechado."
-          : "Não deu pra enviar essa avaliação.",
+          ? tr("Não deu pra atualizar: a janela de avaliação pode ter fechado.")
+          : tr("Não deu pra enviar essa avaliação."),
       );
       return;
     }
 
     toast.success(
-      enviadoEste ? `Nota de ${jogador.nome} atualizada.` : `Nota enviada para ${jogador.nome}.`,
+      enviadoEste
+        ? tr("Nota de {{nome}} atualizada.", { nome: jogador.nome })
+        : tr("Nota enviada para {{nome}}.", { nome: jogador.nome }),
     );
     setEnviadosAgora((s) => new Set(s).add(jogador.id));
     // Cards e detalhe da pelada passam a refletir "já avaliei".
@@ -396,11 +410,11 @@ function Avaliar() {
     <div className="app-shell flex min-h-dvh flex-col">
       <header className="bg-primary px-4 pt-4 pb-5">
         <div className="flex items-center gap-3">
-          <button aria-label="Voltar" onClick={voltarPraPelada}>
+          <button aria-label={tr("Voltar")} onClick={voltarPraPelada}>
             <ArrowLeft className="size-5 text-primary-foreground" />
           </button>
           <span className="flex-1 text-xs font-semibold tracking-wide text-mint uppercase">
-            Avaliação pós-pelada
+            {tr("Avaliação pós-pelada")}
           </span>
           {podeGerir && (
             <button
@@ -408,14 +422,16 @@ function Avaliar() {
               onClick={() => void chamarAGalera()}
               className="flex items-center gap-1.5 rounded-full bg-primary-foreground/15 px-3 py-1.5 text-xs font-bold text-primary-foreground"
             >
-              <Share2 className="size-3.5" /> Chamar a galera
+              <Share2 className="size-3.5" /> {tr("Chamar a galera")}
             </button>
           )}
         </div>
         <h1 className="mt-3 text-xl font-extrabold text-primary-foreground">{pelada.titulo}</h1>
         <p className="mt-1 text-sm text-mint">
-          Jogador {indice + 1} de {jogadores.length} · {totalEnviados} avaliado
-          {totalEnviados === 1 ? "" : "s"}
+          {tr("Jogador {{atual}} de {{total}}", { atual: indice + 1, total: jogadores.length })} ·{" "}
+          {totalEnviados === 1
+            ? tr("1 avaliado")
+            : tr("{{totalEnviados}} avaliados", { totalEnviados })}
         </p>
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-primary-foreground/15">
           <div
@@ -427,18 +443,19 @@ function Avaliar() {
 
       <div className="flex-1 space-y-4 p-4">
         <p className="rounded-2xl bg-mint-soft px-4 py-2.5 text-xs text-primary">
-          Seja justo: depois que as avaliações fecham, quem é Premium pode ver as notas que você deu
-          pra ele. Os comentários continuam anônimos.
+          {tr(
+            "Seja justo: depois que as avaliações fecham, quem é Premium pode ver as notas que você deu pra ele. Os comentários continuam anônimos.",
+          )}
         </p>
         <div className="flex items-center gap-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <FotoDoAvaliado nome={jogador.nome} foto={jogador.foto} />
           <div className="flex-1">
             <p className="text-base font-bold text-foreground">{jogador.nome}</p>
-            <p className="text-xs text-muted-foreground">Notas de 0 a 10</p>
+            <p className="text-xs text-muted-foreground">{tr("Notas de 0 a 10")}</p>
           </div>
           {enviadoEste && (
             <span className="flex items-center gap-1 rounded-full bg-mint-soft px-2 py-1 text-[11px] font-semibold text-primary">
-              <Check className="size-3" /> Avaliado
+              <Check className="size-3" /> {tr("Avaliado")}
             </span>
           )}
         </div>
@@ -446,7 +463,8 @@ function Avaliar() {
         {/* cada posição é avaliada pelas habilidades dela; já vem marcada a do perfil do jogador */}
         <div className="space-y-2 rounded-2xl bg-card px-4 py-3 shadow-[var(--shadow-card)]">
           <p className="text-sm font-semibold text-foreground">
-            Jogou de <span className="text-primary">{NOME_DA_POSICAO[posicao].toLowerCase()}</span>
+            {tr("Jogou de")}{" "}
+            <span className="text-primary">{tr(NOME_DA_POSICAO[posicao]).toLowerCase()}</span>
           </p>
           <div className="grid grid-cols-6 gap-1">
             {POSICOES_DE_AVALIACAO.map((p) => (
@@ -454,7 +472,7 @@ function Avaliar() {
                 key={p}
                 type="button"
                 aria-pressed={p === posicao}
-                aria-label={NOME_DA_POSICAO[p]}
+                aria-label={tr(NOME_DA_POSICAO[p])}
                 onClick={() => {
                   setPosicaoManual((m) => ({ ...m, [jogador.id]: p }));
                   setDetalhadoManual(null);
@@ -466,29 +484,30 @@ function Avaliar() {
                     : "bg-secondary text-muted-foreground",
                 )}
               >
-                {p}
+                {siglaDaPosicao(p)}
               </button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            {lista
-              .slice(0, -1)
-              .map((a) => a.nome)
-              .join(", ")}{" "}
-            e comportamento.
+            {tr("{{valor}} e comportamento.", {
+              valor: lista
+                .slice(0, -1)
+                .map((a) => a.nome)
+                .join(", "),
+            })}
           </p>
         </div>
 
         <div className="rounded-2xl bg-mint-soft p-4">
           <div className="flex items-center justify-between">
             <span className="flex items-center gap-2 text-sm font-bold text-primary">
-              <Star className="size-4" /> Nota geral
+              <Star className="size-4" /> {tr("Nota geral")}
             </span>
-            <span className="text-2xl font-extrabold text-primary">{notaGeral.toFixed(1)}</span>
+            <span className="text-2xl font-extrabold text-primary">{umaCasa(notaGeral)}</span>
           </div>
           {detalhado ? (
             <p className="mt-2 text-xs text-primary/70">
-              Calculada pela média da avaliação detalhada.
+              {tr("Calculada pela média da avaliação detalhada.")}
             </p>
           ) : (
             <Slider
@@ -519,15 +538,15 @@ function Avaliar() {
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-2 text-sm font-bold text-foreground">
-                Avaliação detalhada
+                {tr("Avaliação detalhada")}
                 {!detalhado && !enviadoEste && (
                   <span className="rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-                    recomendado
+                    {tr("recomendado")}
                   </span>
                 )}
               </span>
               <span className="block text-xs text-muted-foreground">
-                Leva 30s e deixa a nota mais justa
+                {tr("Leva 30s e deixa a nota mais justa")}
               </span>
             </span>
             <ChevronDown
@@ -543,9 +562,7 @@ function Avaliar() {
                 <div key={a.chave}>
                   <div className="flex items-center justify-between text-sm">
                     <span className="font-medium text-foreground">{a.nome}</span>
-                    <span className="font-bold text-primary">
-                      {(attrs[a.chave] ?? 0).toFixed(1)}
-                    </span>
+                    <span className="font-bold text-primary">{umaCasa(attrs[a.chave] ?? 0)}</span>
                   </div>
                   <Slider
                     className="mt-2"
@@ -561,14 +578,14 @@ function Avaliar() {
           )}
           {!detalhado && !todosIguais(lista, attrs) && (
             <p className="px-4 pb-4 text-xs text-muted-foreground">
-              Mexer na nota geral deixa todos os atributos com o mesmo valor.
+              {tr("Mexer na nota geral deixa todos os atributos com o mesmo valor.")}
             </p>
           )}
         </div>
 
         <div className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <label htmlFor="comentario" className="text-sm font-semibold text-foreground">
-            Comentário (opcional)
+            {tr("Comentário (opcional)")}
           </label>
           <Textarea
             id="comentario"
@@ -577,11 +594,13 @@ function Avaliar() {
             maxLength={200}
             value={comentario}
             onChange={(e) => setComentarios((c) => ({ ...c, [jogador.id]: e.target.value }))}
-            placeholder="Joga limpo? É pontual? Vale a pena chamar de novo?"
+            placeholder={tr("Joga limpo? É pontual? Vale a pena chamar de novo?")}
           />
           <p className="mt-1.5 flex justify-between gap-3 text-xs text-muted-foreground">
             <span>
-              O comentário aparece no perfil de {jogador.nome.split(" ")[0]} sem o seu nome.
+              {tr("O comentário aparece no perfil de {{nome}} sem o seu nome.", {
+                nome: jogador.nome.split(" ")[0],
+              })}
             </span>
             <span className="shrink-0 tabular-nums">{comentario.length}/200</span>
           </p>
@@ -593,7 +612,7 @@ function Avaliar() {
           <Button
             variant="outline"
             size="icon"
-            aria-label="Jogador anterior"
+            aria-label={tr("Jogador anterior")}
             disabled={enviando}
             onClick={() => irPara(indice - 1)}
           >
@@ -607,11 +626,15 @@ function Avaliar() {
             disabled={enviando}
             onClick={() => irPara(indice + 1)}
           >
-            {enviadoEste ? "Próximo" : "Pular"}
+            {enviadoEste ? tr("Próximo") : tr("Pular")}
           </Button>
         )}
         <Button className="flex-1" disabled={enviando} onClick={enviar}>
-          {enviadoEste ? "Atualizar nota" : ultimo ? "Enviar e concluir" : "Enviar nota"}
+          {enviadoEste
+            ? tr("Atualizar nota")
+            : ultimo
+              ? tr("Enviar e concluir")
+              : tr("Enviar nota")}
         </Button>
       </div>
     </div>

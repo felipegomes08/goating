@@ -1,4 +1,11 @@
-/** Celular brasileiro: guardado só com os dígitos (DDD + 9 dígitos), mostrado com máscara. */
+import { PAISES } from "@/lib/paises";
+import { tr } from "@/lib/idioma";
+
+/**
+ * Celular guardado sem máscara:
+ * - Brasil: só os dígitos, DDD + 9 dígitos ("11987654321");
+ * - fora: "+" com o código do país e o número ("+351912345678").
+ */
 
 /** DDDs que existem no Brasil. */
 const DDDS = new Set([
@@ -23,11 +30,45 @@ export function formatarCelular(digitos: string) {
   return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
 }
 
+/** Separa um celular gravado em país e número. Código de mais de um país (+1): o primeiro da lista. */
+export function lerCelular(celular: string): { pais: string; numero: string } {
+  if (!celular.startsWith("+")) return { pais: "BR", numero: celular };
+  const digitos = celular.slice(1);
+  const pais = PAISES.filter((p) => p.ddi && p.codigo !== "BR" && digitos.startsWith(p.ddi)).sort(
+    (a, b) => b.ddi.length - a.ddi.length,
+  )[0];
+  return pais
+    ? { pais: pais.codigo, numero: digitos.slice(pais.ddi.length) }
+    : { pais: "BR", numero: digitosDoCelular(digitos) };
+}
+
+/** Celular gravado do jeito que aparece na tela: "(11) 98765-4321" ou "+351 912345678". */
+export function mostrarCelular(celular: string) {
+  const { pais, numero } = lerCelular(celular);
+  if (pais === "BR") return formatarCelular(numero);
+  return `+${PAISES.find((p) => p.codigo === pais)!.ddi} ${numero}`;
+}
+
+/** Monta o texto que fica gravado. Número vazio = vazio (o campo é opcional). */
+export function montarCelular(pais: string, texto: string) {
+  if (pais === "BR") return digitosDoCelular(texto);
+  const ddi = PAISES.find((p) => p.codigo === pais)?.ddi ?? "";
+  let numero = texto.replace(/\D/g, "");
+  // colou com o código do país na frente
+  if (texto.trim().startsWith("+") && numero.startsWith(ddi)) numero = numero.slice(ddi.length);
+  // o zero da ligação nacional não entra no número internacional
+  numero = numero.replace(/^0+/, "").slice(0, 15 - ddi.length);
+  return numero ? `+${ddi}${numero}` : "";
+}
+
 /** Devolve o motivo de não servir, ou null quando está vazio (é opcional) ou é válido. */
-export function problemaDoCelular(digitos: string) {
-  if (digitos.length === 0) return null;
-  if (digitos.length < 11) return "Digite o DDD e os 9 dígitos do celular.";
-  if (!DDDS.has(Number(digitos.slice(0, 2)))) return "Esse DDD não existe.";
-  if (digitos[2] !== "9") return "Celular começa com 9 depois do DDD.";
+export function problemaDoCelular(celular: string) {
+  if (celular.length === 0) return null;
+  if (celular.startsWith("+")) {
+    return lerCelular(celular).numero.length < 6 ? tr("Número curto demais.") : null;
+  }
+  if (celular.length < 11) return tr("Digite o DDD e os 9 dígitos do celular.");
+  if (!DDDS.has(Number(celular.slice(0, 2)))) return tr("Esse DDD não existe.");
+  if (celular[2] !== "9") return tr("Celular começa com 9 depois do DDD.");
   return null;
 }

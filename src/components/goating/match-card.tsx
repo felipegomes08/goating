@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { PlacarAoVivoMini } from "@/components/goating/placar-ao-vivo";
 import { usePlacarAoVivo } from "@/hooks/use-placar-ao-vivo";
 import { urlDaFotoDaTurma, urlDaMiniaturaDoEscudo } from "@/lib/foto-turma";
+import { diaDaSemana, mesCurto } from "@/lib/formato";
 import { janelaAberta } from "@/lib/janela-avaliacao";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export type PeladaFeed = {
   id: string;
@@ -62,10 +64,7 @@ export function contarAvaliados(
 
 /** "Avaliar o que falta" / "Avaliar os 2 que faltam" */
 export const rotuloDoQueFalta = (faltam: number) =>
-  faltam === 1 ? "Avaliar o que falta" : `Avaliar os ${faltam} que faltam`;
-
-const SEMANA = ["DOM", "SEG", "TER", "QUA", "QUI", "SEX", "SÁB"];
-const MESES = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  faltam === 1 ? tr("Avaliar o que falta") : tr("Avaliar os {{faltam}} que faltam", { faltam });
 
 /** "HOJE", "AMANHÃ" ou o dia da semana; e o dia/mês pro bloco da data. */
 function partesDaData(data: string) {
@@ -75,9 +74,14 @@ function partesDaData(data: string) {
   const distancia = Math.round((dia.getTime() - hoje.getTime()) / 86_400_000);
   return {
     hoje: distancia === 0,
-    rotulo: distancia === 0 ? "HOJE" : distancia === 1 ? "AMANHÃ" : SEMANA[dia.getDay()],
+    rotulo:
+      distancia === 0
+        ? tr("HOJE")
+        : distancia === 1
+          ? tr("AMANHÃ")
+          : diaDaSemana(dia).toUpperCase(),
     dia: String(dia.getDate()).padStart(2, "0"),
-    mes: MESES[dia.getMonth()],
+    mes: mesCurto(dia).toUpperCase(),
   };
 }
 
@@ -102,21 +106,27 @@ export function MatchCard({ pelada }: { pelada: PeladaFeed }) {
   const jaAvaliada = podeAvaliar && pelada.jaAvaliei;
   const data = partesDaData(pelada.data);
   const horario = pelada.horario_fim
-    ? `${pelada.horario.slice(0, 5)} às ${pelada.horario_fim.slice(0, 5)}`
+    ? tr("{{valor}} às {{valor2}}", {
+        valor: pelada.horario.slice(0, 5),
+        valor2: pelada.horario_fim.slice(0, 5),
+      })
     : pelada.horario.slice(0, 5);
 
   // um selo só por card: o que mais importa pra mim naquela pelada
   const selo = cancelada
-    ? { texto: "CANCELADA", icone: null, classe: "bg-secondary text-muted-foreground" }
+    ? { texto: tr("CANCELADA"), icone: null, classe: "bg-secondary text-muted-foreground" }
     : pendente
-      ? { texto: "PENDENTE", icone: null, classe: "bg-tier-ouro/15 text-amber-700" }
+      ? { texto: tr("PENDENTE"), icone: null, classe: "bg-tier-ouro/15 text-amber-700" }
       : avaliacaoPendente
-        ? { texto: "AVALIAR", icone: Star, classe: "bg-tier-ouro/15 text-tier-ouro" }
+        ? { texto: tr("AVALIAR"), icone: Star, classe: "bg-tier-ouro/15 text-tier-ouro" }
         : jaAvaliada
-          ? { texto: "AVALIADA", icone: CheckCheck, classe: "bg-mint-soft text-primary" }
+          ? { texto: tr("AVALIADA"), icone: CheckCheck, classe: "bg-mint-soft text-primary" }
           : avaliacaoParcial
             ? {
-                texto: `AVALIOU ${pelada.avaliados.feitos} DE ${pelada.avaliados.total}`,
+                texto: tr("AVALIOU {{feitos}} DE {{total}}", {
+                  feitos: pelada.avaliados.feitos,
+                  total: pelada.avaliados.total,
+                }),
                 icone: CheckCheck,
                 classe: "bg-mint-soft text-primary",
               }
@@ -127,32 +137,32 @@ export function MatchCard({ pelada }: { pelada: PeladaFeed }) {
                 ? null
                 : pelada.souOrganizador
                   ? {
-                      texto: "ORGANIZADOR",
+                      texto: tr("ORGANIZADOR"),
                       icone: null,
                       classe: "bg-primary text-primary-foreground",
                     }
                   : pelada.minhaSituacao === "aprovado"
                     ? {
-                        texto: "VOCÊ VAI",
+                        texto: tr("VOCÊ VAI"),
                         icone: CheckCheck,
                         classe: "bg-mint text-mint-foreground",
                       }
                     : pelada.minhaSituacao === "pendente"
                       ? {
-                          texto: "AGUARDANDO",
+                          texto: tr("AGUARDANDO"),
                           icone: null,
                           classe: "bg-secondary text-muted-foreground",
                         }
                       : lotado
                         ? {
-                            texto: "LOTADA",
+                            texto: tr("LOTADA"),
                             icone: null,
                             classe: "bg-destructive/10 text-destructive",
                           }
                         : aberta
                           ? null
                           : {
-                              texto: "FECHADA",
+                              texto: tr("FECHADA"),
                               icone: Lock,
                               classe: "bg-secondary text-muted-foreground",
                             };
@@ -233,14 +243,18 @@ export function MatchCard({ pelada }: { pelada: PeladaFeed }) {
               {pelada.turma ? (
                 <span className="font-semibold text-primary">{pelada.turma}</span>
               ) : (
-                `por ${pelada.organizador?.nome_exibicao ?? "organizador"}`
+                tr("por {{nome_exibicao}}", {
+                  nome_exibicao: pelada.organizador?.nome_exibicao ?? tr("organizador"),
+                })
               )}
             </span>
           </p>
           {finalizada && !pendenteAvaliacao && pelada.mvp && (
             <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-foreground">
               <Crown className="size-3.5 shrink-0 text-tier-ouro" />
-              <span className="truncate">MVP: {pelada.mvp.nome_exibicao}</span>
+              <span className="truncate">
+                {tr("MVP: {{nome_exibicao}}", { nome_exibicao: pelada.mvp.nome_exibicao })}
+              </span>
             </p>
           )}
 
@@ -271,7 +285,7 @@ export function MatchCard({ pelada }: { pelada: PeladaFeed }) {
           >
             <Link to="/pelada/$id/avaliar" params={{ id: pelada.id }}>
               <Star className="mr-1.5 size-4" />
-              Avaliar jogadores
+              {tr("Avaliar jogadores")}
             </Link>
           </Button>
         </div>
@@ -291,7 +305,7 @@ export function MatchCard({ pelada }: { pelada: PeladaFeed }) {
         <div className="px-4 pb-4">
           <Button asChild className="w-full">
             <Link to="/pelada/$id" params={{ id: pelada.id }}>
-              {aberta ? "Entrar na pelada" : "Solicitar entrada"}
+              {aberta ? tr("Entrar na pelada") : tr("Solicitar entrada")}
             </Link>
           </Button>
         </div>

@@ -4,6 +4,7 @@ import { FolhaPremium } from "@/components/goating/cadeado";
 import { useContador } from "@/hooks/use-contador";
 import type { NumerosDoJogador } from "@/hooks/use-numeros-do-jogador";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /**
  * Números da carreira inteira, em destaque no perfil: todos os gols, assistências e defesas
@@ -23,9 +24,9 @@ export function NumerosDaCarreira({
 }) {
   const [convite, setConvite] = useState(false);
   const itens = [
-    { rotulo: "Gols", valor: numeros?.gols ?? 0, icone: Goal },
-    { rotulo: "Assistências", valor: numeros?.assistencias ?? 0, icone: Sparkles },
-    { rotulo: "Defesas épicas", valor: numeros?.defesas ?? 0, icone: Hand },
+    { rotulo: tr("Gols"), valor: numeros?.gols ?? 0, icone: Goal },
+    { rotulo: tr("Assistências"), valor: numeros?.assistencias ?? 0, icone: Sparkles },
+    { rotulo: tr("Defesas épicas"), valor: numeros?.defesas ?? 0, icone: Hand },
   ];
 
   return (
@@ -38,10 +39,12 @@ export function NumerosDaCarreira({
     >
       <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-[0.18em] text-tier-ouro uppercase">
         <Trophy className="size-3.5" />
-        {proprio ? "Sua carreira no Goating" : `A carreira de ${nome}`}
+        {proprio ? tr("Sua carreira no Goating") : tr("A carreira de {{nome}}", { nome })}
       </p>
       <p className="mt-0.5 text-xs text-white/60">
-        Tudo o que {proprio ? "você já fez" : "já fez"} em todas as peladas e turmas
+        {tr("Tudo o que {{voce}} em todas as peladas e turmas", {
+          voce: proprio ? tr("você já fez") : tr("já fez"),
+        })}
       </p>
 
       <div className="relative mt-4">
@@ -61,8 +64,8 @@ export function NumerosDaCarreira({
 
       {liberado && numeros && (
         <p className="mt-3 text-center text-xs font-semibold text-white/70">
-          {numeros.jogos} {numeros.jogos === 1 ? "jogo" : "jogos"} · {numeros.vitorias}{" "}
-          {numeros.vitorias === 1 ? "vitória" : "vitórias"}
+          {numeros.jogos} {numeros.jogos === 1 ? tr("jogo") : tr("jogos")} · {numeros.vitorias}{" "}
+          {numeros.vitorias === 1 ? tr("vitória") : tr("vitórias")}
         </p>
       )}
 
@@ -73,20 +76,22 @@ export function NumerosDaCarreira({
           className="mt-3 flex w-full flex-col items-center gap-1 text-center"
         >
           <span className="text-base font-black text-white">
-            {proprio ? "Todos os gols que você já fez" : `${nome} esconde os números`}
+            {proprio
+              ? tr("Todos os gols que você já fez")
+              : tr("{{nome}} esconde os números", { nome })}
           </span>
           <span className="text-xs text-white/75">
             {proprio
-              ? "Gols, assistências e defesas da sua carreira inteira"
-              : "Os números da carreira aparecem pra quem é Premium"}
+              ? tr("Gols, assistências e defesas da sua carreira inteira")
+              : tr("Os números da carreira aparecem pra quem é Premium")}
           </span>
           <span className="mt-1 rounded-full bg-tier-ouro px-4 py-1.5 text-xs font-extrabold text-[#3A2A05]">
-            {proprio ? "Ver minha carreira" : "Mostrar a minha"}
+            {proprio ? tr("Ver minha carreira") : tr("Mostrar a minha")}
           </span>
         </button>
       )}
       {convite && (
-        <FolhaPremium recurso="Os números da carreira" onFechar={() => setConvite(false)} />
+        <FolhaPremium recurso={tr("Os números da carreira")} onFechar={() => setConvite(false)} />
       )}
     </section>
   );

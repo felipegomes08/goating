@@ -11,66 +11,43 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { SeletorDePais } from "@/components/goating/seletor-de-pais";
+import { consultaDeCidades, filtrarCidades, paisDaCidade } from "@/lib/cidades";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-
-type MunicipioIBGE = {
-  id: number;
-  nome: string;
-  microrregiao?: { mesorregiao?: { UF?: { sigla?: string } } };
-};
-
-type CidadeOpcao = { label: string };
-
-/** Busca a lista oficial de municípios do Brasil na API pública do IBGE. */
-async function buscarMunicipiosIBGE(): Promise<CidadeOpcao[]> {
-  const resposta = await fetch("https://servicodados.ibge.gov.br/api/v1/localidades/municipios");
-  if (!resposta.ok) throw new Error("Não deu pra carregar a lista de cidades do IBGE.");
-  const dados = (await resposta.json()) as MunicipioIBGE[];
-  const vistos = new Set<string>();
-  const lista: CidadeOpcao[] = [];
-  for (const m of dados) {
-    const uf = m.microrregiao?.mesorregiao?.UF?.sigla;
-    const label = uf ? `${m.nome} - ${uf}` : m.nome;
-    if (vistos.has(label)) continue;
-    vistos.add(label);
-    lista.push({ label });
-  }
-  return lista.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
-}
+import { tr } from "@/lib/idioma";
 
 /**
- * Seletor de cidade com autocomplete, alimentado pela lista oficial de
- * municípios do IBGE. Garante que `cidade` grava sempre no mesmo formato
- * ("Nome - UF"), evitando que variação de digitação quebre o filtro do feed.
+ * Seletor de cidade com autocomplete: municípios do IBGE no Brasil, GeoNames fora (veja
+ * lib/cidades). A cidade grava sempre no mesmo formato, então variação de digitação não quebra
+ * o filtro do feed. Num formulário, use o CampoCidade, que traz o país junto.
  */
 export function CidadeCombobox({
   value,
   onChange,
-  placeholder = "Selecione sua cidade",
+  placeholder = tr("Selecione sua cidade"),
   gatilho,
+  pais,
 }: {
   value: string | null;
   onChange: (cidade: string) => void;
   placeholder?: string;
   /** botão próprio que abre a lista (ex.: o chip "Trocar" do feed); sem ele, o campo largo */
   gatilho?: ReactNode;
+  /** país escolhido fora daqui; sem ele, a escolha do país aparece em cima da busca */
+  pais?: string;
 }) {
   const [aberto, setAberto] = useState(false);
   const [termo, setTermo] = useState("");
 
-  const municipios = useQuery({
-    queryKey: ["ibge-municipios"],
-    queryFn: buscarMunicipiosIBGE,
-    staleTime: Infinity,
-    gcTime: Infinity,
-  });
+  const [paisDaqui, setPaisDaqui] = useState<string | null>(null);
+  const codigo = pais ?? paisDaqui ?? paisDaCidade(value).codigo;
 
-  const resultados = useMemo(() => {
-    const lista = municipios.data ?? [];
-    const t = termo.trim().toLowerCase();
-    if (!t) return lista.slice(0, 30);
-    return lista.filter((c) => c.label.toLowerCase().includes(t)).slice(0, 30);
-  }, [municipios.data, termo]);
+  const cidades = useQuery(consultaDeCidades(codigo));
+
+  const resultados = useMemo(
+    () => filtrarCidades(cidades.data ?? [], termo),
+    [cidades.data, termo],
+  );
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
@@ -86,7 +63,7 @@ export function CidadeCombobox({
             <span className={cn("truncate", !value && "text-muted-foreground")}>
               {value || placeholder}
             </span>
-            {municipios.isLoading ? (
+            {cidades.isLoading ? (
               <Loader2 className="ml-2 size-4 shrink-0 animate-spin opacity-50" />
             ) : (
               <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
@@ -99,16 +76,28 @@ export function CidadeCombobox({
         align="start"
       >
         <Command shouldFilter={false}>
+          {!pais && (
+            <SeletorDePais
+              codigo={codigo}
+              className="m-2 mb-0"
+              onMudar={(novo) => {
+                setPaisDaqui(novo);
+                setTermo("");
+              }}
+            />
+          )}
           <CommandInput
             value={termo}
             onValueChange={setTermo}
-            placeholder="Digite o nome da cidade..."
+            placeholder={tr("Digite o nome da cidade...")}
           />
           <CommandList>
-            {municipios.isError ? (
-              <CommandEmpty>Não deu pra carregar as cidades. Tenta de novo.</CommandEmpty>
+            {cidades.isLoading ? (
+              <CommandEmpty>{tr("Carregando as cidades...")}</CommandEmpty>
+            ) : cidades.isError ? (
+              <CommandEmpty>{tr("Não deu pra carregar as cidades. Tenta de novo.")}</CommandEmpty>
             ) : resultados.length === 0 ? (
-              <CommandEmpty>Nenhuma cidade encontrada.</CommandEmpty>
+              <CommandEmpty>{tr("Nenhuma cidade encontrada.")}</CommandEmpty>
             ) : (
               <CommandGroup>
                 {resultados.map((c) => (

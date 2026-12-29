@@ -8,6 +8,8 @@ import {
   XP_POR_PELADA_MEDIA,
   tierSeguinte,
 } from "@/lib/tiers";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /**
  * Trilha dos 6 tiers + missões pro próximo degrau.
@@ -46,7 +48,7 @@ export function ProgressoTier({
         ...(avaliacoes < MIN_AVALIACOES
           ? [
               {
-                texto: `Receber ${MIN_AVALIACOES} avaliações`,
+                texto: tr("Receber {{MIN_AVALIACOES}} avaliações", { MIN_AVALIACOES }),
                 detalhe: `${avaliacoes}/${MIN_AVALIACOES}`,
                 ok: false,
               },
@@ -56,7 +58,7 @@ export function ProgressoTier({
         ...(proximo.overallMinimo > 0
           ? [
               {
-                texto: `Overall ${proximo.overallMinimo}+`,
+                texto: tr("Overall {{overallMinimo}}+", { overallMinimo: proximo.overallMinimo }),
                 detalhe: `${Math.round(overall)}/${proximo.overallMinimo}`,
                 ok: overall >= proximo.overallMinimo,
               },
@@ -66,11 +68,17 @@ export function ProgressoTier({
           ? []
           : [
               {
-                texto: `${proximo.xpMinimo.toLocaleString("pt-BR")} XP`,
+                texto: tr("{{xpMinimo}} XP", {
+                  xpMinimo: proximo.xpMinimo.toLocaleString(localeAtual()),
+                }),
                 detalhe:
                   xpFaltando > 0
-                    ? `faltam ${xpFaltando.toLocaleString("pt-BR")} (~${peladasFaltando} ${peladasFaltando === 1 ? "pelada" : "peladas"})`
-                    : "feito",
+                    ? tr("faltam {{xpFaltando}} (~{{peladasFaltando}} {{pelada}})", {
+                        xpFaltando: xpFaltando.toLocaleString(localeAtual()),
+                        peladasFaltando,
+                        pelada: peladasFaltando === 1 ? tr("pelada") : tr("peladas"),
+                      })
+                    : tr("feito"),
                 ok: xpFaltando === 0,
               },
             ]),
@@ -124,7 +132,7 @@ export function ProgressoTier({
                   conquistado ? "text-foreground" : "text-muted-foreground",
                 )}
               >
-                {t.nome}
+                {tr(t.nome)}
               </span>
             </div>
           );
@@ -135,7 +143,7 @@ export function ProgressoTier({
         <div className="flex items-center gap-3 rounded-xl bg-mint-soft p-3">
           <Gift className="size-6 shrink-0 text-primary" />
           <p className="text-xs font-semibold text-primary">
-            Você subiu de tier! Toque no presente da sua carta pra revelar.
+            {tr("Você subiu de tier! Toque no presente da sua carta pra revelar.")}
           </p>
         </div>
       ) : proximo ? (
@@ -143,12 +151,18 @@ export function ProgressoTier({
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-foreground">
-                Rumo ao <span style={{ color: proximo.destaque }}>{proximo.nome}</span>
+                {tr("Rumo ao")} <span style={{ color: proximo.destaque }}>{tr(proximo.nome)}</span>
               </p>
               <p className="text-xs font-semibold text-muted-foreground tabular-nums">
                 {porAvaliacoes
-                  ? `${Math.min(avaliacoes, MIN_AVALIACOES)} / ${MIN_AVALIACOES} avaliações`
-                  : `${xp.toLocaleString("pt-BR")} / ${proximo.xpMinimo.toLocaleString("pt-BR")} XP`}
+                  ? tr("{{avaliacoes}} / {{MIN_AVALIACOES}} avaliações", {
+                      avaliacoes: Math.min(avaliacoes, MIN_AVALIACOES),
+                      MIN_AVALIACOES,
+                    })
+                  : tr("{{xp}} / {{xpMinimo}} XP", {
+                      xp: xp.toLocaleString(localeAtual()),
+                      xpMinimo: proximo.xpMinimo.toLocaleString(localeAtual()),
+                    })}
               </p>
             </div>
             <div className="relative h-3 overflow-hidden rounded-full bg-muted">
@@ -194,7 +208,7 @@ export function ProgressoTier({
         </>
       ) : (
         <p className="text-center text-sm font-bold text-foreground">
-          Você chegou no topo. <span style={{ color: tier?.destaque }}>GOAT</span> 🐐
+          {tr("Você chegou no topo.")} <span style={{ color: tier?.destaque }}>GOAT</span> 🐐
         </p>
       )}
     </section>

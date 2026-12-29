@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { LocateFixed } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { paisDaCidade } from "@/lib/cidades";
 import type { Ponto } from "@/lib/local";
+import { tr } from "@/lib/idioma";
 
 // O mapa é o Leaflet com as imagens do OpenStreetMap: os dois são gratuitos e não pedem chave.
 // A biblioteca só é baixada quando alguém abre essa folha.
@@ -34,18 +36,18 @@ function carregarLeaflet(): Promise<any> {
     script.onload = () => resolve((window as any).L);
     script.onerror = () => {
       carregando = null;
-      reject(new Error("mapa indisponível"));
+      reject(new Error(tr("mapa indisponível")));
     };
     document.head.appendChild(script);
   });
   return carregando;
 }
 
-/** Centro da cidade pelo nome (serviço gratuito do OpenStreetMap). Sem resposta, fica o Brasil inteiro. */
+/** Centro da cidade pelo nome (serviço gratuito do OpenStreetMap). Sem resposta, fica o país ou o mundo. */
 async function centroDaCidade(cidade: string): Promise<Ponto | null> {
   try {
     const resposta = await fetch(
-      `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=br&q=${encodeURIComponent(cidade)}`,
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=${paisDaCidade(cidade).codigo.toLowerCase()}&q=${encodeURIComponent(cidade)}`,
     );
     const [achado] = (await resposta.json()) as { lat: string; lon: string }[];
     return achado ? { lat: Number(achado.lat), lng: Number(achado.lon) } : null;
@@ -107,7 +109,8 @@ export function FolhaMapa({
         m.on("click", (e: any) => marcar(L, { lat: e.latlng.lat, lng: e.latlng.lng }));
         if (inicial) marcar(L, inicial, true);
         else {
-          m.setView([BRASIL.lat, BRASIL.lng], 4);
+          if (paisDaCidade(cidade).codigo === "BR") m.setView([BRASIL.lat, BRASIL.lng], 4);
+          else m.setView([20, 0], 2);
           const centro = cidade.trim() ? await centroDaCidade(cidade) : null;
           if (vivo && centro && !marcador.current) m.setView([centro.lat, centro.lng], 14);
         }
@@ -128,7 +131,7 @@ export function FolhaMapa({
 
   function ondeEstou() {
     if (!navigator.geolocation) {
-      toast.error("Esse aparelho não informa a localização.");
+      toast.error(tr("Esse aparelho não informa a localização."));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -136,7 +139,8 @@ export function FolhaMapa({
         const L = (window as any).L;
         if (L) marcar(L, { lat: posicao.coords.latitude, lng: posicao.coords.longitude }, true);
       },
-      () => toast.error("Não deu pra pegar sua localização. Libera a permissão ou toca no mapa."),
+      () =>
+        toast.error(tr("Não deu pra pegar sua localização. Libera a permissão ou toca no mapa.")),
       { enableHighAccuracy: true, timeout: 10_000 },
     );
   }
@@ -150,13 +154,14 @@ export function FolhaMapa({
     >
       <div
         role="dialog"
-        aria-label="Marcar no mapa"
+        aria-label={tr("Marcar no mapa")}
         className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
-        <h2 className="text-lg font-extrabold text-foreground">Marcar no mapa</h2>
+        <h2 className="text-lg font-extrabold text-foreground">{tr("Marcar no mapa")}</h2>
         <p className="text-xs text-muted-foreground">
-          Arraste e aproxime o mapa, depois toque em cima do campo. Se você está lá agora, use “Onde
-          estou”.
+          {tr(
+            "Arraste e aproxime o mapa, depois toque em cima do campo. Se você está lá agora, use “Onde estou”.",
+          )}
         </p>
         <div className="relative h-[52dvh] overflow-hidden rounded-2xl bg-secondary">
           {/* isolate: os controles do mapa têm z-index alto e não podem passar por cima da folha */}
@@ -164,8 +169,8 @@ export function FolhaMapa({
           {estado !== "pronto" && (
             <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground">
               {estado === "falhou"
-                ? "Não deu pra abrir o mapa. Confere a internet, ou cole o link do local."
-                : "Abrindo o mapa..."}
+                ? tr("Não deu pra abrir o mapa. Confere a internet, ou cole o link do local.")
+                : tr("Abrindo o mapa...")}
             </p>
           )}
         </div>
@@ -176,7 +181,7 @@ export function FolhaMapa({
             disabled={estado !== "pronto"}
             onClick={ondeEstou}
           >
-            <LocateFixed className="mr-2 size-4" /> Onde estou
+            <LocateFixed className="mr-2 size-4" /> {tr("Onde estou")}
           </Button>
           <Button
             className="flex-1"
@@ -185,11 +190,11 @@ export function FolhaMapa({
               if (ponto) onEscolher(ponto);
             }}
           >
-            Usar este ponto
+            {tr("Usar este ponto")}
           </Button>
         </div>
         <Button variant="ghost" className="w-full" onClick={onFechar}>
-          Cancelar
+          {tr("Cancelar")}
         </Button>
       </div>
     </div>

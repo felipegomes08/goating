@@ -1,5 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Turmas em que o usuário está (como dono ou jogador), com o resumo do mês. */
 export function useMinhasTurmas(userId: string | null) {
@@ -63,13 +65,16 @@ export function intervaloDoPeriodo(periodo: Periodo, voltar = 0) {
 
 /** "outubro de 2026", "2026" ou "desde o começo" */
 export function rotuloDoPeriodo(periodo: Periodo, voltar = 0) {
-  if (periodo === "tudo") return "desde o começo";
+  if (periodo === "tudo") return tr("desde o começo");
   const hoje = new Date();
   if (periodo === "ano") return String(hoje.getFullYear() - voltar);
-  return new Date(hoje.getFullYear(), hoje.getMonth() - voltar, 1).toLocaleDateString("pt-BR", {
-    month: "long",
-    year: "numeric",
-  });
+  return new Date(hoje.getFullYear(), hoje.getMonth() - voltar, 1).toLocaleDateString(
+    localeAtual(),
+    {
+      month: "long",
+      year: "numeric",
+    },
+  );
 }
 
 type LinhaDoCrewStats = { jogos: number; vitorias: number; empates: number; gols: number };

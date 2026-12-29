@@ -8,17 +8,18 @@ import { BottomNav } from "@/components/goating/bottom-nav";
 import { JogadorItem, type JogadorResumo } from "@/components/goating/jogador-item";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { tr } from "@/lib/idioma";
 
 type Aba = "seguindo" | "seguidores";
 
 export const Route = createFileRoute("/rede")({
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { aba: Aba } => ({
-    aba: search['aba'] === "seguidores" ? "seguidores" : "seguindo",
+    aba: search["aba"] === "seguidores" ? "seguidores" : "seguindo",
   }),
   head: () => ({
     meta: [
-      { title: "Minha rede · Goating" },
+      { title: tr("Minha rede · Goating") },
       {
         name: "description",
         content:
@@ -85,10 +86,10 @@ function Rede() {
             className="text-mint hover:bg-mint/10 hover:text-mint"
           >
             <Link to="/perfil">
-              <ArrowLeft className="size-4" /> Perfil
+              <ArrowLeft className="size-4" /> {tr("Perfil")}
             </Link>
           </Button>
-          <h1 className="text-lg font-bold text-primary-foreground">Minha rede</h1>
+          <h1 className="text-lg font-bold text-primary-foreground">{tr("Minha rede")}</h1>
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-primary-foreground/10 p-1">
@@ -103,7 +104,7 @@ function Rede() {
                 (aba === a ? "bg-mint text-mint-foreground" : "text-mint")
               }
             >
-              {a === "seguindo" ? "Seguindo" : "Seguidores"}
+              {a === "seguindo" ? tr("Seguindo") : tr("Seguidores")}
             </Link>
           ))}
         </div>
@@ -112,7 +113,7 @@ function Rede() {
       <main className="flex-1 space-y-2 px-4 py-4">
         {aba === "seguindo" && (
           <p className="pb-1 text-xs text-muted-foreground">
-            Rank dos jogadores que você segue, do maior overall para o menor.
+            {tr("Rank dos jogadores que você segue, do maior overall para o menor.")}
           </p>
         )}
 
@@ -125,11 +126,13 @@ function Rede() {
           <div className="space-y-3 pt-10 text-center">
             <p className="text-sm text-muted-foreground">
               {aba === "seguindo"
-                ? "Você ainda não segue ninguém."
-                : "Ninguém está te seguindo ainda."}
+                ? tr("Você ainda não segue ninguém.")
+                : tr("Ninguém está te seguindo ainda.")}
             </p>
             <Button asChild>
-              <Link to="/ranking" search={{ aba: "cidade" }}>Ver ranking</Link>
+              <Link to="/ranking" search={{ aba: "cidade" }}>
+                {tr("Ver ranking")}
+              </Link>
             </Button>
           </div>
         ) : (

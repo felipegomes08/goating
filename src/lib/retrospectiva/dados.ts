@@ -1,4 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Uma pelada com placar finalizado já basta: quem jogou pouco também vê (e fica com vontade de mais). */
 export const MINIMO_DE_PELADAS = 1;
@@ -143,7 +145,7 @@ export async function carregarTemporada(userId: string, ano: number): Promise<Te
     const contagem = new Array<number>(7).fill(0);
     for (const l of peladasDaTurma) contagem[new Date(`${l.matches.data}T12:00:00`).getDay()]! += 1;
     const maior = Math.max(...contagem);
-    const nome = cadastros.find((c) => c.crew_id === crewId)?.crews?.nome ?? "Sua turma";
+    const nome = cadastros.find((c) => c.crew_id === crewId)?.crews?.nome ?? tr("Sua turma");
     turmaDoCoracao = {
       nome,
       peladas: peladasDaTurma.length,
@@ -153,7 +155,7 @@ export async function carregarTemporada(userId: string, ano: number): Promise<Te
 
   return {
     ano,
-    nome: perfilRes.data?.nome_exibicao ?? "Jogador",
+    nome: perfilRes.data?.nome_exibicao ?? tr("Jogador"),
     fotoCaminho: perfilRes.data?.foto_url ?? null,
     tier: perfilRes.data?.tier_reconhecido ?? null,
     peladas: doAno.length,
@@ -178,4 +180,4 @@ export async function carregarTemporada(userId: string, ano: number): Promise<Te
 
 /** "12 de novembro" */
 export const diaPorExtenso = (data: string) =>
-  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" });
+  new Date(`${data}T12:00:00`).toLocaleDateString(localeAtual(), { day: "numeric", month: "long" });

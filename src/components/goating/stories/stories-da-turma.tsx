@@ -5,12 +5,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { useDestaquesDaTurma, type GrupoDeDestaques } from "@/hooks/use-destaques";
 import { VisorDeStories } from "@/components/goating/stories/visor-de-stories";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
+import { periodoDoDestaque } from "@/lib/placar/destaque-texto";
 
 /** "Liga", "Outubro", "2026" embaixo da bolinha. */
 function rotulo(g: GrupoDeDestaques) {
   if (g.tipo === "liga") return g.titulo;
   if (g.tipo === "ano") return g.titulo;
-  const mes = g.titulo.split(" ")[0] ?? g.titulo;
+  const mes = periodoDoDestaque(g.tipo, g.titulo).split(" ")[0] ?? g.titulo;
   return mes.charAt(0).toUpperCase() + mes.slice(1);
 }
 
@@ -53,7 +55,7 @@ export function StoriesDaTurma({
 
   return (
     <>
-      <section aria-label="Destaques da turma">
+      <section aria-label={tr("Destaques da turma")}>
         <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {grupos.map((g) => (
             <button

@@ -5,10 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { linkDoPonto, linkValido, pontoDoLink } from "@/lib/local";
+import { tr } from "@/lib/idioma";
 
 /** O que o campo guarda é sempre um link; vazio quer dizer "sem localização". */
 export const problemaDoLink = (link: string) =>
-  link.trim() && !linkValido(link) ? "Cole o link inteiro, começando com https://" : null;
+  link.trim() && !linkValido(link) ? tr("Cole o link inteiro, começando com https://") : null;
 
 /** Localização da pelada: cola o link do Maps/Waze ou marca o ponto no mapa. */
 export function CampoLocalizacao({
@@ -26,7 +27,7 @@ export function CampoLocalizacao({
 
   return (
     <div>
-      <Label htmlFor="localLink">Localização (opcional)</Label>
+      <Label htmlFor="localLink">{tr("Localização (opcional)")}</Label>
       <div className="mt-1 flex gap-2">
         <div className="relative min-w-0 flex-1">
           <Input
@@ -38,13 +39,13 @@ export function CampoLocalizacao({
             spellCheck={false}
             value={valor}
             onChange={(e) => onMudar(e.target.value)}
-            placeholder="Cole o link do Maps ou Waze"
+            placeholder={tr("Cole o link do Maps ou Waze")}
             className={valor ? "pr-9" : undefined}
           />
           {valor && (
             <button
               type="button"
-              aria-label="Tirar a localização"
+              aria-label={tr("Tirar a localização")}
               onClick={() => onMudar("")}
               className="absolute top-1/2 right-1 flex size-8 -translate-y-1/2 items-center justify-center text-muted-foreground"
             >
@@ -53,7 +54,7 @@ export function CampoLocalizacao({
           )}
         </div>
         <Button type="button" variant="outline" onClick={() => setMapaAberto(true)}>
-          <MapPin className="mr-1.5 size-4" /> {ponto ? "Ajustar" : "Marcar no mapa"}
+          <MapPin className="mr-1.5 size-4" /> {ponto ? tr("Ajustar") : tr("Marcar no mapa")}
         </Button>
       </div>
       {problema ? (
@@ -63,8 +64,8 @@ export function CampoLocalizacao({
       ) : (
         <p className="mt-1 text-xs text-muted-foreground">
           {ponto
-            ? "Ponto marcado. Na pelada, tocar no local abre o Maps ou o Waze direto nele."
-            : "Com ela, quem tocar no local da pelada já sai com a rota no Maps ou no Waze."}
+            ? tr("Ponto marcado. Na pelada, tocar no local abre o Maps ou o Waze direto nele.")
+            : tr("Com ela, quem tocar no local da pelada já sai com a rota no Maps ou no Waze.")}
         </p>
       )}
 

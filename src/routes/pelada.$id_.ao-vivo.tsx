@@ -6,10 +6,11 @@ import { usePlacarAoVivo } from "@/hooks/use-placar-ao-vivo";
 import { TelaAoVivo } from "@/components/goating/placar-ao-vivo";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/pelada/$id_/ao-vivo")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Ao vivo · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Ao vivo · Goating") }] }),
   component: AoVivoDaPelada,
 });
 
@@ -25,11 +26,11 @@ function AoVivoDaPelada() {
   return (
     <div className="app-shell flex min-h-dvh flex-col">
       <header className="flex items-center gap-3 bg-primary px-4 py-3">
-        <button type="button" aria-label="Voltar" onClick={voltar}>
+        <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
           <ArrowLeft className="size-5 text-primary-foreground" />
         </button>
         <h1 className="min-w-0 flex-1 truncate text-base font-extrabold text-primary-foreground">
-          {dados?.titulo ?? "Ao vivo"}
+          {dados?.titulo ?? tr("Ao vivo")}
         </h1>
       </header>
       <div className="space-y-4 p-4">
@@ -39,9 +40,9 @@ function AoVivoDaPelada() {
             <Skeleton className="h-40 w-full rounded-2xl" />
           </>
         ) : !userId ? (
-          <Aviso texto="Entre na sua conta pra acompanhar o placar ao vivo." />
+          <Aviso texto={tr("Entre na sua conta pra acompanhar o placar ao vivo.")} />
         ) : !dados ? (
-          <Aviso texto="Essa pelada não existe mais." />
+          <Aviso texto={tr("Essa pelada não existe mais.")} />
         ) : (
           <>
             <TelaAoVivo dados={dados} />
@@ -50,7 +51,7 @@ function AoVivoDaPelada() {
                 to={dados.status === "finalizada" ? "/pelada/$id/resumo" : "/pelada/$id"}
                 params={{ id }}
               >
-                {dados.status === "finalizada" ? "Ver o resumo da pelada" : "Ver a pelada"}
+                {dados.status === "finalizada" ? tr("Ver o resumo da pelada") : tr("Ver a pelada")}
               </Link>
             </Button>
           </>

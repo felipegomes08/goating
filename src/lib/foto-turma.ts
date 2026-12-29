@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { tr } from "@/lib/idioma";
 
 const BUCKET = "turmas";
 
@@ -45,13 +46,13 @@ async function prepararFoto(
   canvas.width = largura;
   canvas.height = altura;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   // capa: um pouco acima do centro, porque em foto de time as cabeças ficam em cima
   ctx.drawImage(imagem, (largura - lw) / 2, (altura - lh) * (tipo === "capa" ? 0.35 : 0.5), lw, lh);
   const blob = await new Promise<Blob | null>((resolve) =>
     canvas.toBlob(resolve, "image/jpeg", 0.86),
   );
-  if (!blob) throw new Error("Não deu pra preparar a foto.");
+  if (!blob) throw new Error(tr("Não deu pra preparar a foto."));
   return blob;
 }
 

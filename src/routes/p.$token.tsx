@@ -13,12 +13,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/p/$token")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Convite para uma pelada · Goating" },
+      { title: tr("Convite para uma pelada · Goating") },
       {
         name: "description",
         content: "Você foi convidado para uma pelada. Veja os detalhes e confirme sua presença.",
@@ -53,10 +55,10 @@ type ConviteInfo = {
 function dataFormatada(data: string, horario: string, horarioFim: string | null) {
   const d = new Date(`${data}T${horario}`);
   const faixa = horarioFim
-    ? `${horario.slice(0, 5)} às ${horarioFim.slice(0, 5)}`
+    ? tr("{{valor}} às {{valor2}}", { valor: horario.slice(0, 5), valor2: horarioFim.slice(0, 5) })
     : horario.slice(0, 5);
   return (
-    d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }) +
+    d.toLocaleDateString(localeAtual(), { weekday: "long", day: "2-digit", month: "long" }) +
     ` · ${faixa}`
   );
 }
@@ -100,7 +102,7 @@ function Convite() {
       });
       if (erroAuth) throw erroAuth;
       const uid = sessao.user?.id;
-      if (!uid) throw new Error("Não deu para entrar como convidado.");
+      if (!uid) throw new Error(tr("Não deu para entrar como convidado."));
 
       // Garante o nome mais recente, mesmo se essa pessoa já tinha entrado
       // como convidado antes nesse mesmo navegador.
@@ -116,7 +118,9 @@ function Convite() {
       }
 
       toast.success(
-        info.tipo === "aberta" ? "Presença confirmada!" : "Solicitação enviada ao organizador.",
+        info.tipo === "aberta"
+          ? tr("Presença confirmada!")
+          : tr("Solicitação enviada ao organizador."),
       );
       navigate({ to: "/pelada/$id", params: { id: info.match_id }, replace: true });
     } catch (err) {
@@ -141,10 +145,10 @@ function Convite() {
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 bg-primary p-6 text-center">
         <GoatingLogo withWordmark />
         <p className="text-sm text-primary-foreground/70">
-          Esse link de convite não é mais válido.
+          {tr("Esse link de convite não é mais válido.")}
         </p>
         <Button asChild>
-          <Link to="/">Ver peladas no feed</Link>
+          <Link to="/">{tr("Ver peladas no feed")}</Link>
         </Button>
       </div>
     );
@@ -179,13 +183,14 @@ function Convite() {
             )}
           >
             {aberta ? <Check className="size-3" /> : <Lock className="size-3" />}
-            {aberta ? "ABERTA" : "FECHADA"}
+            {aberta ? tr("ABERTA") : tr("FECHADA")}
           </span>
         </div>
 
         {info.organizador_nome && (
           <p className="mt-1 text-xs text-muted-foreground">
-            por <span className="font-semibold text-foreground">{info.organizador_nome}</span>
+            {tr("por")}{" "}
+            <span className="font-semibold text-foreground">{info.organizador_nome}</span>
           </p>
         )}
 
@@ -200,8 +205,8 @@ function Convite() {
           </p>
           <p className="flex items-center gap-2 px-3 py-2 text-xs text-foreground">
             <UserRound className="size-4 text-muted-foreground" />
-            {info.confirmados}/{info.quantidade_vagas} confirmados
-            {lotado && <span className="ml-1 font-bold text-destructive">· LOTADO</span>}
+            {info.confirmados}/{info.quantidade_vagas} {tr("confirmados")}
+            {lotado && <span className="ml-1 font-bold text-destructive">{tr("· LOTADO")}</span>}
           </p>
         </div>
 
@@ -217,12 +222,12 @@ function Convite() {
           <>
             <Button asChild className="w-full">
               <Link to="/auth" search={{ convite: token }}>
-                Entrar
+                {tr("Entrar")}
               </Link>
             </Button>
             <Button asChild variant="outline" className="w-full">
               <Link to="/auth" search={{ convite: token, modo: "criar" }}>
-                Criar conta
+                {tr("Criar conta")}
               </Link>
             </Button>
             <button
@@ -230,7 +235,7 @@ function Convite() {
               onClick={() => setMostrarConvidado(true)}
               className="w-full pt-1 text-center text-xs font-semibold text-primary-foreground/70 underline underline-offset-2"
             >
-              Não quero criar conta, só confirmar presença
+              {tr("Não quero criar conta, só confirmar presença")}
             </button>
           </>
         ) : (
@@ -239,12 +244,12 @@ function Convite() {
             className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]"
           >
             <div>
-              <Label htmlFor="nome-convidado">Seu nome</Label>
+              <Label htmlFor="nome-convidado">{tr("Seu nome")}</Label>
               <Input
                 id="nome-convidado"
                 value={nomeConvidado}
                 onChange={(e) => setNomeConvidado(e.target.value)}
-                placeholder="Como a galera te chama"
+                placeholder={tr("Como a galera te chama")}
                 required
                 autoFocus
                 className="mt-1"
@@ -258,14 +263,14 @@ function Convite() {
               }
               className="w-full"
             >
-              {aberta ? "Confirmar presença" : "Solicitar entrada"}
+              {aberta ? tr("Confirmar presença") : tr("Solicitar entrada")}
             </Button>
             <button
               type="button"
               onClick={() => setMostrarConvidado(false)}
               className="w-full text-center text-xs font-semibold text-muted-foreground"
             >
-              Prefiro criar conta
+              {tr("Prefiro criar conta")}
             </button>
           </form>
         )}

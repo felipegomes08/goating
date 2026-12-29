@@ -3,6 +3,7 @@ import { House, Plus, Trophy, User, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import { useChatsNaoLidos } from "@/hooks/use-chat";
+import { tr } from "@/lib/idioma";
 
 /**
  * Barra de abas no estilo bolha do iOS: uma pílula flutuante e translúcida, a aba ativa ganha a
@@ -31,7 +32,7 @@ export function BottomNav() {
       <div className="pointer-events-auto mx-auto flex h-16 w-full max-w-[460px] items-stretch rounded-full border border-border/60 bg-card/80 p-1.5 shadow-[0_8px_30px_rgba(15,61,46,0.18)] backdrop-blur-xl">
         <Link to="/" className={aba(noFeed)}>
           <House className="size-[22px]" strokeWidth={traco(noFeed)} />
-          Feed
+          {tr("Feed")}
         </Link>
 
         <Link to="/turmas" data-tour="nav-turmas" className={aba(nasTurmas)}>
@@ -44,14 +45,14 @@ export function BottomNav() {
               </span>
             )}
           </span>
-          Turmas
+          {tr("Turmas")}
         </Link>
 
         <div className="flex flex-1 items-center justify-center">
           <Link
             to="/criar"
             data-tour="nav-criar"
-            aria-label="Criar pelada"
+            aria-label={tr("Criar pelada")}
             className="flex size-12 items-center justify-center rounded-full bg-primary shadow-md transition-transform active:scale-90"
           >
             <Plus className="size-5 text-mint" strokeWidth={2.75} />
@@ -65,12 +66,12 @@ export function BottomNav() {
           className={aba(noRanking)}
         >
           <Trophy className="size-[22px]" strokeWidth={traco(noRanking)} />
-          Ranking
+          {tr("Ranking")}
         </Link>
 
         <Link to="/perfil" data-tour="nav-perfil" className={aba(noPerfil)}>
           <User className="size-[22px]" strokeWidth={traco(noPerfil)} />
-          Perfil
+          {tr("Perfil")}
         </Link>
       </div>
     </nav>

@@ -22,6 +22,9 @@ import {
   retanguloArredondado,
 } from "@/lib/placar/poster";
 import { hostDoSite } from "@/lib/site";
+import { tr } from "@/lib/idioma";
+import { detalheDoDestaque, periodoDoDestaque } from "@/lib/placar/destaque-texto";
+import { juntarNomes } from "@/lib/formato";
 
 export type CategoriaDeDestaque =
   "craque" | "artilheiro" | "goleiro" | "garcom" | "paredao" | "rei_mvp" | "mais_presente";
@@ -70,12 +73,13 @@ export type DadosDaCapa = {
 
 /** "DO MÊS" / "DE 2026" / "DA LIGA" pra manchete; o período escrito vai no canto. */
 function sufixo(tipo: TipoDeDestaque, titulo: string) {
-  if (tipo === "liga") return "DA LIGA";
-  if (tipo === "ano") return `DE ${titulo}`;
-  return "DO MÊS";
+  if (tipo === "liga") return tr("DA LIGA");
+  if (tipo === "ano") return tr("DE {{titulo}}", { titulo });
+  return tr("DO MÊS");
 }
 
-const periodoNoCanto = (tipo: TipoDeDestaque, titulo: string) => titulo.toUpperCase();
+const periodoNoCanto = (tipo: TipoDeDestaque, titulo: string) =>
+  periodoDoDestaque(tipo, titulo).toUpperCase();
 
 async function prepararCanvas() {
   await Promise.all(
@@ -85,7 +89,7 @@ async function prepararCanvas() {
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   ctx.textBaseline = "alphabetic";
   return { canvas, ctx };
 }
@@ -211,8 +215,8 @@ export async function desenharDestaque(dados: DadosDoDestaque): Promise<HTMLCanv
   manchete(
     ctx,
     cat.cor,
-    `${cat.nome.toUpperCase()} ${sufixo(dados.tipo, dados.titulo)}`,
-    cat.marca,
+    `${tr(cat.nome).toUpperCase()} ${sufixo(dados.tipo, dados.titulo)}`,
+    tr(cat.marca),
   );
 
   // nome (ou nomes, no empate)
@@ -239,13 +243,19 @@ export async function desenharDestaque(dados: DadosDoDestaque): Promise<HTMLCanv
       alinhar: "center",
       minimo: 44,
     });
-    escrever(ctx, resto > 0 ? `EMPATADOS · E MAIS ${resto}` : "EMPATADOS", meio, 1330, {
-      peso: 800,
-      tamanho: 30,
-      cor: cat.cor,
-      largura: util,
-      alinhar: "center",
-    });
+    escrever(
+      ctx,
+      resto > 0 ? tr("EMPATADOS · E MAIS {{resto}}", { resto }) : tr("EMPATADOS"),
+      meio,
+      1330,
+      {
+        peso: 800,
+        tamanho: 30,
+        cor: cat.cor,
+        largura: util,
+        alinhar: "center",
+      },
+    );
   }
   ctx.restore();
 
@@ -257,7 +267,7 @@ export async function desenharDestaque(dados: DadosDoDestaque): Promise<HTMLCanv
   ctx.strokeStyle = comAlfa(cat.cor, 0.75);
   ctx.lineWidth = 3;
   ctx.stroke();
-  const [principal, ...extras] = dados.detalhe.split(" · ");
+  const [principal, ...extras] = detalheDoDestaque(dados.detalhe).split(" · ");
   escrever(ctx, (principal ?? "").toUpperCase(), meio, y + 130, {
     peso: 900,
     tamanho: 96,
@@ -288,7 +298,7 @@ export async function desenharCapaDosDestaques(dados: DadosDaCapa): Promise<HTML
   palco(ctx, "#E9BC4B");
   await desenharLogo(ctx);
 
-  escrever(ctx, "OS DESTAQUES", meio, 360, {
+  escrever(ctx, tr("OS DESTAQUES"), meio, 360, {
     peso: 900,
     tamanho: 120,
     cor: BRANCO,
@@ -299,8 +309,10 @@ export async function desenharCapaDosDestaques(dados: DadosDaCapa): Promise<HTML
     dados.tipo === "liga"
       ? dados.titulo
       : dados.tipo === "ano"
-        ? `de ${dados.titulo}`
-        : `de ${dados.titulo.split(" ")[0]}`;
+        ? tr("de {{titulo}}", { titulo: dados.titulo })
+        : tr("de {{titulo}}", {
+            titulo: periodoDoDestaque(dados.tipo, dados.titulo).split(" ")[0],
+          });
   escrever(ctx, de.toUpperCase(), meio, 450, {
     peso: 800,
     tamanho: 60,
@@ -322,7 +334,7 @@ export async function desenharCapaDosDestaques(dados: DadosDaCapa): Promise<HTML
     ctx.fillStyle = cat.cor;
     retanguloArredondado(ctx, MARGEM, y, 14, altura, 7);
     ctx.fill();
-    escrever(ctx, cat.nome.toUpperCase(), MARGEM + 48, y + 52, {
+    escrever(ctx, tr(cat.nome).toUpperCase(), MARGEM + 48, y + 52, {
       peso: 800,
       tamanho: 28,
       cor: cat.cor,
@@ -330,11 +342,14 @@ export async function desenharCapaDosDestaques(dados: DadosDaCapa): Promise<HTML
     });
     const nomes =
       l.nomes.length > 2
-        ? `${l.nomes
-            .slice(0, 2)
-            .map((n) => n.split(/\s+/)[0])
-            .join(", ")} e mais ${l.nomes.length - 2}`
-        : l.nomes.join(" e ");
+        ? tr("{{valor}} e mais {{nomes}}", {
+            valor: l.nomes
+              .slice(0, 2)
+              .map((n) => n.split(/\s+/)[0])
+              .join(", "),
+            nomes: l.nomes.length - 2,
+          })
+        : juntarNomes(l.nomes);
     escrever(ctx, nomes, MARGEM + 48, y + 104, {
       peso: 900,
       tamanho: 44,
@@ -342,14 +357,20 @@ export async function desenharCapaDosDestaques(dados: DadosDaCapa): Promise<HTML
       largura: util * 0.62,
       minimo: 26,
     });
-    escrever(ctx, l.detalhe.split(" · ")[0] ?? "", LARGURA - MARGEM - 36, y + 104, {
-      peso: 800,
-      tamanho: 32,
-      cor: APAGADO,
-      largura: util * 0.3,
-      alinhar: "right",
-      minimo: 20,
-    });
+    escrever(
+      ctx,
+      detalheDoDestaque(l.detalhe).split(" · ")[0] ?? "",
+      LARGURA - MARGEM - 36,
+      y + 104,
+      {
+        peso: 800,
+        tamanho: 32,
+        cor: APAGADO,
+        largura: util * 0.3,
+        alinhar: "right",
+        minimo: 20,
+      },
+    );
   });
 
   rodape(ctx, dados.turma, dados.titulo);

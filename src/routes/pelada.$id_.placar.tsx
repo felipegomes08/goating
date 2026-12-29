@@ -68,6 +68,7 @@ import {
   type Lado,
   type TipoDeLance,
 } from "@/lib/placar/estado";
+import { tr } from "@/lib/idioma";
 
 /** Cor de cada lance nas marcas e na lista (classes completas pro Tailwind enxergar). */
 const COR_DO_LANCE: Record<TipoDeLance, string> = {
@@ -80,7 +81,7 @@ const COR_DO_LANCE: Record<TipoDeLance, string> = {
 
 export const Route = createFileRoute("/pelada/$id_/placar")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Placar · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Placar · Goating") }] }),
   component: PlacarDaPelada,
 });
 
@@ -217,8 +218,8 @@ function PlacarDaPelada() {
           if (data.length === 0) {
             // outro administrador assumiu: este aparelho para de gravar e passa a assistir
             setMarcando(false);
-            toast("Outra pessoa assumiu o placar", {
-              description: "Daqui pra frente você acompanha ao vivo.",
+            toast(tr("Outra pessoa assumiu o placar"), {
+              description: tr("Daqui pra frente você acompanha ao vivo."),
             });
             return;
           }
@@ -232,7 +233,7 @@ function PlacarDaPelada() {
   async function assumirPlacar() {
     const { data, error } = await supabase.rpc("assumir_placar", { p_match_id: id });
     if (error || data !== userId) {
-      toast.error("Não deu pra assumir o placar. Confere a internet.");
+      toast.error(tr("Não deu pra assumir o placar. Confere a internet."));
       return;
     }
     const { data: linha } = await supabase
@@ -249,7 +250,7 @@ function PlacarDaPelada() {
     sincronizado.current = JSON.stringify(doBanco);
     setEstado(doBanco);
     setMarcando(true);
-    toast.success("Agora quem marca é você.");
+    toast.success(tr("Agora quem marca é você."));
   }
 
   const atual = estado ? jogoAtual(estado) : null;
@@ -306,14 +307,14 @@ function PlacarDaPelada() {
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-muted-foreground">
           {consulta.isError
-            ? "Não conseguimos carregar o placar."
+            ? tr("Não conseguimos carregar o placar.")
             : dados
-              ? "Só o organizador ou um administrador da turma marca o placar."
-              : "Essa pelada não existe mais."}
+              ? tr("Só o organizador ou um administrador da turma marca o placar.")
+              : tr("Essa pelada não existe mais.")}
         </p>
         <Button asChild>
           <Link to="/pelada/$id" params={{ id }}>
-            Voltar pra pelada
+            {tr("Voltar pra pelada")}
           </Link>
         </Button>
       </div>
@@ -325,7 +326,7 @@ function PlacarDaPelada() {
     return (
       <div className="app-shell flex min-h-dvh flex-col">
         <header className="flex items-center gap-3 bg-primary px-4 py-3">
-          <button type="button" aria-label="Voltar" onClick={voltar}>
+          <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
             <ArrowLeft className="size-5 text-primary-foreground" />
           </button>
           <h1 className="min-w-0 flex-1 truncate text-base font-extrabold text-primary-foreground">
@@ -336,15 +337,16 @@ function PlacarDaPelada() {
           <section className="space-y-2 rounded-2xl bg-mint-soft p-4">
             <p className="text-sm font-bold text-primary">
               {aoVivo.data?.marcador
-                ? `${aoVivo.data.marcador} está marcando o placar`
-                : "Outra pessoa está marcando o placar"}
+                ? tr("{{marcador}} está marcando o placar", { marcador: aoVivo.data.marcador })
+                : tr("Outra pessoa está marcando o placar")}
             </p>
             <p className="text-xs text-primary">
-              Pra não apagar o que ele marcou, aqui você só acompanha. Se o celular dele morreu,
-              assuma: o placar continua de onde parou.
+              {tr(
+                "Pra não apagar o que ele marcou, aqui você só acompanha. Se o celular dele morreu, assuma: o placar continua de onde parou.",
+              )}
             </p>
             <Button className="w-full" onClick={() => setFolha({ tipo: "assumir" })}>
-              Assumir o placar
+              {tr("Assumir o placar")}
             </Button>
           </section>
           {aoVivo.data ? (
@@ -354,10 +356,11 @@ function PlacarDaPelada() {
           )}
         </div>
         {folha?.tipo === "assumir" && (
-          <Folha titulo="Assumir o placar?" onFechar={() => setFolha(null)}>
+          <Folha titulo={tr("Assumir o placar?")} onFechar={() => setFolha(null)}>
             <p className="text-sm text-muted-foreground">
-              Quem está marcando agora deixa de conseguir salvar. Combina com ele antes, pra ninguém
-              marcar gol no celular errado.
+              {tr(
+                "Quem está marcando agora deixa de conseguir salvar. Combina com ele antes, pra ninguém marcar gol no celular errado.",
+              )}
             </p>
             <Button
               className="w-full"
@@ -366,10 +369,10 @@ function PlacarDaPelada() {
                 void assumirPlacar();
               }}
             >
-              Assumir o placar
+              {tr("Assumir o placar")}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-              Só acompanhar
+              {tr("Só acompanhar")}
             </Button>
           </Folha>
         )}
@@ -385,8 +388,8 @@ function PlacarDaPelada() {
   const corTime = (time: number) => corDoTime(time, pelada.cores_times);
   const nomeJogador = (memberId: string | null) =>
     memberId
-      ? (elenco.find((j) => j.memberId === memberId)?.nome ?? "Jogador")
-      : "Sem autor / contra";
+      ? (elenco.find((j) => j.memberId === memberId)?.nome ?? tr("Jogador"))
+      : tr("Sem autor / contra");
   const encerrados = estado.jogos.filter((j) => j.encerrado);
   const posicaoDe = (memberId: string) => elenco.find((j) => j.memberId === memberId)?.posicao;
   // goleiros fixos: sem time, um em cada gol. A ordem guardada no placar diz quem fica em qual
@@ -419,7 +422,7 @@ function PlacarDaPelada() {
         .map((j) => j.memberId);
     const lados: [string[], string[]] = [doTime(times[0]), doTime(times[1])];
     if (lados[0].length === 0 || lados[1].length === 0) {
-      toast.error("Um dos times está sem jogador. Ajusta em “Editar times”.");
+      toast.error(tr("Um dos times está sem jogador. Ajusta em “Editar times”."));
       return;
     }
     // goleiro fixo joga o jogo pelo lado do gol dele: conta sofridos, vitória e derrota ali
@@ -505,10 +508,10 @@ function PlacarDaPelada() {
       ],
     }));
     vibrar(80);
-    toast(`Gol de ${nomeJogador(memberId)}`, {
+    toast(tr("Gol de {{memberId}}", { memberId: nomeJogador(memberId) }), {
       description: `${nomeTime(atual.times[0])} ${novoPlacar[0]} × ${novoPlacar[1]} ${nomeTime(atual.times[1])}`,
       duration: 9000,
-      action: { label: "Desfazer", onClick: () => apagarGol(golId) },
+      action: { label: tr("Desfazer"), onClick: () => apagarGol(golId) },
     });
     // gol contra / sem autor não tem assistência
     setGolRecente(memberId ? { golId, lado } : null);
@@ -547,9 +550,9 @@ function PlacarDaPelada() {
     }));
     setFolha(null);
     setGolRecente(null);
-    toast(`${NOME_DO_LANCE[tipo]}: ${nomeJogador(memberId)}`, {
+    toast(`${tr(NOME_DO_LANCE[tipo])}: ${nomeJogador(memberId)}`, {
       duration: 6000,
-      action: { label: "Desfazer", onClick: () => apagarLance(lanceId) },
+      action: { label: tr("Desfazer"), onClick: () => apagarLance(lanceId) },
     });
   }
 
@@ -590,10 +593,10 @@ function PlacarDaPelada() {
         : j,
     );
     vibrar(80);
-    toast(`Pênalti de ${nomeJogador(memberId)}`, {
+    toast(tr("Pênalti de {{memberId}}", { memberId: nomeJogador(memberId) }), {
       description: `${nomeTime(atual.times[0])} ${novo[0]} × ${novo[1]} ${nomeTime(atual.times[1])}`,
       duration: 6000,
-      action: { label: "Desfazer", onClick: () => apagarPenalti(penaltiId) },
+      action: { label: tr("Desfazer"), onClick: () => apagarPenalti(penaltiId) },
     });
   }
 
@@ -651,9 +654,15 @@ function PlacarDaPelada() {
     const outro: Lado = lado === 0 ? 1 : 0;
     const timeNovo = atual.times[outro];
     reforcar(outro, memberId);
-    toast(`${nomeJogador(memberId)} foi pro ${nomeTime(timeNovo)}`, {
-      description: daquiPraFrente ? "Daqui pra frente." : "Só neste jogo.",
-    });
+    toast(
+      tr("{{memberId}} foi pro {{timeNovo}}", {
+        memberId: nomeJogador(memberId),
+        timeNovo: nomeTime(timeNovo),
+      }),
+      {
+        description: daquiPraFrente ? tr("Daqui pra frente.") : tr("Só neste jogo."),
+      },
+    );
     if (!daquiPraFrente) return;
     setElencoLocal((atualizado) =>
       (atualizado ?? elenco).map((j) => (j.memberId === memberId ? { ...j, time: timeNovo } : j)),
@@ -664,7 +673,7 @@ function PlacarDaPelada() {
       .eq("match_id", id)
       .eq("member_id", memberId);
     if (error)
-      toast.error("Mudou neste jogo, mas não deu pra salvar o time novo. Confere a internet.");
+      toast.error(tr("Mudou neste jogo, mas não deu pra salvar o time novo. Confere a internet."));
   }
 
   /** Mexe num jogo já encerrado (lista "Jogos de hoje" ou "Corrigir placar"). */
@@ -714,7 +723,7 @@ function PlacarDaPelada() {
       await queryClient.invalidateQueries({ queryKey: ["placar", id] });
       await queryClient.invalidateQueries({ queryKey: ["pelada", id] });
     }
-    toast.success("Placar zerado. Os times continuam prontos.");
+    toast.success(tr("Placar zerado. Os times continuam prontos."));
   }
 
   function reabrirUltimo() {
@@ -745,7 +754,9 @@ function PlacarDaPelada() {
     setSalvando(false);
     if (error) {
       toast.error(
-        "Não deu pra salvar. O placar continua guardado no aparelho — tenta de novo com internet.",
+        tr(
+          "Não deu pra salvar. O placar continua guardado no aparelho — tenta de novo com internet.",
+        ),
       );
       return;
     }
@@ -763,14 +774,14 @@ function PlacarDaPelada() {
 
   const cabecalho = (
     <header className="flex items-center gap-3 bg-primary px-4 py-3">
-      <button type="button" aria-label="Voltar" onClick={voltar}>
+      <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
         <ArrowLeft className="size-5 text-primary-foreground" />
       </button>
       <h1 className="min-w-0 flex-1 truncate text-base font-extrabold text-primary-foreground">
         {pelada.titulo}
       </h1>
       {corrigindo ? (
-        <span className="text-xs font-semibold text-mint">Corrigindo</span>
+        <span className="text-xs font-semibold text-mint">{tr("Corrigindo")}</span>
       ) : (
         <Link
           to="/pelada/$id/times"
@@ -778,7 +789,7 @@ function PlacarDaPelada() {
           replace
           className="flex items-center gap-1 text-xs font-semibold text-mint"
         >
-          <Users className="size-4" /> Editar times
+          <Users className="size-4" /> {tr("Editar times")}
         </Link>
       )}
     </header>
@@ -801,23 +812,25 @@ function PlacarDaPelada() {
         <div className="space-y-4 p-4">
           {corrigindo ? (
             <section className="space-y-1 rounded-2xl bg-mint-soft p-4">
-              <h2 className="text-sm font-bold text-primary">Corrigindo a pelada</h2>
+              <h2 className="text-sm font-bold text-primary">{tr("Corrigindo a pelada")}</h2>
               <p className="text-xs text-primary">
-                Toque no lápis de um jogo pra trocar jogador de time, colocar quem faltou, ou
-                acertar e adicionar gols, assistências, defesas e cartões. No fim, toque em “Salvar
-                correção”.
+                {tr(
+                  "Toque no lápis de um jogo pra trocar jogador de time, colocar quem faltou, ou acertar e adicionar gols, assistências, defesas e cartões. No fim, toque em “Salvar correção”.",
+                )}
               </p>
             </section>
           ) : (
             <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
               <h2 className="text-sm font-bold text-foreground">
-                {encerrados.length === 0 ? "Primeiro jogo" : `Jogo ${encerrados.length + 1}`}
+                {encerrados.length === 0
+                  ? tr("Primeiro jogo")
+                  : tr("Jogo {{encerrados}}", { encerrados: encerrados.length + 1 })}
               </h2>
               {numTimes > 2 ? (
                 ([0, 1] as const).map((lado) => (
                   <div key={lado}>
                     <p className="mb-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                      {lado === 0 ? "De um lado" : "Do outro"}
+                      {lado === 0 ? tr("De um lado") : tr("Do outro")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {Array.from({ length: numTimes }, (_, t) => {
@@ -854,36 +867,36 @@ function PlacarDaPelada() {
               )}
               {fila.length > 0 && (
                 <p className="text-xs text-muted-foreground">
-                  Na espera: {fila.map(nomeTime).join(", ")}
+                  {tr("Na espera: {{nomeTime}}", { nomeTime: fila.map(nomeTime).join(", ") })}
                 </p>
               )}
               {coringas.length > 0 && (
                 <div className="flex items-center gap-2 rounded-xl bg-secondary/60 px-3 py-2">
                   <p className="min-w-0 flex-1 text-xs text-foreground">
-                    🧤 <span className="font-bold">{nomeJogador(coringas[0]!)}</span> pega pro{" "}
-                    {nomeTime(confronto[0])}
+                    🧤 <span className="font-bold">{nomeJogador(coringas[0]!)}</span>{" "}
+                    {tr("pega pro {{confronto}}", { confronto: nomeTime(confronto[0]) })}
                     {coringas[1] && (
                       <>
                         {" "}
-                        · <span className="font-bold">{nomeJogador(coringas[1])}</span> pro{" "}
-                        {nomeTime(confronto[1])}
+                        · <span className="font-bold">{nomeJogador(coringas[1])}</span>{" "}
+                        {tr("pro {{confronto}}", { confronto: nomeTime(confronto[1]) })}
                       </>
                     )}
                   </p>
                   {coringas.length >= 2 && (
                     <button
                       type="button"
-                      aria-label="Trocar os goleiros de gol"
+                      aria-label={tr("Trocar os goleiros de gol")}
                       onClick={trocarGoleirosDeGol}
                       className="flex shrink-0 items-center gap-1 rounded-lg bg-card px-2 py-1 text-[11px] font-bold text-primary"
                     >
-                      <ArrowLeftRight className="size-3.5" /> Trocar
+                      <ArrowLeftRight className="size-3.5" /> {tr("Trocar")}
                     </button>
                   )}
                 </div>
               )}
               <Button className="w-full" onClick={() => iniciarJogo(confronto)}>
-                <Play className="mr-2 size-4" /> Começar jogo
+                <Play className="mr-2 size-4" /> {tr("Começar jogo")}
               </Button>
             </section>
           )}
@@ -891,14 +904,14 @@ function PlacarDaPelada() {
           {ultimo && (
             <section className="space-y-2 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
               <div className="flex items-center justify-between">
-                <h2 className="text-sm font-bold text-foreground">Jogos de hoje</h2>
+                <h2 className="text-sm font-bold text-foreground">{tr("Jogos de hoje")}</h2>
                 {!corrigindo && (
                   <button
                     type="button"
                     onClick={reabrirUltimo}
                     className="flex items-center gap-1 text-xs font-semibold text-muted-foreground"
                   >
-                    <RotateCcw className="size-3.5" /> Reabrir o último
+                    <RotateCcw className="size-3.5" /> {tr("Reabrir o último")}
                   </button>
                 )}
               </div>
@@ -917,9 +930,7 @@ function PlacarDaPelada() {
                       >
                         {nomeTime(j.times[0])}
                       </span>
-                      <span className="font-extrabold tabular-nums">
-                        {a} × {b}
-                      </span>
+                      <span className="font-extrabold tabular-nums">{`${a} × ${b}`}</span>
                       <span
                         className={cn("flex-1 truncate font-semibold", corTime(j.times[1]).texto)}
                       >
@@ -927,16 +938,19 @@ function PlacarDaPelada() {
                       </span>
                       <span className="w-16 truncate text-right text-[10px] font-bold text-muted-foreground">
                         {penaltis
-                          ? `${penaltis[0]} × ${penaltis[1]} pên.`
+                          ? tr("{{penaltis}} × {{penaltis2}} pên.", {
+                              penaltis: penaltis[0],
+                              penaltis2: penaltis[1],
+                            })
                           : j.vencedor === null
-                            ? "empate"
+                            ? tr("empate")
                             : a === b
-                              ? "desempate"
+                              ? tr("desempate")
                               : ""}
                       </span>
                       <button
                         type="button"
-                        aria-label={`Editar o jogo ${i + 1}`}
+                        aria-label={tr("Editar o jogo {{i}}", { i: i + 1 })}
                         onClick={() => setFolha({ tipo: "editar-jogo", jogoId: j.id })}
                         className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border text-muted-foreground"
                       >
@@ -955,7 +969,7 @@ function PlacarDaPelada() {
 
           {artilharia.length > 0 && (
             <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-              <h2 className="mb-1 text-sm font-bold text-foreground">Artilharia do dia</h2>
+              <h2 className="mb-1 text-sm font-bold text-foreground">{tr("Artilharia do dia")}</h2>
               <ul className="divide-y divide-border">
                 {artilharia.map((l, i) => (
                   <li key={l.memberId} className="flex items-center gap-2 py-2 text-sm">
@@ -975,7 +989,7 @@ function PlacarDaPelada() {
             onClick={() => setFolha({ tipo: "zerar" })}
             className="mx-auto mb-4 flex items-center gap-1.5 py-2 text-xs font-semibold text-muted-foreground"
           >
-            <Trash2 className="size-3.5" /> Recomeçar do zero
+            <Trash2 className="size-3.5" /> {tr("Recomeçar do zero")}
           </button>
         )}
 
@@ -983,7 +997,9 @@ function PlacarDaPelada() {
           <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
             {!jaComecou && !corrigindo && (
               <p className="mb-2 text-center text-xs text-muted-foreground">
-                Dá pra finalizar a partir do horário da pelada ({pelada.horario.slice(0, 5)}).
+                {tr("Dá pra finalizar a partir do horário da pelada ({{valor}}).", {
+                  valor: pelada.horario.slice(0, 5),
+                })}
               </p>
             )}
             <Button
@@ -992,7 +1008,8 @@ function PlacarDaPelada() {
               disabled={!jaComecou}
               onClick={() => setFolha({ tipo: "finalizar" })}
             >
-              <Flag className="mr-2 size-4" /> {corrigindo ? "Salvar correção" : "Finalizar pelada"}
+              <Flag className="mr-2 size-4" />{" "}
+              {corrigindo ? tr("Salvar correção") : tr("Finalizar pelada")}
             </Button>
           </div>
         )}
@@ -1003,7 +1020,7 @@ function PlacarDaPelada() {
             if (!jogo) return null;
             return (
               <Folha
-                titulo={`Editar o jogo ${estado.jogos.indexOf(jogo) + 1}`}
+                titulo={tr("Editar o jogo {{jogo}}", { jogo: estado.jogos.indexOf(jogo) + 1 })}
                 onFechar={() => setFolha(null)}
               >
                 <EditorDeJogo
@@ -1023,36 +1040,52 @@ function PlacarDaPelada() {
           })()}
 
         {folha?.tipo === "zerar" && (
-          <Folha titulo="Recomeçar do zero?" onFechar={() => setFolha(null)}>
+          <Folha titulo={tr("Recomeçar do zero?")} onFechar={() => setFolha(null)}>
             <p className="text-sm text-muted-foreground">
-              Apaga {estado.jogos.length === 1 ? "o jogo" : `os ${estado.jogos.length} jogos`} de
-              hoje, com gols, assistências e cartões. Times, nomes e cores continuam. Como a pelada
-              não foi finalizada, nada disso chegou na tabela da turma.
+              {tr("Apaga")}{" "}
+              {estado.jogos.length === 1
+                ? tr("o jogo")
+                : tr("os {{jogos}} jogos", { jogos: estado.jogos.length })}{" "}
+              {tr(
+                "de hoje, com gols, assistências e cartões. Times, nomes e cores continuam. Como a pelada não foi finalizada, nada disso chegou na tabela da turma.",
+              )}
             </p>
             <Button variant="destructive" className="w-full" onClick={() => void recomecarDoZero()}>
-              Apagar e recomeçar
+              {tr("Apagar e recomeçar")}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-              Cancelar
+              {tr("Cancelar")}
             </Button>
           </Folha>
         )}
 
         {folha?.tipo === "finalizar" && (
           <Folha
-            titulo={corrigindo ? "Salvar a correção?" : "Finalizar a pelada?"}
+            titulo={corrigindo ? tr("Salvar a correção?") : tr("Finalizar a pelada?")}
             onFechar={() => setFolha(null)}
           >
             <p className="text-sm text-muted-foreground">
               {corrigindo
-                ? "Os números da pelada, do ranking da turma e dos jogadores passam a ser os corrigidos. A janela de avaliação e o MVP não mudam."
-                : `Salva ${encerrados.length} ${encerrados.length === 1 ? "jogo" : "jogos"} nas estatísticas da turma e abre as avaliações por 2h.`}
+                ? tr(
+                    "Os números da pelada, do ranking da turma e dos jogadores passam a ser os corrigidos. A janela de avaliação e o MVP não mudam.",
+                  )
+                : tr(
+                    "Salva {{encerrados}} {{jogo}} nas estatísticas da turma e abre as avaliações por 2h.",
+                    {
+                      encerrados: encerrados.length,
+                      jogo: encerrados.length === 1 ? tr("jogo") : tr("jogos"),
+                    },
+                  )}
             </p>
             <Button className="w-full" disabled={salvando} onClick={finalizarPelada}>
-              {salvando ? "Salvando…" : corrigindo ? "Salvar correção" : "Finalizar e ver o resumo"}
+              {salvando
+                ? tr("Salvando…")
+                : corrigindo
+                  ? tr("Salvar correção")
+                  : tr("Finalizar e ver o resumo")}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => setFolha(null)}>
-              {corrigindo ? "Continuar corrigindo" : "Ainda tem jogo"}
+              {corrigindo ? tr("Continuar corrigindo") : tr("Ainda tem jogo")}
             </Button>
           </Folha>
         )}
@@ -1062,7 +1095,7 @@ function PlacarDaPelada() {
 
   const folhaReforco = folha?.tipo === "reforco" && (
     <Folha
-      titulo={`Quem entrou no ${nomeTime(atual.times[folha.lado])}?`}
+      titulo={tr("Quem entrou no {{times}}?", { times: nomeTime(atual.times[folha.lado]) })}
       onFechar={() => setFolha(null)}
     >
       <EntradaDeJogador
@@ -1092,12 +1125,16 @@ function PlacarDaPelada() {
           <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
             <div className="flex items-center justify-between gap-2">
               <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground uppercase">
-                Jogo {estado.jogos.length} · Pênaltis
+                {tr("Jogo {{jogos}} · Pênaltis", { jogos: estado.jogos.length })}
               </span>
               {/* o placar do jogo fica pequeno, só de referência */}
               <span className="truncate text-[11px] font-semibold text-muted-foreground">
-                Tempo normal: {nomeTime(atual.times[0])} {jogoA} × {jogoB}{" "}
-                {nomeTime(atual.times[1])}
+                {tr("Tempo normal: {{times}} {{jogoA}} × {{jogoB}} {{times2}}", {
+                  times: nomeTime(atual.times[0]),
+                  jogoA,
+                  jogoB,
+                  times2: nomeTime(atual.times[1]),
+                })}
               </span>
             </div>
 
@@ -1120,7 +1157,7 @@ function PlacarDaPelada() {
 
             <label className="flex items-center justify-between gap-3 rounded-xl bg-secondary/60 px-3 py-2.5">
               <span className="text-sm font-semibold text-foreground">
-                Contar esses gols na artilharia
+                {tr("Contar esses gols na artilharia")}
               </span>
               <Switch
                 checked={disputa.contaNaArtilharia}
@@ -1130,17 +1167,19 @@ function PlacarDaPelada() {
 
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={cancelarPenaltis}>
-                Voltar pro jogo
+                {tr("Voltar pro jogo")}
               </Button>
               <Button className="flex-[2]" onClick={() => setFolha({ tipo: "fim-dos-penaltis" })}>
-                Encerrar pênaltis
+                {tr("Encerrar pênaltis")}
               </Button>
             </div>
           </section>
 
           <section>
             <p className="mb-2 text-xs text-muted-foreground">
-              Toque em quem bateu e fez. Não tem número certo de cobranças: encerra quando quiser.
+              {tr(
+                "Toque em quem bateu e fez. Não tem número certo de cobranças: encerra quando quiser.",
+              )}
             </p>
             <div className="grid grid-cols-2 gap-3">
               {([0, 1] as const).map((lado) => {
@@ -1195,14 +1234,14 @@ function PlacarDaPelada() {
                         cor.texto,
                       )}
                     >
-                      + Pênalti sem autor
+                      {tr("+ Pênalti sem autor")}
                     </button>
                     <button
                       type="button"
                       onClick={() => setFolha({ tipo: "reforco", lado })}
                       className="w-full rounded-xl border border-border py-2 text-xs font-semibold text-muted-foreground"
                     >
-                      + Entrou alguém
+                      {tr("+ Entrou alguém")}
                     </button>
                   </div>
                 );
@@ -1212,7 +1251,9 @@ function PlacarDaPelada() {
 
           {disputa.gols.length > 0 && (
             <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-              <h2 className="mb-1 text-sm font-bold text-foreground">Pênaltis convertidos</h2>
+              <h2 className="mb-1 text-sm font-bold text-foreground">
+                {tr("Pênaltis convertidos")}
+              </h2>
               <ul className="divide-y divide-border">
                 {[...disputa.gols].reverse().map((g, i) => (
                   <li key={g.id} className="flex items-center gap-2 py-2 text-sm">
@@ -1233,7 +1274,7 @@ function PlacarDaPelada() {
                       onClick={() => apagarPenalti(g.id)}
                       className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                     >
-                      Apagar
+                      {tr("Apagar")}
                     </button>
                   </li>
                 ))}
@@ -1244,16 +1285,23 @@ function PlacarDaPelada() {
 
         {folha?.tipo === "fim-dos-penaltis" && (
           <Folha
-            titulo={`Pênaltis: ${nomeTime(atual.times[0])} ${penA} × ${penB} ${nomeTime(atual.times[1])}`}
+            titulo={tr("Pênaltis: {{times}} {{penA}} × {{penB}} {{times2}}", {
+              times: nomeTime(atual.times[0]),
+              penA,
+              penB,
+              times2: nomeTime(atual.times[1]),
+            })}
             onFechar={() => setFolha(null)}
           >
             {penA === penB ? (
               <>
                 <p className="text-sm text-muted-foreground">
-                  A disputa está empatada. Dá pra continuar batendo, ou decidir aqui quem levou.
+                  {tr(
+                    "A disputa está empatada. Dá pra continuar batendo, ou decidir aqui quem levou.",
+                  )}
                 </p>
                 <Button className="w-full" onClick={() => setFolha(null)}>
-                  Continuar batendo
+                  {tr("Continuar batendo")}
                 </Button>
                 {([0, 1] as const).map((lado) => (
                   <Button
@@ -1262,20 +1310,22 @@ function PlacarDaPelada() {
                     className="w-full"
                     onClick={() => encerrarJogo(lado)}
                   >
-                    {nomeTime(atual.times[lado])} venceu
+                    {tr("{{times}} venceu", { times: nomeTime(atual.times[lado]) })}
                   </Button>
                 ))}
                 <Button variant="outline" className="w-full" onClick={() => encerrarJogo(null)}>
-                  Ficou no empate
+                  {tr("Ficou no empate")}
                 </Button>
               </>
             ) : (
               <>
                 <Button className="w-full" onClick={() => encerrarJogo(penA > penB ? 0 : 1)}>
-                  Encerrar · {nomeTime(atual.times[penA > penB ? 0 : 1])} venceu nos pênaltis
+                  {tr("Encerrar · {{times}} venceu nos pênaltis", {
+                    times: nomeTime(atual.times[penA > penB ? 0 : 1]),
+                  })}
                 </Button>
                 <Button variant="ghost" className="w-full" onClick={() => setFolha(null)}>
-                  Ainda tem cobrança
+                  {tr("Ainda tem cobrança")}
                 </Button>
               </>
             )}
@@ -1314,10 +1364,16 @@ function PlacarDaPelada() {
         <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-bold text-primary-foreground uppercase">
-              Jogo {estado.jogos.length} · {atual.tempo}º tempo
+              {tr("Jogo {{jogos}} · {{tempo}}º tempo", {
+                jogos: estado.jogos.length,
+                tempo: atual.tempo,
+              })}
             </span>
             <span className="text-[11px] font-semibold text-muted-foreground uppercase">
-              {pelada.minutos_tempo} min{pelada.gols_limite ? ` ou ${pelada.gols_limite} gols` : ""}
+              {tr("{{minutos_tempo}} min", { minutos_tempo: pelada.minutos_tempo })}
+              {pelada.gols_limite
+                ? tr(" ou {{gols_limite}} gols", { gols_limite: pelada.gols_limite })
+                : ""}
             </span>
           </div>
 
@@ -1354,19 +1410,25 @@ function PlacarDaPelada() {
                 </span>
               )}
               <span className="mt-1 text-[11px] font-semibold text-muted-foreground uppercase">
-                {rodando ? (estourou ? "Acréscimo" : "Rolando") : ms > 0 ? "Pausado" : "Pronto"}
+                {rodando
+                  ? estourou
+                    ? tr("Acréscimo")
+                    : tr("Rolando")
+                  : ms > 0
+                    ? tr("Pausado")
+                    : tr("Pronto")}
               </span>
             </div>
             <div className="flex w-36 flex-col gap-2">
               <Button className="flex-1" onClick={alternarRelogio}>
                 {rodando ? (
                   <>
-                    <Pause className="mr-1 size-4" /> Pausar
+                    <Pause className="mr-1 size-4" /> {tr("Pausar")}
                   </>
                 ) : (
                   <>
                     <Play className="mr-1 size-4" />{" "}
-                    {ms > 0 ? "Continuar" : `Iniciar ${atual.tempo}º T`}
+                    {ms > 0 ? tr("Continuar") : tr("Iniciar {{tempo}}º T", { tempo: atual.tempo })}
                   </>
                 )}
               </Button>
@@ -1376,7 +1438,9 @@ function PlacarDaPelada() {
                 data-tour="placar-encerrar"
                 onClick={() => (ultimoTempo ? setFolha({ tipo: "encerrar" }) : proximoTempo())}
               >
-                {ultimoTempo ? "Encerrar jogo" : `Ir p/ ${atual.tempo + 1}º T`}
+                {ultimoTempo
+                  ? tr("Encerrar jogo")
+                  : tr("Ir p/ {{tempo}}º T", { tempo: atual.tempo + 1 })}
               </Button>
             </div>
           </div>
@@ -1385,7 +1449,7 @@ function PlacarDaPelada() {
         <TourDoPlacar />
         <section data-tour="placar-jogadores">
           <p className="mb-2 text-xs text-muted-foreground">
-            Toque no nome de quem fez o gol. O + marca assistência, defesa épica e cartão.
+            {tr("Toque no nome de quem fez o gol. O + marca assistência, defesa épica e cartão.")}
           </p>
           <div className="grid grid-cols-2 gap-3">
             {([0, 1] as const).map((lado) => {
@@ -1442,7 +1506,9 @@ function PlacarDaPelada() {
                         </button>
                         <button
                           type="button"
-                          aria-label={`Outro lance de ${nomeJogador(memberId)}`}
+                          aria-label={tr("Outro lance de {{memberId}}", {
+                            memberId: nomeJogador(memberId),
+                          })}
                           onClick={() => setFolha({ tipo: "lance", lado, memberId })}
                           className={cn(
                             "flex w-10 shrink-0 items-center justify-center rounded-r-[10px] border-l-2 active:opacity-60",
@@ -1464,14 +1530,14 @@ function PlacarDaPelada() {
                       cor.texto,
                     )}
                   >
-                    + Gol sem autor / contra
+                    {tr("+ Gol sem autor / contra")}
                   </button>
                   <button
                     type="button"
                     onClick={() => setFolha({ tipo: "reforco", lado })}
                     className="w-full rounded-xl border border-border py-2 text-xs font-semibold text-muted-foreground"
                   >
-                    + Entrou alguém
+                    {tr("+ Entrou alguém")}
                   </button>
                 </div>
               );
@@ -1481,14 +1547,14 @@ function PlacarDaPelada() {
 
         {historico.length > 0 && (
           <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-            <h2 className="mb-1 text-sm font-bold text-foreground">Lances</h2>
+            <h2 className="mb-1 text-sm font-bold text-foreground">{tr("Lances")}</h2>
             <ul className="divide-y divide-border">
               {historico.map((g) => (
                 <li key={g.id} className="flex items-center gap-2 py-2 text-sm">
                   <span className="w-10 font-extrabold tabular-nums">
                     {g.minuto}'
                     <span className="block text-[10px] font-medium text-muted-foreground">
-                      {g.tempo}º T
+                      {tr("{{tempo}}º T", { tempo: g.tempo })}
                     </span>
                   </span>
                   <span
@@ -1503,7 +1569,7 @@ function PlacarDaPelada() {
                       {g.tipo !== "gol" && (
                         <span className={cn("size-2 rounded-sm", COR_DO_LANCE[g.tipo])} />
                       )}
-                      {g.tipo === "gol" ? "Gol" : NOME_DO_LANCE[g.tipo]}
+                      {g.tipo === "gol" ? tr("Gol") : tr(NOME_DO_LANCE[g.tipo])}
                     </span>
                   </span>
                   {g.tipo === "gol" && (
@@ -1512,7 +1578,7 @@ function PlacarDaPelada() {
                       onClick={() => setFolha({ tipo: "autor", golId: g.id })}
                       className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                     >
-                      Trocar
+                      {tr("Trocar")}
                     </button>
                   )}
                   <button
@@ -1520,7 +1586,7 @@ function PlacarDaPelada() {
                     onClick={() => (g.tipo === "gol" ? apagarGol(g.id) : apagarLance(g.id))}
                     className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                   >
-                    Apagar
+                    {tr("Apagar")}
                   </button>
                 </li>
               ))}
@@ -1535,11 +1601,13 @@ function PlacarDaPelada() {
           <div className="w-full max-w-[456px] space-y-2 rounded-2xl bg-primary p-3 shadow-[var(--shadow-float)]">
             <div className="flex items-center justify-between gap-2">
               <p className="min-w-0 truncate text-sm font-bold text-primary-foreground">
-                Assistência no gol de {nomeJogador(golDaFaixa.memberId)}?
+                {tr("Assistência no gol de {{memberId}}?", {
+                  memberId: nomeJogador(golDaFaixa.memberId),
+                })}
               </p>
               <button
                 type="button"
-                aria-label="Sem assistência"
+                aria-label={tr("Sem assistência")}
                 onClick={() => setGolRecente(null)}
                 className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary-foreground/15 text-primary-foreground"
               >
@@ -1573,7 +1641,7 @@ function PlacarDaPelada() {
             onClick={silenciar}
             className="w-full max-w-[448px] animate-pulse rounded-2xl bg-destructive py-6 text-xl font-black text-destructive-foreground uppercase shadow-[var(--shadow-float)]"
           >
-            Fim do {atual.tempo}º tempo · Parar alarme
+            {tr("Fim do {{tempo}}º tempo · Parar alarme", { tempo: atual.tempo })}
           </button>
         </div>
       )}
@@ -1585,33 +1653,37 @@ function PlacarDaPelada() {
         >
           {golsA === golsB ? (
             <>
-              <p className="text-sm text-muted-foreground">Terminou empatado. Quem levou?</p>
+              <p className="text-sm text-muted-foreground">
+                {tr("Terminou empatado. Quem levou?")}
+              </p>
               {([0, 1] as const).map((lado) => (
                 <Button key={lado} className="w-full" onClick={() => encerrarJogo(lado)}>
-                  {nomeTime(atual.times[lado])} venceu
+                  {tr("{{times}} venceu", { times: nomeTime(atual.times[lado]) })}
                 </Button>
               ))}
               <Button variant="secondary" className="w-full" onClick={irProsPenaltis}>
-                Ir pros pênaltis
+                {tr("Ir pros pênaltis")}
               </Button>
               <Button variant="outline" className="w-full" onClick={() => encerrarJogo(null)}>
-                Ficou no empate
+                {tr("Ficou no empate")}
               </Button>
             </>
           ) : (
             <Button className="w-full" onClick={() => encerrarJogo(golsA > golsB ? 0 : 1)}>
-              Encerrar jogo · {nomeTime(atual.times[golsA > golsB ? 0 : 1])} venceu
+              {tr("Encerrar jogo · {{times}} venceu", {
+                times: nomeTime(atual.times[golsA > golsB ? 0 : 1]),
+              })}
             </Button>
           )}
           <Button variant="ghost" className="w-full" onClick={() => setFolha(null)}>
-            Voltar pro jogo
+            {tr("Voltar pro jogo")}
           </Button>
         </Folha>
       )}
 
       {golEmEdicao && (
         <Folha
-          titulo={`Quem fez o gol dos ${golEmEdicao.minuto}'?`}
+          titulo={tr("Quem fez o gol dos {{minuto}}'?", { minuto: golEmEdicao.minuto })}
           onFechar={() => setFolha(null)}
         >
           <div className="grid grid-cols-2 gap-3">
@@ -1647,7 +1719,7 @@ function PlacarDaPelada() {
                       cor.texto,
                     )}
                   >
-                    Sem autor / contra
+                    {tr("Sem autor / contra")}
                   </button>
                 </div>
               );
@@ -1658,27 +1730,32 @@ function PlacarDaPelada() {
 
       {folha?.tipo === "lance" && folha.trocando && (
         <Folha
-          titulo={`${nomeJogador(folha.memberId)} pro ${nomeTime(atual.times[folha.lado === 0 ? 1 : 0])}`}
+          titulo={tr("{{memberId}} pro {{times}}", {
+            memberId: nomeJogador(folha.memberId),
+            times: nomeTime(atual.times[folha.lado === 0 ? 1 : 0]),
+          })}
           onFechar={() => setFolha(null)}
         >
           <p className="text-sm text-muted-foreground">
-            Os gols que ele já fez continuam valendo pro time em que saíram: o placar não muda.
+            {tr(
+              "Os gols que ele já fez continuam valendo pro time em que saíram: o placar não muda.",
+            )}
           </p>
           <Button
             className="w-full"
             onClick={() => void passarProOutroLado(folha.memberId, folha.lado, false)}
           >
-            Só neste jogo
+            {tr("Só neste jogo")}
           </Button>
           <Button
             variant="outline"
             className="w-full"
             onClick={() => void passarProOutroLado(folha.memberId, folha.lado, true)}
           >
-            Daqui pra frente
+            {tr("Daqui pra frente")}
           </Button>
           <p className="text-xs text-muted-foreground">
-            “Daqui pra frente” também muda o time dele nos próximos jogos de hoje.
+            {tr("“Daqui pra frente” também muda o time dele nos próximos jogos de hoje.")}
           </p>
         </Folha>
       )}
@@ -1691,10 +1768,10 @@ function PlacarDaPelada() {
             className="flex min-h-12 w-full items-center gap-2.5 rounded-xl border-2 border-border bg-background px-3 text-left text-sm font-bold text-foreground active:scale-[0.97]"
           >
             <ArrowLeftRight className="size-5 shrink-0 text-muted-foreground" />
-            Passar pro {nomeTime(atual.times[folha.lado === 0 ? 1 : 0])}
+            {tr("Passar pro {{times}}", { times: nomeTime(atual.times[folha.lado === 0 ? 1 : 0]) })}
           </button>
           <p className="text-sm text-muted-foreground">
-            Ou marque um lance. Gol é só tocar no nome dele, direto na lista.
+            {tr("Ou marque um lance. Gol é só tocar no nome dele, direto na lista.")}
           </p>
           <div className="grid grid-cols-2 gap-2">
             {TIPOS_DE_LANCE.map((tipo) => (
@@ -1709,7 +1786,7 @@ function PlacarDaPelada() {
                 )}
               >
                 <span className={cn("size-5 shrink-0 rounded", COR_DO_LANCE[tipo])} />
-                {NOME_DO_LANCE[tipo]}
+                {tr(NOME_DO_LANCE[tipo])}
               </button>
             ))}
           </div>
@@ -1718,7 +1795,7 @@ function PlacarDaPelada() {
 
       {folha?.tipo === "goleiro" && (
         <Folha
-          titulo={`Goleiro do ${nomeTime(atual.times[folha.lado])}`}
+          titulo={tr("Goleiro do {{times}}", { times: nomeTime(atual.times[folha.lado]) })}
           onFechar={() => setFolha(null)}
         >
           <EscolhaDeGoleiro
@@ -1749,7 +1826,9 @@ function BotaoGoleiro({ nome, onClick }: { nome: string | null; onClick: () => v
       className="flex w-full items-center gap-1 truncate rounded-lg border border-dashed border-border px-2 py-1 text-left text-[11px] font-semibold text-muted-foreground"
     >
       <span aria-hidden>🧤</span>
-      <span className="truncate">{nome ? `Goleiro: ${nome}` : "Goleiro: revezamento"}</span>
+      <span className="truncate">
+        {nome ? tr("Goleiro: {{nome}}", { nome }) : tr("Goleiro: revezamento")}
+      </span>
     </button>
   );
 }
@@ -1779,14 +1858,15 @@ function EscolhaDeGoleiro({
         atual === memberId ? cn(cor.solido, cor.sobre) : cn(cor.fundo, "text-foreground"),
       )}
     >
-      {memberId ? nomeJogador(memberId) : "Revezamento"}
+      {memberId ? nomeJogador(memberId) : tr("Revezamento")}
     </button>
   );
   return (
     <>
       <p className="text-sm text-muted-foreground">
-        Os gols que o time levar contam na média de quem ficou no gol. Se revezaram, não conta pra
-        ninguém.
+        {tr(
+          "Os gols que o time levar contam na média de quem ficou no gol. Se revezaram, não conta pra ninguém.",
+        )}
       </p>
       <div className="grid grid-cols-2 gap-1.5">
         {jogadores.map(botao)}
@@ -1806,7 +1886,7 @@ function SelosDeLance({ lances }: { lances: { tipo: TipoDeLance }[] }) {
         return vezes > 0 ? (
           <span
             key={tipo}
-            title={NOME_DO_LANCE[tipo]}
+            title={tr(NOME_DO_LANCE[tipo])}
             className={cn(
               "rounded px-1 text-[10px] leading-4 font-black text-white",
               COR_DO_LANCE[tipo],
@@ -1880,7 +1960,7 @@ function EditorDeJogo({
 
   const voltar = (
     <Button variant="outline" className="w-full" onClick={() => setModo(null)}>
-      Voltar
+      {tr("Voltar")}
     </Button>
   );
 
@@ -1969,7 +2049,9 @@ function EditorDeJogo({
     return (
       <>
         <p className="text-sm text-muted-foreground">
-          Quem jogou no {nomeTime(jogo.times[modo.lado])} e não foi marcado?
+          {tr("Quem jogou no {{times}} e não foi marcado?", {
+            times: nomeTime(jogo.times[modo.lado]),
+          })}
         </p>
         <EntradaDeJogador
           matchId={matchId}
@@ -2030,7 +2112,7 @@ function EditorDeJogo({
             cor.sobre,
           )}
         >
-          ⚽ Gol
+          {tr("⚽ Gol")}
         </button>
         <div className="grid grid-cols-2 gap-2">
           {TIPOS_DE_LANCE.map((tipo) => (
@@ -2048,7 +2130,7 @@ function EditorDeJogo({
               )}
             >
               <span className={cn("size-5 shrink-0 rounded", COR_DO_LANCE[tipo])} />
-              {NOME_DO_LANCE[tipo]}
+              {tr(NOME_DO_LANCE[tipo])}
             </button>
           ))}
         </div>
@@ -2062,7 +2144,9 @@ function EditorDeJogo({
             }}
           >
             <ArrowLeftRight className="mr-1.5 size-4 shrink-0" />
-            <span className="truncate">Pro {nomeTime(jogo.times[outro(lado)])}</span>
+            <span className="truncate">
+              {tr("Pro {{times}}", { times: nomeTime(jogo.times[outro(lado)]) })}
+            </span>
           </Button>
           <Button
             variant="outline"
@@ -2071,7 +2155,7 @@ function EditorDeJogo({
               setModo(null);
             }}
           >
-            <X className="mr-1.5 size-4" /> Tirar do jogo
+            <X className="mr-1.5 size-4" /> {tr("Tirar do jogo")}
           </Button>
         </div>
         {voltar}
@@ -2087,8 +2171,9 @@ function EditorDeJogo({
     return (
       <>
         <p className="text-sm text-muted-foreground">
-          Assistência de <span className="font-bold text-foreground">{nomeJogador(memberId)}</span>{" "}
-          em qual gol?
+          {tr("Assistência de")}{" "}
+          <span className="font-bold text-foreground">{nomeJogador(memberId)}</span>{" "}
+          {tr("em qual gol?")}
         </p>
         <div className="space-y-1.5">
           {doTime.map((g, i) =>
@@ -2104,7 +2189,9 @@ function EditorDeJogo({
                 )}
               >
                 <span className="truncate">⚽ {nomeJogador(g.memberId)}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{i + 1}º gol</span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {tr("{{i}}º gol", { i: i + 1 })}
+                </span>
               </button>
             ),
           )}
@@ -2114,7 +2201,7 @@ function EditorDeJogo({
           className="w-full"
           onClick={() => novoLance("assistencia", lado, memberId)}
         >
-          Não lembro o gol
+          {tr("Não lembro o gol")}
         </Button>
         {voltar}
       </>
@@ -2131,11 +2218,11 @@ function EditorDeJogo({
       <>
         {modo.novo && (
           <p className={cn("text-base font-extrabold", cor.texto)}>
-            ⚽ Gol de {nomeJogador(gol.memberId)}!
+            {tr("⚽ Gol de {{memberId}}!", { memberId: nomeJogador(gol.memberId) })}
           </p>
         )}
         <p className="text-sm text-muted-foreground">
-          Teve assistência no gol de{" "}
+          {tr("Teve assistência no gol de")}{" "}
           <span className="font-bold text-foreground">{nomeJogador(gol.memberId)}</span>?
         </p>
         <div className="grid grid-cols-2 gap-1.5">
@@ -2148,7 +2235,7 @@ function EditorDeJogo({
           className="w-full"
           onClick={() => definirAssistencia(gol.id, null)}
         >
-          Sem assistência
+          {tr("Sem assistência")}
         </Button>
         {!modo.novo && voltar}
       </>
@@ -2179,7 +2266,9 @@ function EditorDeJogo({
     return (
       <>
         <p className="text-sm text-muted-foreground">
-          {golEmEdicao ? "Quem fez esse gol" : "Quem fez o gol"} do{" "}
+          {tr("{{quem}} do", {
+            quem: golEmEdicao ? tr("Quem fez esse gol") : tr("Quem fez o gol"),
+          })}{" "}
           <span className={cn("font-bold", corDoGol.texto)}>{nomeTime(jogo.times[ladoDoGol])}</span>
           ?
         </p>
@@ -2187,12 +2276,12 @@ function EditorDeJogo({
           {jogo.lados[ladoDoGol].map((m) =>
             botaoDeJogador(m, corDoGol, escolhido(m), () => escolher(m)),
           )}
-          {botaoDeJogador(null, corDoGol, escolhido(null), () => escolher(null), "Sem autor")}
+          {botaoDeJogador(null, corDoGol, escolhido(null), () => escolher(null), tr("Sem autor"))}
         </div>
         {jogo.lados[outroLado].length > 0 && (
           <>
             <p className="text-xs font-semibold text-muted-foreground">
-              Gol contra · jogador do{" "}
+              {tr("Gol contra · jogador do")}{" "}
               <span className={cn("font-bold", corDoOutro.texto)}>
                 {nomeTime(jogo.times[outroLado])}
               </span>
@@ -2206,7 +2295,9 @@ function EditorDeJogo({
         )}
         {golEmEdicao && (
           <p className="text-xs text-muted-foreground">
-            O gol continua do {nomeTime(jogo.times[ladoDoGol])}: o placar não muda.
+            {tr("O gol continua do {{times}}: o placar não muda.", {
+              times: nomeTime(jogo.times[ladoDoGol]),
+            })}
           </p>
         )}
         {voltar}
@@ -2231,11 +2322,11 @@ function EditorDeJogo({
           </span>
         ))}
         <span className="order-2 text-3xl font-black text-foreground tabular-nums">
-          {placar[0]} × {placar[1]}
+          {`${placar[0]} × ${placar[1]}`}
         </span>
       </div>
       <p className="text-xs text-muted-foreground">
-        Toque no jogador pra marcar gol, assistência, defesa ou cartão.
+        {tr("Toque no jogador pra marcar gol, assistência, defesa ou cartão.")}
       </p>
       <div className="grid grid-cols-2 gap-3">
         {([0, 1] as const).map((lado) => {
@@ -2293,7 +2384,7 @@ function EditorDeJogo({
                 onClick={() => setModo({ tipo: "novo-gol", lado })}
                 className={cn("w-full rounded-xl py-2.5 text-xs font-bold", cor.solido, cor.sobre)}
               >
-                + Gol do {nomeTime(jogo.times[lado])}
+                {tr("+ Gol do {{times}}", { times: nomeTime(jogo.times[lado]) })}
               </button>
               <button
                 type="button"
@@ -2304,7 +2395,7 @@ function EditorDeJogo({
                   cor.texto,
                 )}
               >
-                + Adicionar jogador
+                {tr("+ Adicionar jogador")}
               </button>
             </div>
           );
@@ -2313,7 +2404,7 @@ function EditorDeJogo({
 
       {gols.length > 0 && (
         <div>
-          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Gols</p>
+          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">{tr("Gols")}</p>
           <ul className="divide-y divide-border">
             {gols.map((g) => {
               const assistencia = assistenciaDoGol(g.id);
@@ -2344,7 +2435,9 @@ function EditorDeJogo({
                           assistencia ? "text-muted-foreground" : "font-semibold text-primary",
                         )}
                       >
-                        {assistencia ? `🅰️ ${nomeJogador(assistencia.memberId)}` : "+ Assistência"}
+                        {assistencia
+                          ? `🅰️ ${nomeJogador(assistencia.memberId)}`
+                          : tr("+ Assistência")}
                       </button>
                     )}
                   </span>
@@ -2353,14 +2446,14 @@ function EditorDeJogo({
                     onClick={() => setModo({ tipo: "autor", golId: g.id })}
                     className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                   >
-                    Autor
+                    {tr("Autor")}
                   </button>
                   <button
                     type="button"
                     onClick={() => apagarGol(g.id)}
                     className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                   >
-                    Apagar
+                    {tr("Apagar")}
                   </button>
                 </li>
               );
@@ -2371,14 +2464,18 @@ function EditorDeJogo({
 
       {outrosLances.length > 0 && (
         <div>
-          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">Outros lances</p>
+          <p className="mb-1 text-xs font-bold text-muted-foreground uppercase">
+            {tr("Outros lances")}
+          </p>
           <ul className="divide-y divide-border">
             {outrosLances.map((l) => (
               <li key={l.id} className="flex items-center gap-2 py-2 text-sm">
                 <span className={cn("size-3 shrink-0 rounded", COR_DO_LANCE[l.tipo])} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{nomeJogador(l.memberId)}</span>
-                  <span className="text-[11px] text-muted-foreground">{NOME_DO_LANCE[l.tipo]}</span>
+                  <span className="text-[11px] text-muted-foreground">
+                    {tr(NOME_DO_LANCE[l.tipo])}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -2390,7 +2487,7 @@ function EditorDeJogo({
                   }
                   className="rounded-lg border border-border px-2 py-1 text-xs font-semibold"
                 >
-                  Apagar
+                  {tr("Apagar")}
                 </button>
               </li>
             ))}
@@ -2399,7 +2496,7 @@ function EditorDeJogo({
       )}
 
       <Button className="w-full" onClick={onPronto}>
-        Pronto
+        {tr("Pronto")}
       </Button>
     </>
   );

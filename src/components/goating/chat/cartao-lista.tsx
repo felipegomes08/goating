@@ -8,6 +8,7 @@ import {
 } from "@/hooks/use-lista-da-pelada";
 import { cn } from "@/lib/utils";
 import { quandoDaPelada } from "@/lib/quando-da-pelada";
+import { tr } from "@/lib/idioma";
 
 /**
  * Cartão da lista de confirmação no chat: a pelada, quem vai, quem não vai e quem ainda não
@@ -34,7 +35,7 @@ export function CartaoLista({
   if (!lista.data) {
     return (
       <div className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground shadow-sm">
-        Essa pelada não existe mais.
+        {tr("Essa pelada não existe mais.")}
       </div>
     );
   }
@@ -57,8 +58,10 @@ export function CartaoLista({
     <div className="w-full overflow-hidden rounded-2xl border border-primary/15 bg-card shadow-sm">
       <div className="bg-primary px-4 py-3">
         <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-mint uppercase">
-          <ClipboardList className="size-3.5" /> Lista da pelada
-          {encerrada && <span className="ml-1 text-primary-foreground/60">· encerrada</span>}
+          <ClipboardList className="size-3.5" /> {tr("Lista da pelada")}
+          {encerrada && (
+            <span className="ml-1 text-primary-foreground/60">{tr("· encerrada")}</span>
+          )}
         </p>
         <Link
           to="/pelada/$id"
@@ -80,9 +83,9 @@ export function CartaoLista({
         <div>
           <div className="flex items-baseline justify-between text-xs">
             <span className="font-extrabold text-foreground">
-              {pelada.confirmados}/{pelada.vagas} confirmados
+              {pelada.confirmados}/{pelada.vagas} {tr("confirmados")}
             </span>
-            {lotou && <span className="font-bold text-destructive">Lotou</span>}
+            {lotou && <span className="font-bold text-destructive">{tr("Lotou")}</span>}
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
             <div
@@ -97,8 +100,8 @@ export function CartaoLista({
         {fechada ? (
           <p className="rounded-xl bg-secondary/60 px-3 py-2 text-center text-xs font-semibold text-muted-foreground">
             {pelada.comecou
-              ? "A pelada já começou: a lista fechou."
-              : "Lista encerrada pelo organizador. Dá pra confirmar na tela da pelada."}
+              ? tr("A pelada já começou: a lista fechou.")
+              : tr("Lista encerrada pelo organizador. Dá pra confirmar na tela da pelada.")}
           </p>
         ) : respondida && !mudando ? (
           <MinhaResposta resposta={minha} onMudar={() => setMudando(true)} />
@@ -113,11 +116,16 @@ export function CartaoLista({
         )}
         {minha === "pendente" && !fechada && (
           <p className="text-center text-[11px] text-muted-foreground">
-            Seu pedido está esperando o organizador. Toque em "Vou" pra entrar direto.
+            {tr('Seu pedido está esperando o organizador. Toque em "Vou" pra entrar direto.')}
           </p>
         )}
 
-        <Grupo titulo="Vão" pessoas={[...vao, ...pendentes]} userId={userId} cor="text-primary" />
+        <Grupo
+          titulo={tr("Vão")}
+          pessoas={[...vao, ...pendentes]}
+          userId={userId}
+          cor="text-primary"
+        />
 
         <button
           type="button"
@@ -125,16 +133,19 @@ export function CartaoLista({
           className="flex w-full items-center justify-between text-xs font-bold text-muted-foreground"
         >
           <span>
-            {naoVao.length} não {naoVao.length === 1 ? "vai" : "vão"} · {semResposta.length} sem
-            resposta
+            {tr("{{naoVao}} não {{vai}} · {{semResposta}} sem resposta", {
+              naoVao: naoVao.length,
+              vai: naoVao.length === 1 ? tr("vai") : tr("vão"),
+              semResposta: semResposta.length,
+            })}
           </span>
           <ChevronDown className={cn("size-4 transition-transform", abertos && "rotate-180")} />
         </button>
         {abertos && (
           <>
-            <Grupo titulo="Não vão" pessoas={naoVao} userId={userId} cor="text-destructive" />
+            <Grupo titulo={tr("Não vão")} pessoas={naoVao} userId={userId} cor="text-destructive" />
             <Grupo
-              titulo="Sem resposta"
+              titulo={tr("Sem resposta")}
               pessoas={semResposta}
               userId={userId}
               cor="text-muted-foreground"
@@ -171,14 +182,14 @@ export function MinhaResposta({
         ) : (
           <X className="size-4" strokeWidth={3} />
         )}
-        {vai ? "Você vai" : "Você não vai"}
+        {vai ? tr("Você vai") : tr("Você não vai")}
       </span>
       <button
         type="button"
         onClick={onMudar}
         className="text-xs font-semibold text-muted-foreground underline"
       >
-        Mudar resposta
+        {tr("Mudar resposta")}
       </button>
     </div>
   );
@@ -213,7 +224,7 @@ export function BotoesDaResposta({
           )}
         >
           <Check className="size-4" strokeWidth={3} />
-          {respondendo === true ? "..." : lotou && minha !== "vou" ? "Lotou" : "Vou"}
+          {respondendo === true ? "..." : lotou && minha !== "vou" ? tr("Lotou") : tr("Vou")}
         </button>
         <button
           type="button"
@@ -225,7 +236,7 @@ export function BotoesDaResposta({
           )}
         >
           <X className="size-4" strokeWidth={3} />
-          {respondendo === false ? "..." : "Não vou"}
+          {respondendo === false ? "..." : tr("Não vou")}
         </button>
       </div>
       {onCancelar && (
@@ -234,7 +245,7 @@ export function BotoesDaResposta({
           onClick={onCancelar}
           className="w-full text-center text-xs font-semibold text-muted-foreground underline"
         >
-          Deixar como está
+          {tr("Deixar como está")}
         </button>
       )}
     </div>
@@ -270,7 +281,7 @@ function Grupo({
             {titulo === "Vão" && <span className="mr-1 text-muted-foreground">{i + 1}.</span>}
             {p.nome.split(" ")[0]}
             {p.resposta === "pendente" && (
-              <span className="ml-1 text-muted-foreground">(pedido)</span>
+              <span className="ml-1 text-muted-foreground">{tr("(pedido)")}</span>
             )}
           </li>
         ))}

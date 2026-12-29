@@ -11,6 +11,7 @@ import {
   compartilharImagemDosGoleiros,
   compartilharTextoDosGoleiros,
 } from "@/lib/placar/goleiros-compartilhar";
+import { tr } from "@/lib/idioma";
 
 /** "Texto" e "Compartilhar tabela" dos goleiros da liga, na ordem que está na tela. */
 export function CompartilharGoleiros({
@@ -34,25 +35,25 @@ export function CompartilharGoleiros({
   async function texto() {
     const resultado = await compartilharTextoDosGoleiros(
       `${liga} · ${turma}`,
-      `Goleiros · ${periodo} · por ${coluna?.nome ?? "média"}`,
+      tr("Goleiros · {{periodo}} · por {{nome}}", { periodo, nome: tr(coluna?.nome ?? "média") }),
       linhas,
     );
-    if (resultado === "copiado") toast.success("Goleiros copiados. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Goleiros copiados. Cola no grupo!"));
   }
 
   async function imagem() {
     setGerando(true);
     try {
       const resultado = await compartilharImagemDosGoleiros({
-        etiqueta: "GOLEIROS DA LIGA",
+        etiqueta: tr("GOLEIROS DA LIGA"),
         titulo: liga,
         periodo: `${turma} · ${periodo}`,
         ordem,
         linhas,
       });
-      if (resultado === "baixado") toast.success("Imagem baixada. Manda no grupo!");
+      if (resultado === "baixado") toast.success(tr("Imagem baixada. Manda no grupo!"));
     } catch {
-      toast.error("Não deu pra gerar a imagem.");
+      toast.error(tr("Não deu pra gerar a imagem."));
     } finally {
       setGerando(false);
     }
@@ -61,7 +62,7 @@ export function CompartilharGoleiros({
   return (
     <div className="flex gap-2">
       <Button variant="outline" className="flex-1" onClick={() => void texto()}>
-        <Share2 className="mr-2 size-4" /> Texto
+        <Share2 className="mr-2 size-4" /> {tr("Texto")}
       </Button>
       <Button className="flex-[1.6]" disabled={gerando} onClick={() => void imagem()}>
         {gerando ? (
@@ -69,7 +70,7 @@ export function CompartilharGoleiros({
         ) : (
           <ImageIcon className="mr-2 size-4" />
         )}
-        Compartilhar tabela
+        {tr("Compartilhar tabela")}
       </Button>
     </div>
   );

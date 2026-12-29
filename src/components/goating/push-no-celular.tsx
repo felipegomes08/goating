@@ -3,6 +3,7 @@ import { useRouter } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { useSession } from "@/hooks/use-session";
 import { ligarPushNoApp, noApp } from "@/lib/nativo";
+import { tr } from "@/lib/idioma";
 
 /**
  * Dentro do app de celular, com alguém logado: pede permissão pros avisos, registra o
@@ -22,7 +23,7 @@ export function PushNoCelular() {
         toast(aviso.titulo, {
           description: aviso.corpo,
           ...(aviso.link
-            ? { action: { label: "Ver", onClick: () => router.history.push(aviso.link!) } }
+            ? { action: { label: tr("Ver"), onClick: () => router.history.push(aviso.link!) } }
             : {}),
         });
       },

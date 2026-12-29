@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { CORES_TIME, corDoTime, nomeDoTime } from "@/lib/placar/estado";
+import { tr } from "@/lib/idioma";
 
 /**
  * Folha pra dar nome e cor de colete a cada time ("Roxo" e "Vermelho", "Casados" e
@@ -29,7 +30,9 @@ export function FolhaTimes({
   );
   const [salvando, setSalvando] = useState(false);
 
-  const limpos = rascunho.map((t, i) => t.nome.replace(/\s+/g, " ").trim() || `Time ${i + 1}`);
+  const limpos = rascunho.map(
+    (t, i) => t.nome.replace(/\s+/g, " ").trim() || tr("Time {{n}}", { n: i + 1 }),
+  );
   const repetido = limpos.find(
     (n, i) => limpos.findIndex((m) => m.toLowerCase() === n.toLowerCase()) !== i,
   );
@@ -58,13 +61,13 @@ export function FolhaTimes({
     >
       <div
         role="dialog"
-        aria-label="Nome e cor dos times"
+        aria-label={tr("Nome e cor dos times")}
         className="max-h-[90dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <div>
-          <h2 className="text-lg font-extrabold text-foreground">Nome e cor dos times</h2>
+          <h2 className="text-lg font-extrabold text-foreground">{tr("Nome e cor dos times")}</h2>
           <p className="text-xs text-muted-foreground">
-            Use a cor dos coletes do dia. Aparece nos times, no placar e no resumo.
+            {tr("Use a cor dos coletes do dia. Aparece nos times, no placar e no resumo.")}
           </p>
         </div>
 
@@ -78,15 +81,15 @@ export function FolhaTimes({
               <Input
                 value={t.nome}
                 maxLength={20}
-                placeholder={`Time ${i + 1}`}
+                placeholder={tr("Time {{n}}", { n: i + 1 })}
                 onChange={(e) => mudar(i, { nome: e.target.value })}
-                aria-label={`Nome do time ${i + 1}`}
+                aria-label={tr("Nome do time {{i}}", { i: i + 1 })}
                 className="bg-card font-bold"
               />
               <div
                 className="flex flex-wrap gap-2"
                 role="radiogroup"
-                aria-label={`Cor do time ${i + 1}`}
+                aria-label={tr("Cor do time {{i}}", { i: i + 1 })}
               >
                 {CORES_TIME.map((c) => (
                   <button
@@ -94,8 +97,8 @@ export function FolhaTimes({
                     type="button"
                     role="radio"
                     aria-checked={t.cor === c.id}
-                    aria-label={c.rotulo}
-                    title={c.rotulo}
+                    aria-label={tr(c.rotulo)}
+                    title={tr(c.rotulo)}
                     onClick={() => mudar(i, { cor: c.id })}
                     className={cn(
                       "flex size-8 items-center justify-center rounded-full ring-1 ring-black/15 ring-inset",
@@ -113,16 +116,18 @@ export function FolhaTimes({
 
         {repetido && (
           <p className="text-xs font-medium text-destructive">
-            Dois times com o nome “{repetido}”. Dê um nome diferente pra cada um.
+            {tr("Dois times com o nome “{{repetido}}”. Dê um nome diferente pra cada um.", {
+              repetido,
+            })}
           </p>
         )}
 
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onFechar}>
-            Cancelar
+            {tr("Cancelar")}
           </Button>
           <Button className="flex-1" disabled={!!repetido || salvando} onClick={salvar}>
-            {salvando ? "Salvando..." : "Salvar"}
+            {salvando ? tr("Salvando...") : tr("Salvar")}
           </Button>
         </div>
       </div>

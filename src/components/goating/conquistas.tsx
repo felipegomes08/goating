@@ -5,6 +5,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { FolhaPremium } from "@/components/goating/cadeado";
 import { CONQUISTAS, type Conquista } from "@/lib/conquistas";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Quantas medalhas aparecem antes do "Ver todas". */
 const MOSTRAR = 8;
@@ -72,7 +74,10 @@ export function ConquistasDoJogador({
     >
       <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
         <Medal className="size-4 text-tier-ouro" />
-        Conquistas ({ganhas}/{proprio ? CONQUISTAS.length : ganhas})
+        {tr("Conquistas ({{ganhas}}/{{CONQUISTAS}})", {
+          ganhas,
+          CONQUISTAS: proprio ? CONQUISTAS.length : ganhas,
+        })}
       </h2>
 
       <ul className="mt-3 grid grid-cols-4 gap-x-2 gap-y-3">
@@ -123,7 +128,7 @@ export function ConquistasDoJogador({
                     ganha ? "text-foreground" : "text-muted-foreground",
                   )}
                 >
-                  {c.nome}
+                  {tr(c.nome)}
                 </span>
                 {proprio && !ganha && !c.premium && (
                   <span className="h-1 w-10 overflow-hidden rounded-full bg-secondary">
@@ -145,7 +150,7 @@ export function ConquistasDoJogador({
           onClick={() => setTodas((v) => !v)}
           className="mt-3 flex w-full items-center justify-center gap-1 text-xs font-bold text-primary"
         >
-          {todas ? "Mostrar menos" : `Ver todas as ${itens.length}`}
+          {todas ? tr("Mostrar menos") : tr("Ver todas as {{itens}}", { itens: itens.length })}
           <ChevronDown className={cn("size-3.5 transition-transform", todas && "rotate-180")} />
         </button>
       )}
@@ -159,16 +164,16 @@ export function ConquistasDoJogador({
         >
           <div
             role="dialog"
-            aria-label={aberta.nome}
+            aria-label={tr(aberta.nome)}
             className="w-full max-w-[480px] space-y-2 rounded-t-3xl bg-card p-5 pb-[max(var(--sa-bottom),1.75rem)] text-center"
           >
             <aberta.icone className="mx-auto size-10" style={{ color: aberta.cor }} />
-            <h3 className="text-lg font-extrabold text-foreground">{aberta.nome}</h3>
-            <p className="text-sm text-muted-foreground">{aberta.descricao}</p>
+            <h3 className="text-lg font-extrabold text-foreground">{tr(aberta.nome)}</h3>
+            <p className="text-sm text-muted-foreground">{tr(aberta.descricao)}</p>
             {aberta.ganha_em ? (
               <p className="text-xs font-semibold text-primary">
-                Conquistada em{" "}
-                {new Date(aberta.ganha_em).toLocaleDateString("pt-BR", {
+                {tr("Conquistada em")}{" "}
+                {new Date(aberta.ganha_em).toLocaleDateString(localeAtual(), {
                   day: "2-digit",
                   month: "long",
                   year: "numeric",
@@ -178,14 +183,16 @@ export function ConquistasDoJogador({
               proprio &&
               aberta.unidade && (
                 <p className="text-xs font-semibold text-foreground">
-                  {Math.min(aberta.valor, aberta.meta)}/{aberta.meta} {aberta.unidade}
+                  {Math.min(aberta.valor, aberta.meta)}/{aberta.meta} {tr(aberta.unidade)}
                 </p>
               )
             )}
           </div>
         </div>
       )}
-      {convite && <FolhaPremium recurso="Medalhas exclusivas" onFechar={() => setConvite(false)} />}
+      {convite && (
+        <FolhaPremium recurso={tr("Medalhas exclusivas")} onFechar={() => setConvite(false)} />
+      )}
     </section>
   );
 }

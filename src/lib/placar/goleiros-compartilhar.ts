@@ -6,6 +6,7 @@ import {
   type ColunaGoleiro,
   type LinhaTabelaGoleiro,
 } from "@/components/goating/tabela-ranking";
+import { tr } from "@/lib/idioma";
 
 /**
  * Goleiros pro WhatsApp, na ordem da tabela: quem está na disputa com medalha, quem jogou pouco
@@ -20,14 +21,30 @@ export async function compartilharTextoDosGoleiros(
   const naDisputa = linhas.filter((l) => !l.poucosJogos);
   const fora = linhas.filter((l) => l.poucosJogos);
   const linhaDe = (l: LinhaTabelaGoleiro) =>
-    `   ${l.jogos} ${l.jogos === 1 ? "jogo" : "jogos"} · ${l.vitorias} V · ${l.sofridos} ${l.sofridos === 1 ? "gol sofrido" : "gols sofridos"} · média ${formatarMedia(l.media)}${l.defesas ? ` · ${l.defesas} ${l.defesas === 1 ? "defesa épica" : "defesas épicas"}` : ""}${l.sem_sofrer ? ` · ${l.sem_sofrer} sem sofrer gol` : ""}`;
+    tr(
+      "   {{jogos}} {{jogo}} · {{vitorias}} V · {{sofridos}} {{gol}} · média {{media}}{{valor}}{{sem}}",
+      {
+        jogos: l.jogos,
+        jogo: l.jogos === 1 ? tr("jogo") : tr("jogos"),
+        vitorias: l.vitorias,
+        sofridos: l.sofridos,
+        gol: l.sofridos === 1 ? tr("gol sofrido") : tr("gols sofridos"),
+        media: formatarMedia(l.media),
+        valor: l.defesas
+          ? ` · ${l.defesas} ${l.defesas === 1 ? tr("defesa épica") : tr("defesas épicas")}`
+          : "",
+        sem: l.sem_sofrer
+          ? tr(" · {{sem_sofrer}} sem sofrer gol", { sem_sofrer: l.sem_sofrer })
+          : "",
+      },
+    );
   const texto = [
     `🧤 *${titulo}*`,
     subtitulo,
     "",
     ...naDisputa.flatMap((l, i) => [`${medalhas[i] ?? `${i + 1}.`} *${l.nome}*`, linhaDe(l)]),
     ...(fora.length
-      ? ["", "_Poucos jogos no período:_", ...fora.flatMap((l) => [`• ${l.nome}`, linhaDe(l)])]
+      ? ["", tr("_Poucos jogos no período:_"), ...fora.flatMap((l) => [`• ${l.nome}`, linhaDe(l)])]
       : []),
   ].join("\n");
   return compartilhar(texto);
@@ -46,16 +63,17 @@ export function compartilharImagemDosGoleiros(dados: {
       etiqueta: dados.etiqueta,
       titulo: dados.titulo,
       periodo: dados.periodo,
-      colunas: COLUNAS_GOLEIRO.map((c) => c.sigla),
+      colunas: COLUNAS_GOLEIRO.map((c) => tr(c.sigla)),
       colunaOrdenada: COLUNAS_GOLEIRO.findIndex((c) => c.id === dados.ordem),
       linhas: dados.linhas.map((l) => ({
-        nome: l.poucosJogos ? `${l.nome} (poucos jogos)` : l.nome,
+        nome: l.poucosJogos ? tr("{{nome}} (poucos jogos)", { nome: l.nome }) : l.nome,
         valores: COLUNAS_GOLEIRO.map((c) =>
           c.id === "media" ? formatarMedia(l.media) : String(l[c.id]),
         ),
       })),
-      legenda:
+      legenda: tr(
         "J jogos  ·  V vitórias  ·  GS gols sofridos  ·  Média por jogo  ·  D defesas  ·  SG sem sofrer gol",
+      ),
     },
     "goating-goleiros.png",
   );

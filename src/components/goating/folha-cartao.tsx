@@ -8,6 +8,7 @@ import { compartilharImagem } from "@/lib/placar/poster";
 import type { PublicacaoNova } from "@/lib/feed/publicacao";
 import { CaixasNoGoating } from "@/components/goating/feed/tambem-no-goating";
 import { useTambemNoGoating } from "@/hooks/use-tambem-no-goating";
+import { tr } from "@/lib/idioma";
 
 /**
  * Folha de compartilhar um cartão: mostra a imagem pronta e manda pro grupo.
@@ -16,7 +17,7 @@ import { useTambemNoGoating } from "@/hooks/use-tambem-no-goating";
 export function FolhaCartao({
   dados,
   gerar,
-  titulo = "Seu cartão",
+  titulo = tr("Seu cartão"),
   nomeDoArquivo,
   onFechar,
   noGoating,
@@ -62,7 +63,7 @@ export function FolhaCartao({
     // a folha do celular tem que abrir logo depois do toque: posta no Goating depois dela
     const resultado = await compartilharImagem(previa.blob, nomeDoArquivo);
     if (resultado === "cancelado") return;
-    if (resultado === "baixado") toast.success("Cartão baixado. Manda pra galera!");
+    if (resultado === "baixado") toast.success(tr("Cartão baixado. Manda pra galera!"));
     await goating.publicarMarcados();
     onFechar();
   }
@@ -80,7 +81,7 @@ export function FolhaCartao({
     >
       <div
         role="dialog"
-        aria-label="Compartilhar cartão"
+        aria-label={tr("Compartilhar cartão")}
         className="max-h-[94dvh] w-full max-w-[480px] space-y-3 overflow-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <h2 className="text-lg font-extrabold text-foreground">{titulo}</h2>
@@ -89,12 +90,12 @@ export function FolhaCartao({
           {previa ? (
             <img
               src={previa.url}
-              alt="Prévia do cartão"
+              alt={tr("Prévia do cartão")}
               className="max-h-[62dvh] w-auto rounded-xl shadow-[var(--shadow-float)]"
             />
           ) : falhou ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
-              Não deu pra gerar o cartão agora.
+              {tr("Não deu pra gerar o cartão agora.")}
             </p>
           ) : (
             <Skeleton className="h-[56dvh] w-[62%] rounded-xl" />
@@ -105,10 +106,10 @@ export function FolhaCartao({
 
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={onFechar}>
-            Fechar
+            {tr("Fechar")}
           </Button>
           <Button className="flex-1" disabled={!previa} onClick={compartilhar}>
-            <Share2 className="mr-2 size-4" /> Compartilhar
+            <Share2 className="mr-2 size-4" /> {tr("Compartilhar")}
           </Button>
         </div>
         {goating.marcou && (
@@ -118,7 +119,7 @@ export function FolhaCartao({
             disabled={goating.publicando}
             onClick={soNoGoating}
           >
-            Só postar no Goating
+            {tr("Só postar no Goating")}
           </Button>
         )}
       </div>

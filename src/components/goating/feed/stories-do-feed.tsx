@@ -23,6 +23,7 @@ import { VisorDeArtes } from "@/components/goating/stories/visor-de-artes";
 import { Avatar } from "@/components/goating/feed/cartao-publicacao";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /** Meus stories que eu mesmo já abri (só neste aparelho): o anel do "Seu story" fica cinza. */
 const CHAVE_MEUS_VISTOS = "goating-meus-stories-vistos";
@@ -48,33 +49,34 @@ function FolhaComoPostar({ onFechar }: { onFechar: () => void }) {
     >
       <div
         role="dialog"
-        aria-label="Postar um story"
+        aria-label={tr("Postar um story")}
         className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
-        <h2 className="text-lg font-extrabold text-foreground">Postar um story</h2>
+        <h2 className="text-lg font-extrabold text-foreground">{tr("Postar um story")}</h2>
         <p className="text-sm text-muted-foreground">
-          Abra o que quer mostrar e toque em <span className="font-bold">Postar no Goating</span>. O
-          story fica 24h pra quem te segue.
+          {tr("Abra o que quer mostrar e toque em")}{" "}
+          <span className="font-bold">{tr("Postar no Goating")}</span>
+          {tr(". O story fica 24h pra quem te segue.")}
         </p>
         <div className="space-y-2">
           <Button asChild variant="outline" className="w-full justify-start">
             <Link to="/perfil" onClick={onFechar}>
-              🃏 Minha cartinha (Perfil → Compartilhar)
+              {tr("🃏 Minha cartinha (Perfil → Compartilhar)")}
             </Link>
           </Button>
           <Button asChild variant="outline" className="w-full justify-start">
             <Link to="/" search={{ aba: "finalizadas" }} onClick={onFechar}>
-              ⚽ Resumo ou MVP de uma pelada que joguei
+              {tr("⚽ Resumo ou MVP de uma pelada que joguei")}
             </Link>
           </Button>
           <Button asChild variant="outline" className="w-full justify-start">
             <Link to="/turmas" onClick={onFechar}>
-              🏆 Destaque do mês da minha turma
+              {tr("🏆 Destaque do mês da minha turma")}
             </Link>
           </Button>
         </div>
         <Button variant="ghost" className="w-full" onClick={onFechar}>
-          Fechar
+          {tr("Fechar")}
         </Button>
       </div>
     </div>,
@@ -100,9 +102,9 @@ function VisorDeAlguem({
   return (
     <VisorDeArtes
       chave={grupo.stories.map((s) => s.id).join(",")}
-      titulo={meu ? "Seu story" : grupo.autorNome}
+      titulo={meu ? tr("Seu story") : grupo.autorNome}
       telas={grupo.stories.map((s) => ({
-        nome: `${NOME_DO_TIPO[s.conteudo.tipo]} · ${haQuanto(s.criadoEm)}`,
+        nome: `${tr(NOME_DO_TIPO[s.conteudo.tipo])} · ${haQuanto(s.criadoEm)}`,
         arquivo: nomeDoArquivo(s.conteudo),
         gerar: () => gerarArteDaPublicacao(s.conteudo, s.autorId, fotoDe),
       }))}
@@ -118,24 +120,24 @@ function VisorDeAlguem({
           return (
             <div className="flex items-center justify-between gap-2 text-white">
               <span className="flex items-center gap-1.5 text-sm font-semibold">
-                <Eye className="size-4" /> Visto por {s.vistos ?? 0}
+                <Eye className="size-4" /> {tr("Visto por {{vistos}}", { vistos: s.vistos ?? 0 })}
               </span>
               <button
                 type="button"
                 disabled={apagar.isPending}
                 onClick={() => {
-                  if (!window.confirm("Apagar esse story?")) return;
+                  if (!window.confirm(tr("Apagar esse story?"))) return;
                   apagar.mutate(s.id, {
                     onSuccess: () => {
-                      toast.success("Story apagado.");
+                      toast.success(tr("Story apagado."));
                       onFechar();
                     },
-                    onError: () => toast.error("Não deu pra apagar agora."),
+                    onError: () => toast.error(tr("Não deu pra apagar agora.")),
                   });
                 }}
                 className="flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-2 text-sm font-bold"
               >
-                <Trash2 className="size-4" /> Apagar
+                <Trash2 className="size-4" /> {tr("Apagar")}
               </button>
             </div>
           );
@@ -146,13 +148,13 @@ function VisorDeAlguem({
               <button
                 key={r.tipo}
                 type="button"
-                aria-label={r.nome}
+                aria-label={tr(r.nome)}
                 onClick={() => {
                   setReagidos((v) => ({ ...v, [s.id]: r.tipo }));
                   void supabase
                     .rpc("reagir", { p_publicacao: s.id, p_tipo: r.tipo })
                     .then(({ error }) => {
-                      if (error) toast.error("Não deu pra reagir agora.");
+                      if (error) toast.error(tr("Não deu pra reagir agora."));
                     });
                 }}
                 className={cn(
@@ -237,7 +239,7 @@ export function StoriesDoFeed({
   return (
     <>
       <section
-        aria-label="Stories"
+        aria-label={tr("Stories")}
         data-tour="stories"
         className={cn(
           "-mx-4 flex items-start overflow-x-auto px-4 transition-all duration-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
@@ -267,7 +269,7 @@ export function StoriesDoFeed({
           </button>
           <button
             type="button"
-            aria-label="Postar um story"
+            aria-label={tr("Postar um story")}
             onClick={() => setComoPostar(true)}
             className={cn(
               "absolute flex items-center justify-center rounded-full border-2 border-primary bg-mint text-mint-foreground transition-all duration-200",
@@ -278,7 +280,7 @@ export function StoriesDoFeed({
           </button>
           {!compacto && (
             <span className="w-full truncate text-center text-[11px] font-semibold text-primary-foreground/85">
-              Seu story
+              {tr("Seu story")}
             </span>
           )}
         </div>
@@ -288,7 +290,9 @@ export function StoriesDoFeed({
             key={g.autorId}
             type="button"
             onClick={() => setAberto(g.autorId)}
-            aria-label={compacto ? `Story de ${g.autorNome}` : undefined}
+            aria-label={
+              compacto ? tr("Story de {{autorNome}}", { autorNome: g.autorNome }) : undefined
+            }
             className={cn(
               "flex shrink-0 flex-col items-center gap-0.5 transition-all duration-200 active:scale-95",
               compacto ? "w-11" : "w-[68px]",
@@ -317,7 +321,7 @@ export function StoriesDoFeed({
 
         {!compacto && stories.isSuccess && outros.length === 0 && (
           <p className="max-w-[180px] self-center text-[11px] leading-snug text-primary-foreground/70">
-            Os stories de quem você segue aparecem aqui por 24h.
+            {tr("Os stories de quem você segue aparecem aqui por 24h.")}
           </p>
         )}
       </section>

@@ -114,6 +114,7 @@ export type Database = {
           escudo_url: string | null;
           excluida_em: string | null;
           id: string;
+          moeda: string | null;
           nome: string;
           nota: number | null;
         };
@@ -129,6 +130,7 @@ export type Database = {
           escudo_url?: string | null;
           excluida_em?: string | null;
           id?: string;
+          moeda?: string | null;
           nome: string;
           nota?: number | null;
         };
@@ -144,6 +146,7 @@ export type Database = {
           escudo_url?: string | null;
           excluida_em?: string | null;
           id?: string;
+          moeda?: string | null;
           nome?: string;
           nota?: number | null;
         };
@@ -645,6 +648,7 @@ export type Database = {
           descricao: string | null;
           finalizada_em: string | null;
           gols_limite: number | null;
+          fuso: string;
           goleiros_fixos: boolean | null;
           horario: string;
           horario_fim: string | null;
@@ -681,6 +685,7 @@ export type Database = {
           descricao?: string | null;
           finalizada_em?: string | null;
           gols_limite?: number | null;
+          fuso?: string;
           goleiros_fixos?: boolean | null;
           horario: string;
           horario_fim?: string | null;
@@ -717,6 +722,7 @@ export type Database = {
           descricao?: string | null;
           finalizada_em?: string | null;
           gols_limite?: number | null;
+          fuso?: string;
           goleiros_fixos?: boolean | null;
           horario?: string;
           horario_fim?: string | null;
@@ -1087,6 +1093,7 @@ export type Database = {
           foto_url: string | null;
           handle: string | null;
           id: string;
+          idioma: string;
           moldura: string | null;
           nome_exibicao: string;
           overall: number;
@@ -1113,6 +1120,7 @@ export type Database = {
           foto_url?: string | null;
           handle?: string | null;
           id: string;
+          idioma?: string;
           moldura?: string | null;
           nome_exibicao: string;
           overall?: number;
@@ -1139,6 +1147,7 @@ export type Database = {
           foto_url?: string | null;
           handle?: string | null;
           id?: string;
+          idioma?: string;
           moldura?: string | null;
           nome_exibicao?: string;
           overall?: number;
@@ -1496,7 +1505,7 @@ export type Database = {
       encerrar_liga: { Args: { p_liga_id: string }; Returns: undefined };
       denunciar_mensagem: { Args: { p_id: string; p_motivo?: string | null }; Returns: undefined };
       enviar_cobranca: {
-        Args: { p_match_id: string; p_valor: number; p_pix?: string | null };
+        Args: { p_match_id: string; p_valor: number; p_pix?: string | null; p_moeda?: string };
         Returns: string;
       };
       marcar_pago: {

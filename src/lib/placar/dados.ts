@@ -3,6 +3,7 @@ import type { Tables } from "@/integrations/supabase/types";
 import { compartilharTextoNoApp, noApp } from "@/lib/nativo";
 import { overallLiberado } from "@/lib/tiers";
 import { ESTRELAS_PADRAO, estrelasDoOverall } from "./sorteio";
+import { tr } from "@/lib/idioma";
 
 export type Pelada = Tables<"matches">;
 export type Membro = Tables<"crew_members">;
@@ -136,7 +137,7 @@ export async function prepararTimes(matchId: string, userId: string) {
         novos.map((uid) => ({
           crew_id: crewId,
           user_id: uid,
-          nome: perfilDe(uid)?.nome_exibicao ?? "Jogador",
+          nome: perfilDe(uid)?.nome_exibicao ?? tr("Jogador"),
         })),
       )
       .select("*");
@@ -197,7 +198,7 @@ export async function carregarElenco(matchId: string) {
     amarelos: l.amarelos,
     azuis: l.azuis,
     vermelhos: l.vermelhos,
-    nome: l.crew_members?.nome ?? "Jogador",
+    nome: l.crew_members?.nome ?? tr("Jogador"),
     userId: l.crew_members?.user_id ?? null,
     /** posição na turma: o jogador "GOL" de cada lado vira o goleiro do jogo */
     // a mesma regra da tela de times: a da turma, senão a preferida do perfil
@@ -217,13 +218,16 @@ export function textoDosTimes(
   const blocos = times
     .map((jogadores, i) =>
       jogadores.length
-        ? `*${nomes[i] ?? `Time ${i + 1}`}*\n${lista(jogadores.map((j) => j.nome))}`
+        ? `*${nomes[i] ?? tr("Time {{n}}", { n: i + 1 })}*\n${lista(jogadores.map((j) => j.nome))}`
         : "",
     )
     .filter(Boolean);
   if (extras.goleiros?.length)
-    blocos.push(`*🧤 Goleiros (pegam pra todos)*\n${lista(extras.goleiros)}`);
-  if (extras.espera?.length) blocos.push(`*Na espera*\n${lista(extras.espera)}`);
+    blocos.push(
+      tr("*🧤 Goleiros (pegam pra todos)*\n{{goleiros}}", { goleiros: lista(extras.goleiros) }),
+    );
+  if (extras.espera?.length)
+    blocos.push(tr("*Na espera*\n{{espera}}", { espera: lista(extras.espera) }));
   return `⚽ ${titulo}\n\n${blocos.join("\n\n")}`;
 }
 

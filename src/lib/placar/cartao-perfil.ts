@@ -27,6 +27,9 @@ import {
 } from "@/lib/tiers";
 import { hostDoSite } from "@/lib/site";
 import { CAIXA_DA_ARTE, molduraPorId, type MolduraId } from "@/lib/molduras";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 export type DadosDoCartao = {
   nome: string;
@@ -73,7 +76,7 @@ export const CORES: Record<TierNome, { texto: string; brilho: string }> = {
   GOAT: { texto: "#63A8F5", brilho: "#3B8BEA" },
 };
 
-const milhar = (n: number) => n.toLocaleString("pt-BR");
+const milhar = (n: number) => n.toLocaleString(localeAtual());
 
 /** "#RRGGBB" + opacidade -> rgba() */
 export function comAlfa(hex: string, alfa: number) {
@@ -319,7 +322,7 @@ async function carta(
       alinhar: "center",
     },
   );
-  escrever(ctx, dados.posicao ?? "—", hex.x + hex.w / 2, hex.y + hex.h * 0.83, {
+  escrever(ctx, siglaDaPosicao(dados.posicao) || "—", hex.x + hex.w / 2, hex.y + hex.h * 0.83, {
     peso: 800,
     tamanho: w * 0.038,
     cor: cores.texto,
@@ -448,7 +451,7 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   ctx.textBaseline = "alphabetic";
   const util = LARGURA - MARGEM * 2;
   const meio = LARGURA / 2;
@@ -467,19 +470,25 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
   const imagemDaCapa = dados.capa ? await carregarImagem(dados.capa) : null;
   palco(ctx, cores.brilho, topoCarta + 440, imagemDaCapa);
   await desenharLogo(ctx);
-  escrever(ctx, conquista ? "NOVO TIER DESBLOQUEADO" : "CARTA DO JOGADOR", LARGURA - MARGEM, 120, {
-    peso: 600,
-    tamanho: 26,
-    cor: APAGADO,
-    largura: 500,
-    alinhar: "right",
-  });
+  escrever(
+    ctx,
+    conquista ? tr("NOVO TIER DESBLOQUEADO") : tr("CARTA DO JOGADOR"),
+    LARGURA - MARGEM,
+    120,
+    {
+      peso: 600,
+      tamanho: 26,
+      cor: APAGADO,
+      largura: 500,
+      alinhar: "right",
+    },
+  );
 
   if (conquista) {
     ctx.save();
     ctx.shadowColor = comAlfa(cores.brilho, 0.9);
     ctx.shadowBlur = 40;
-    escrever(ctx, "SUBI DE NÍVEL", meio, 286, {
+    escrever(ctx, tr("SUBI DE NÍVEL"), meio, 286, {
       peso: 900,
       tamanho: 112,
       cor: BRANCO,
@@ -520,7 +529,7 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
 
   // tier: selo + nome, com um filete de cada lado
   const selo = tier ? await carregarImagem(tier.icone) : null;
-  const rotuloTier = (tier?.nome ?? "Em ascensão").toUpperCase();
+  const rotuloTier = tr(tier?.nome ?? "Em ascensão").toUpperCase();
   ctx.font = fonte(900, 46);
   const larguraRotulo = ctx.measureText(rotuloTier).width;
   const larguraSelo = selo ? 74 : 0;
@@ -592,19 +601,19 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
   };
   linhaDeQuadros(
     [
-      ["PELADAS", milhar(dados.peladas), false],
+      [tr("PELADAS"), milhar(dados.peladas), false],
       ["MVP", milhar(dados.mvps), true],
       ["XP", milhar(dados.xp), false],
-      ["AVALIAÇÕES", milhar(dados.avaliacoes), false],
+      [tr("AVALIAÇÕES"), milhar(dados.avaliacoes), false],
     ],
     comCarreira ? 112 : 132,
   );
   if (comCarreira) {
     linhaDeQuadros(
       [
-        ["GOLS", milhar(dados.gols ?? 0), true],
-        ["ASSISTÊNCIAS", milhar(dados.assistencias ?? 0), false],
-        ["DEFESAS ÉPICAS", milhar(dados.defesas ?? 0), false],
+        [tr("GOLS"), milhar(dados.gols ?? 0), true],
+        [tr("ASSISTÊNCIAS"), milhar(dados.assistencias ?? 0), false],
+        [tr("DEFESAS ÉPICAS"), milhar(dados.defesas ?? 0), false],
       ],
       112,
     );
@@ -675,7 +684,7 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
   const seguinte = tierSeguinte(tier);
   if (seguinte) {
     const corSeguinte = CORES[seguinte.nome];
-    escrever(ctx, `RUMO AO ${seguinte.nome.toUpperCase()}`, MARGEM, y, {
+    escrever(ctx, tr("RUMO AO {{nome}}", { nome: tr(seguinte.nome).toUpperCase() }), MARGEM, y, {
       peso: 900,
       tamanho: 28,
       cor: corSeguinte.texto,
@@ -684,8 +693,14 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
     // o primeiro tier não pede XP: o que falta são avaliações
     const porAvaliacoes = seguinte.xpMinimo === 0;
     const quanto = porAvaliacoes
-      ? `${Math.min(dados.avaliacoes, MIN_AVALIACOES)} / ${MIN_AVALIACOES} avaliações`
-      : `${milhar(dados.xp)} / ${milhar(seguinte.xpMinimo)} XP`;
+      ? tr("{{avaliacoes}} / {{MIN_AVALIACOES}} avaliações", {
+          avaliacoes: Math.min(dados.avaliacoes, MIN_AVALIACOES),
+          MIN_AVALIACOES,
+        })
+      : tr("{{xp}} / {{xpMinimo}} XP", {
+          xp: milhar(dados.xp),
+          xpMinimo: milhar(seguinte.xpMinimo),
+        });
     escrever(ctx, quanto, LARGURA - MARGEM, y, {
       peso: 600,
       tamanho: 26,
@@ -710,7 +725,7 @@ export async function desenharCartao(dados: DadosDoCartao): Promise<HTMLCanvasEl
     ctx.fill();
     ctx.restore();
   } else {
-    escrever(ctx, "O MAIOR DE TODOS OS TEMPOS", meio, y + 26, {
+    escrever(ctx, tr("O MAIOR DE TODOS OS TEMPOS"), meio, y + 26, {
       peso: 900,
       tamanho: 34,
       cor: cores.texto,

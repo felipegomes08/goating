@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /**
  * Cadeado dourado de recurso Premium. Tocar leva direto pra tela do Premium, que abre dizendo
@@ -22,7 +23,7 @@ export function Cadeado({
   return (
     <button
       type="button"
-      aria-label={`${recurso}: Premium`}
+      aria-label={tr("{{recurso}}: Premium", { recurso })}
       onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();

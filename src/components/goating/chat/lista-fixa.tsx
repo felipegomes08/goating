@@ -3,6 +3,7 @@ import { ChevronUp, ClipboardList } from "lucide-react";
 import { useListaDaPelada } from "@/hooks/use-lista-da-pelada";
 import { BotoesDaResposta, MinhaResposta } from "@/components/goating/chat/cartao-lista";
 import { quandoDaPelada } from "@/lib/quando-da-pelada";
+import { tr } from "@/lib/idioma";
 
 /**
  * A lista que está rolando, fixa embaixo do chat (em cima do campo de mensagem): a conversa
@@ -34,11 +35,14 @@ export function ListaFixa({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-xs font-extrabold text-foreground">
-            Lista: {pelada.titulo}
+            {tr("Lista: {{titulo}}", { titulo: pelada.titulo })}
           </span>
           <span className="block truncate text-[11px] text-muted-foreground">
-            {quandoDaPelada(pelada.data, pelada.horario)} · {pelada.confirmados}/{pelada.vagas}{" "}
-            confirmados
+            {tr("{{data}} · {{confirmados}}/{{vagas}} confirmados", {
+              data: quandoDaPelada(pelada.data, pelada.horario),
+              confirmados: pelada.confirmados,
+              vagas: pelada.vagas,
+            })}
           </span>
         </span>
         <ChevronUp className="size-4 shrink-0 text-muted-foreground" />

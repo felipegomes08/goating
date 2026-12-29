@@ -23,10 +23,12 @@ import {
 } from "@/lib/placar/poster";
 import { hostDoSite } from "@/lib/site";
 import { diaPorExtenso, type Temporada } from "@/lib/retrospectiva/dados";
+import { localeAtual, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 const UTIL = LARGURA - MARGEM * 2;
 const MEIO = LARGURA / 2;
-const milhar = (n: number) => n.toLocaleString("pt-BR");
+const milhar = (n: number) => n.toLocaleString(localeAtual());
 const plural = (n: number, um: string, varios: string) => `${milhar(n)} ${n === 1 ? um : varios}`;
 
 async function prepararCanvas() {
@@ -37,7 +39,7 @@ async function prepararCanvas() {
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   ctx.textBaseline = "alphabetic";
   return { canvas, ctx };
 }
@@ -100,7 +102,7 @@ function rodape(ctx: Ctx, t: Temporada) {
     cor: BRANCO,
     largura: UTIL,
   });
-  escrever(ctx, `Temporada ${t.ano}`, MARGEM, 1852, {
+  escrever(ctx, tr("Temporada {{ano}}", { ano: t.ano }), MARGEM, 1852, {
     peso: 600,
     tamanho: 26,
     cor: MENTA,
@@ -181,7 +183,7 @@ async function desenharCapa(t: Temporada, fotoUrl: string | null) {
   retrato(ctx, foto, t.nome, OURO);
   efeitos(ctx, OURO);
   await desenharLogo(ctx);
-  manchete(ctx, OURO, `SUA TEMPORADA ${t.ano}`, String(t.ano));
+  manchete(ctx, OURO, tr("SUA TEMPORADA {{ano}}", { ano: t.ano }), String(t.ano));
   escrever(ctx, nomeCurto(t.nome).toUpperCase(), MEIO, 1330, {
     peso: 900,
     tamanho: 96,
@@ -189,14 +191,14 @@ async function desenharCapa(t: Temporada, fotoUrl: string | null) {
     largura: UTIL,
     alinhar: "center",
   });
-  escrever(ctx, "O seu ano no Goating, pelada por pelada", MEIO, 1420, {
+  escrever(ctx, tr("O seu ano no Goating, pelada por pelada"), MEIO, 1420, {
     peso: 600,
     tamanho: 40,
     cor: MENTA,
     largura: UTIL,
     alinhar: "center",
   });
-  escrever(ctx, "Toque pra passar ›", MEIO, 1640, {
+  escrever(ctx, tr("Toque pra passar ›"), MEIO, 1640, {
     peso: 600,
     tamanho: 32,
     cor: APAGADO,
@@ -256,7 +258,7 @@ async function desenharFechamento(t: Temporada, fotoUrl: string | null) {
     largura: UTIL,
     alinhar: "center",
   });
-  escrever(ctx, `MINHA TEMPORADA ${t.ano}`, MEIO, 710, {
+  escrever(ctx, tr("MINHA TEMPORADA {{ano}}", { ano: t.ano }), MEIO, 710, {
     peso: 800,
     tamanho: 40,
     cor: OURO,
@@ -265,10 +267,10 @@ async function desenharFechamento(t: Temporada, fotoUrl: string | null) {
   });
 
   const quadros: [string, string][] = [
-    [milhar(t.peladas), t.peladas === 1 ? "pelada" : "peladas"],
-    [milhar(t.gols), t.gols === 1 ? "gol" : "gols"],
-    [milhar(t.assistencias), t.assistencias === 1 ? "assistência" : "assistências"],
-    [milhar(t.vitorias), t.vitorias === 1 ? "vitória" : "vitórias"],
+    [milhar(t.peladas), t.peladas === 1 ? tr("pelada") : tr("peladas")],
+    [milhar(t.gols), t.gols === 1 ? tr("gol") : tr("gols")],
+    [milhar(t.assistencias), t.assistencias === 1 ? tr("assistência") : tr("assistências")],
+    [milhar(t.vitorias), t.vitorias === 1 ? tr("vitória") : tr("vitórias")],
   ];
   const larguraQuadro = (UTIL - 40) / 2;
   const alturaQuadro = 300;
@@ -300,7 +302,7 @@ async function desenharFechamento(t: Temporada, fotoUrl: string | null) {
 
   const extras = [
     t.mvps > 0 ? plural(t.mvps, "MVP", "MVPs") : null,
-    t.tier ? `Tier ${t.tier}` : null,
+    t.tier ? tr("Tier {{tier}}", { tier: tr(t.tier) }) : null,
     t.turmaDoCoracao ? t.turmaDoCoracao.nome : null,
   ].filter((x): x is string => !!x);
   if (extras.length > 0) {
@@ -312,7 +314,7 @@ async function desenharFechamento(t: Temporada, fotoUrl: string | null) {
       alinhar: "center",
     });
   }
-  escrever(ctx, "E a sua? Veja no app do Goating", MEIO, 1660, {
+  escrever(ctx, tr("E a sua? Veja no app do Goating"), MEIO, 1660, {
     peso: 600,
     tamanho: 34,
     cor: APAGADO,
@@ -332,23 +334,23 @@ export type TelaDaRetrospectiva = { nome: string; arquivo: string; gerar: () => 
 export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRetrospectiva[] {
   const arquivo = (parte: string) => `goating-temporada-${t.ano}-${parte}.png`;
   const telas: TelaDaRetrospectiva[] = [
-    { nome: "Sua temporada", arquivo: arquivo("capa"), gerar: () => desenharCapa(t, fotoUrl) },
+    { nome: tr("Sua temporada"), arquivo: arquivo("capa"), gerar: () => desenharCapa(t, fotoUrl) },
   ];
   const numero = (parte: string, nome: string, tela: TelaDeNumero, semente: number) =>
     telas.push({ nome, arquivo: arquivo(parte), gerar: () => desenharNumero(t, tela, semente) });
 
   numero(
     "peladas",
-    "Peladas",
+    tr("Peladas"),
     {
       cor: MENTA,
-      marca: "JOGOU",
-      chamada: `Em ${t.ano} você entrou em campo`,
+      marca: tr("JOGOU"),
+      chamada: tr("Em {{ano}} você entrou em campo", { ano: t.ano }),
       numero: milhar(t.peladas),
-      rotulo: t.peladas === 1 ? "pelada" : "peladas",
+      rotulo: t.peladas === 1 ? tr("pelada") : tr("peladas"),
       detalhes: [
-        plural(t.jogos, "jogo", "jogos"),
-        t.turmas > 1 ? `em ${milhar(t.turmas)} turmas diferentes` : "",
+        plural(t.jogos, tr("jogo"), tr("jogos")),
+        t.turmas > 1 ? tr("em {{turmas}} turmas diferentes", { turmas: milhar(t.turmas) }) : "",
       ].filter(Boolean),
     },
     11,
@@ -357,20 +359,23 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   if (t.gols > 0) {
     numero(
       "gols",
-      "Gols",
+      tr("Gols"),
       {
         cor: "#FF8A4C",
-        marca: "GOLS",
-        chamada: "E balançou a rede",
+        marca: tr("GOLS"),
+        chamada: tr("E balançou a rede"),
         numero: milhar(t.gols),
-        rotulo: t.gols === 1 ? "gol" : "gols",
+        rotulo: t.gols === 1 ? tr("gol") : tr("gols"),
         detalhes: [
           t.melhorDiaDeGols && t.melhorDiaDeGols.total > 1
-            ? `${t.melhorDiaDeGols.total} gols em ${diaPorExtenso(t.melhorDiaDeGols.data)}`
+            ? tr("{{total}} gols em {{data}}", {
+                total: t.melhorDiaDeGols.total,
+                data: diaPorExtenso(t.melhorDiaDeGols.data),
+              })
             : "",
           t.hatTricks > 0 ? `${plural(t.hatTricks, "hat-trick", "hat-tricks")} 🎩` : "",
           t.peladas > 0
-            ? `média de ${(t.gols / t.peladas).toFixed(1).replace(".", ",")} por pelada`
+            ? tr("média de {{gols}} por pelada", { gols: umaCasa(t.gols / t.peladas) })
             : "",
         ].filter(Boolean),
       },
@@ -381,16 +386,19 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   if (t.assistencias > 0) {
     numero(
       "assistencias",
-      "Assistências",
+      tr("Assistências"),
       {
         cor: "#7FE0A0",
-        marca: "PASSE",
-        chamada: "Garçom de mão cheia",
+        marca: tr("PASSE"),
+        chamada: tr("Garçom de mão cheia"),
         numero: milhar(t.assistencias),
-        rotulo: t.assistencias === 1 ? "assistência" : "assistências",
+        rotulo: t.assistencias === 1 ? tr("assistência") : tr("assistências"),
         detalhes: [
           t.melhorDiaDeAssistencias && t.melhorDiaDeAssistencias.total > 1
-            ? `${t.melhorDiaDeAssistencias.total} num dia só (${diaPorExtenso(t.melhorDiaDeAssistencias.data)})`
+            ? tr("{{total}} num dia só ({{data}})", {
+                total: t.melhorDiaDeAssistencias.total,
+                data: diaPorExtenso(t.melhorDiaDeAssistencias.data),
+              })
             : "",
         ].filter(Boolean),
       },
@@ -401,14 +409,14 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   if (t.defesas > 0) {
     numero(
       "defesas",
-      "Defesas",
+      tr("Defesas"),
       {
         cor: "#4FC3F7",
-        marca: "PAREDE",
-        chamada: "Debaixo das traves",
+        marca: tr("PAREDE"),
+        chamada: tr("Debaixo das traves"),
         numero: milhar(t.defesas),
-        rotulo: t.defesas === 1 ? "defesa épica" : "defesas épicas",
-        detalhes: ["muito gol que não saiu foi culpa sua"],
+        rotulo: t.defesas === 1 ? tr("defesa épica") : tr("defesas épicas"),
+        detalhes: [tr("muito gol que não saiu foi culpa sua")],
       },
       37,
     );
@@ -417,15 +425,15 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   if (t.jogos > 0) {
     numero(
       "vitorias",
-      "Vitórias",
+      tr("Vitórias"),
       {
         cor: OURO,
-        marca: "VENCEU",
-        chamada: "Resultado em campo",
+        marca: tr("VENCEU"),
+        chamada: tr("Resultado em campo"),
         numero: `${t.aproveitamento}%`,
-        rotulo: "de aproveitamento",
+        rotulo: tr("de aproveitamento"),
         detalhes: [
-          `${plural(t.vitorias, "vitória", "vitórias")} · ${plural(t.empates, "empate", "empates")} · ${plural(t.derrotas, "derrota", "derrotas")}`,
+          `${plural(t.vitorias, tr("vitória"), tr("vitórias"))} · ${plural(t.empates, tr("empate"), tr("empates"))} · ${plural(t.derrotas, tr("derrota"), tr("derrotas"))}`,
         ],
       },
       43,
@@ -439,10 +447,10 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
       {
         cor: "#F7D774",
         marca: "MVP",
-        chamada: "A galera votou em você",
+        chamada: tr("A galera votou em você"),
         numero: milhar(t.mvps),
-        rotulo: t.mvps === 1 ? "vez MVP" : "vezes MVP",
-        detalhes: ["o melhor da pelada, escolhido por quem jogou"],
+        rotulo: t.mvps === 1 ? tr("vez MVP") : tr("vezes MVP"),
+        detalhes: [tr("o melhor da pelada, escolhido por quem jogou")],
       },
       53,
     );
@@ -452,16 +460,18 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
     const turma = t.turmaDoCoracao;
     numero(
       "turma",
-      "Turma do coração",
+      tr("Turma do coração"),
       {
         cor: "#9C8CFF",
-        marca: "TURMA",
-        chamada: "Sua turma do coração",
+        marca: tr("TURMA"),
+        chamada: tr("Sua turma do coração"),
         numero: milhar(turma.peladas),
-        rotulo: turma.peladas === 1 ? "pelada juntos" : "peladas juntos",
+        rotulo: turma.peladas === 1 ? tr("pelada juntos") : tr("peladas juntos"),
         detalhes: [
           turma.nome,
-          turma.diaDaSemana ? `quase sempre na ${turma.diaDaSemana}` : "",
+          turma.diaDaSemana
+            ? tr("quase sempre na {{diaDaSemana}}", { diaDaSemana: tr(turma.diaDaSemana) })
+            : "",
         ].filter(Boolean),
       },
       61,
@@ -471,17 +481,21 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   if (t.conquistas + t.destaques > 0) {
     numero(
       "conquistas",
-      "Conquistas",
+      tr("Conquistas"),
       {
         cor: "#F2CF6B",
-        marca: "TROFÉU",
-        chamada: "Pra prateleira",
+        marca: tr("TROFÉU"),
+        chamada: tr("Pra prateleira"),
         numero: milhar(t.conquistas + t.destaques),
         rotulo: t.conquistas + t.destaques === 1 ? "conquista" : "conquistas",
         detalhes: [
-          t.conquistas > 0 ? plural(t.conquistas, "medalha no perfil", "medalhas no perfil") : "",
-          t.destaques > 0 ? plural(t.destaques, "destaque da turma", "destaques da turma") : "",
-          t.tier ? `e terminou o ano no tier ${t.tier}` : "",
+          t.conquistas > 0
+            ? plural(t.conquistas, tr("medalha no perfil"), tr("medalhas no perfil"))
+            : "",
+          t.destaques > 0
+            ? plural(t.destaques, tr("destaque da turma"), tr("destaques da turma"))
+            : "",
+          t.tier ? tr("e terminou o ano no tier {{tier}}", { tier: tr(t.tier) }) : "",
         ].filter(Boolean),
       },
       71,
@@ -489,7 +503,7 @@ export function telasDaTemporada(t: Temporada, fotoUrl: string | null): TelaDaRe
   }
 
   telas.push({
-    nome: "Resumo da temporada",
+    nome: tr("Resumo da temporada"),
     arquivo: arquivo("resumo"),
     gerar: () => desenharFechamento(t, fotoUrl),
   });

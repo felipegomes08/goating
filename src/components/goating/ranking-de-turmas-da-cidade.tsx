@@ -6,6 +6,8 @@ import { MIN_AVALIACOES_DA_TURMA } from "@/components/goating/avaliacoes-da-turm
 import { Skeleton } from "@/components/ui/skeleton";
 import { urlDaMiniaturaDoEscudo, urlDaFotoDaTurma } from "@/lib/foto-turma";
 import { cn } from "@/lib/utils";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 const COR_DO_PODIO = ["text-tier-ouro", "text-tier-prata", "text-tier-bronze"];
 
@@ -36,7 +38,7 @@ export function RankingDeTurmasDaCidade({ cidade }: { cidade: string }) {
   if (lista.length === 0) {
     return (
       <p className="pt-10 text-center text-sm text-muted-foreground">
-        Ainda não tem turma em {cidade}. Crie a sua na aba Turmas.
+        {tr("Ainda não tem turma em {{cidade}}. Crie a sua na aba Turmas.", { cidade })}
       </p>
     );
   }
@@ -90,23 +92,23 @@ export function RankingDeTurmasDaCidade({ cidade }: { cidade: string }) {
                 {t.nome}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
-                {t.membros} {t.membros === 1 ? "jogador" : "jogadores"} · {t.peladas}{" "}
-                {t.peladas === 1 ? "pelada" : "peladas"}
+                {t.membros} {t.membros === 1 ? tr("jogador") : tr("jogadores")} · {t.peladas}{" "}
+                {t.peladas === 1 ? tr("pelada") : tr("peladas")}
               </span>
               <span className="mt-0.5 block truncate text-[11px] font-semibold text-foreground/70">
                 {t.sou_membro
-                  ? "Você joga aqui"
+                  ? tr("Você joga aqui")
                   : t.aceita_pedidos
-                    ? "Aceita pedidos de entrada"
-                    : "Fechada pra pedidos"}
+                    ? tr("Aceita pedidos de entrada")
+                    : tr("Fechada pra pedidos")}
               </span>
             </span>
             <span className="flex w-12 shrink-0 flex-col items-center">
               <span className="flex size-[42px] items-center justify-center rounded-xl bg-secondary text-base font-black text-foreground tabular-nums">
-                {noRanking ? Number(t.nota).toFixed(1).replace(".", ",") : "—"}
+                {noRanking ? umaCasa(Number(t.nota)) : "—"}
               </span>
               <span className="mt-0.5 text-[9px] font-bold text-muted-foreground uppercase">
-                {noRanking ? "nota" : "sem nota"}
+                {noRanking ? tr("nota") : tr("sem nota")}
               </span>
             </span>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

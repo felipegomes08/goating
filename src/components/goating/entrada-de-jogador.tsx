@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
 import type { LinhaElenco } from "@/lib/placar/dados";
 import { chaveNome } from "@/lib/placar/lista";
+import { tr } from "@/lib/idioma";
 
 /**
  * Quem entrou no jogo depois que ele começou (ou quem faltou marcar num jogo que já acabou).
@@ -102,7 +103,7 @@ export function EntradaDeJogador({
       );
     setSalvando(false);
     if (error) {
-      toast.error("Não deu pra colocar esse jogador. Confere a internet.");
+      toast.error(tr("Não deu pra colocar esse jogador. Confere a internet."));
       return;
     }
     onEntrou(linhaNova(membro.id, membro.nome, membro.user_id, membro.posicao ?? null));
@@ -119,7 +120,7 @@ export function EntradaDeJogador({
       .single();
     setSalvando(false);
     if (error) {
-      toast.error("Não deu pra cadastrar esse jogador. Confere a internet.");
+      toast.error(tr("Não deu pra cadastrar esse jogador. Confere a internet."));
       return;
     }
     await entrar(criado);
@@ -132,8 +133,8 @@ export function EntradaDeJogador({
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Nome de quem entrou"
-            aria-label="Nome de quem entrou"
+            placeholder={tr("Nome de quem entrou")}
+            aria-label={tr("Nome de quem entrou")}
             maxLength={40}
           />
           {achados.length > 0 && (
@@ -148,7 +149,9 @@ export function EntradaDeJogador({
                 >
                   {m.nome}
                   <span className="block text-[10px] font-medium text-muted-foreground">
-                    {elenco.some((j) => j.memberId === m.id) ? "No elenco de hoje" : "Da turma"}
+                    {elenco.some((j) => j.memberId === m.id)
+                      ? tr("No elenco de hoje")
+                      : tr("Da turma")}
                   </span>
                 </button>
               ))}
@@ -162,7 +165,9 @@ export function EntradaDeJogador({
               className="flex w-full items-center gap-2 rounded-xl border border-dashed border-primary px-3 py-2.5 text-left text-sm font-bold text-primary"
             >
               <UserPlus className="size-4 shrink-0" />
-              <span className="min-w-0 truncate">Adicionar “{busca.trim()}” como jogador novo</span>
+              <span className="min-w-0 truncate">
+                {tr("Adicionar “{{busca}}” como jogador novo", { busca: busca.trim() })}
+              </span>
             </button>
           )}
         </div>
@@ -171,11 +176,11 @@ export function EntradaDeJogador({
       {!termo &&
         (doElenco.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Todo mundo do elenco de hoje já está nesse jogo. Digite o nome de quem entrou.
+            {tr("Todo mundo do elenco de hoje já está nesse jogo. Digite o nome de quem entrou.")}
           </p>
         ) : (
           <div className="space-y-1.5">
-            <p className="text-xs font-semibold text-muted-foreground">Do elenco de hoje</p>
+            <p className="text-xs font-semibold text-muted-foreground">{tr("Do elenco de hoje")}</p>
             <div className="grid grid-cols-2 gap-1.5">
               {doElenco.map((j) => (
                 <button

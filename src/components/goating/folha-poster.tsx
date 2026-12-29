@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { compartilharImagem, gerarPoster, type DadosDoPoster } from "@/lib/placar/poster";
 import { CaixasNoGoating } from "@/components/goating/feed/tambem-no-goating";
 import { useTambemNoGoating } from "@/hooks/use-tambem-no-goating";
+import { tr } from "@/lib/idioma";
 
 /**
  * Folha de compartilhar o pôster da pelada: mostra a imagem pronta e deixa
@@ -69,7 +70,7 @@ export function FolhaPoster({
     // a folha do celular tem que abrir logo depois do toque: posta no Goating depois dela
     const resultado = await compartilharImagem(previa.blob, nomeDoArquivo);
     if (resultado === "cancelado") return;
-    if (resultado === "baixado") toast.success("Pôster baixado. Manda no grupo!");
+    if (resultado === "baixado") toast.success(tr("Pôster baixado. Manda no grupo!"));
     await goating.publicarMarcados();
     onFechar();
   }
@@ -87,21 +88,23 @@ export function FolhaPoster({
     >
       <div
         role="dialog"
-        aria-label="Compartilhar pôster"
+        aria-label={tr("Compartilhar pôster")}
         className="max-h-[94dvh] w-full max-w-[480px] space-y-3 overflow-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
-        <h2 className="text-lg font-extrabold text-foreground">Pôster da pelada</h2>
+        <h2 className="text-lg font-extrabold text-foreground">{tr("Pôster da pelada")}</h2>
 
         <div className="flex justify-center rounded-2xl bg-foreground/[0.06] p-2">
           {previa ? (
             <img
               src={previa.url}
-              alt="Prévia do pôster"
+              alt={tr("Prévia do pôster")}
               className="max-h-[46dvh] w-auto rounded-xl shadow-[var(--shadow-float)]"
             />
           ) : falhou ? (
             <p className="p-6 text-center text-sm text-muted-foreground">
-              Não deu pra gerar o pôster{foto ? " com essa foto. Tenta outra." : "."}
+              {tr("Não deu pra gerar o pôster{{com}}", {
+                com: foto ? tr(" com essa foto. Tenta outra.") : ".",
+              })}
             </p>
           ) : (
             <Skeleton className="h-[40dvh] w-[60%] rounded-xl" />
@@ -110,21 +113,21 @@ export function FolhaPoster({
 
         <p className="text-xs text-muted-foreground">
           {foto
-            ? "Foto colocada. Pode trocar ou tirar."
-            : "Opcional: coloque a foto da galera no pôster."}
+            ? tr("Foto colocada. Pode trocar ou tirar.")
+            : tr("Opcional: coloque a foto da galera no pôster.")}
         </p>
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={() => camera.current?.click()}>
-            <Camera className="mr-2 size-4" /> Tirar foto
+            <Camera className="mr-2 size-4" /> {tr("Tirar foto")}
           </Button>
           <Button variant="outline" className="flex-1" onClick={() => galeria.current?.click()}>
-            <Images className="mr-2 size-4" /> Galeria
+            <Images className="mr-2 size-4" /> {tr("Galeria")}
           </Button>
           {foto && (
             <Button
               variant="outline"
               size="icon"
-              aria-label="Tirar a foto do pôster"
+              aria-label={tr("Tirar a foto do pôster")}
               className="size-11 shrink-0"
               onClick={() => setFoto(null)}
             >
@@ -158,7 +161,7 @@ export function FolhaPoster({
         {matchId && <CaixasNoGoating escolha={goating.escolha} onMudar={goating.mudar} />}
 
         <Button className="w-full" disabled={!previa} onClick={compartilhar}>
-          <Share2 className="mr-2 size-4" /> {previa ? "Compartilhar" : "Gerando…"}
+          <Share2 className="mr-2 size-4" /> {previa ? tr("Compartilhar") : tr("Gerando…")}
         </Button>
         {goating.marcou && (
           <Button
@@ -167,11 +170,11 @@ export function FolhaPoster({
             disabled={goating.publicando}
             onClick={soNoGoating}
           >
-            Só postar no Goating
+            {tr("Só postar no Goating")}
           </Button>
         )}
         <Button variant="ghost" className="w-full" onClick={onFechar}>
-          Fechar
+          {tr("Fechar")}
         </Button>
       </div>
     </div>

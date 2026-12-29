@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import type { TierConfig } from "@/lib/tiers";
+import { tr } from "@/lib/idioma";
 
 /**
  * Iconezinho da cartinha do tier, com o overall escrito dentro.
@@ -25,7 +26,7 @@ export function TierBadge({
       className={cn("relative inline-flex shrink-0", className)}
       style={{ width: size, height: size }}
     >
-      <img src={tier.icone} alt={tier.nome} className="size-full object-contain" />
+      <img src={tier.icone} alt={tr(tier.nome)} className="size-full object-contain" />
       <span
         className="absolute inset-0 flex items-center justify-center font-extrabold text-white"
         style={{

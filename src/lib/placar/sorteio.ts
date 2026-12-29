@@ -1,3 +1,4 @@
+import { tr } from "@/lib/idioma";
 /**
  * Sorteio equilibrado dos times.
  *
@@ -366,9 +367,9 @@ export function notaDoCusto(c: number) {
 }
 
 export function faixaDaNota(nota: number): { faixa: FaixaDeEquilibrio; rotulo: string } {
-  if (nota >= 85) return { faixa: "otimo", rotulo: "Muito equilibrado" };
-  if (nota >= 65) return { faixa: "bom", rotulo: "Equilibrado" };
-  return { faixa: "fraco", rotulo: "Dá pra melhorar" };
+  if (nota >= 85) return { faixa: "otimo", rotulo: tr("Muito equilibrado") };
+  if (nota >= 65) return { faixa: "bom", rotulo: tr("Equilibrado") };
+  return { faixa: "fraco", rotulo: tr("Dá pra melhorar") };
 }
 
 /**

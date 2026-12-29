@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "Goating usa la cámara para tomar tu foto de perfil, la foto del grupo y la foto de todos en el póster del partido.";
+"NSPhotoLibraryUsageDescription" = "Goating usa tus fotos para que elijas la foto de perfil, el escudo y la portada del grupo y la foto del póster del partido.";
+"NSPhotoLibraryAddUsageDescription" = "Goating guarda en tus fotos las tarjetas y los pósteres que elijas guardar.";
+"NSMicrophoneUsageDescription" = "Goating usa el micrófono solo cuando tocas \"Decir los nombres\", para armar por voz la lista de jugadores del sorteo.";
+"NSSpeechRecognitionUsageDescription" = "Goating convierte en texto los nombres que dices al armar los equipos. No se graba nada.";
+"NSLocationWhenInUseUsageDescription" = "Goating usa tu ubicación solo cuando tocas \"Dónde estoy\", para centrar el mapa al marcar la cancha del partido.";

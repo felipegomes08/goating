@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { ITENS_DE_PONTOS, PONTOS_PADRAO, daquiMeses, type Pontos } from "@/lib/ligas";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 
@@ -81,7 +82,9 @@ export function FolhaLiga({
         });
     setSalvando(false);
     if (error) {
-      toast.error(/[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra salvar a liga.");
+      toast.error(
+        /[áéíóúãõç]/i.test(error.message) ? tr(error.message) : tr("Não deu pra salvar a liga."),
+      );
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["ligas-da-turma", crewId] });
@@ -89,7 +92,7 @@ export function FolhaLiga({
       await queryClient.invalidateQueries({ queryKey: ["liga", liga.id] });
       await queryClient.invalidateQueries({ queryKey: ["tabela-da-liga", liga.id] });
     }
-    toast.success(liga ? "Liga atualizada." : "Liga criada! Bora pra disputa. 🏆");
+    toast.success(liga ? tr("Liga atualizada.") : tr("Liga criada! Bora pra disputa. 🏆"));
     onSalvou?.(String(data));
     onFechar();
   }
@@ -103,44 +106,46 @@ export function FolhaLiga({
     >
       <div
         role="dialog"
-        aria-label={liga ? "Editar liga" : "Criar liga"}
+        aria-label={liga ? tr("Editar liga") : tr("Criar liga")}
         className="max-h-[92dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl bg-background p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <div className="flex items-center justify-between">
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
-            <Trophy className="size-5 text-tier-ouro" /> {liga ? "Editar liga" : "Criar liga"}
+            <Trophy className="size-5 text-tier-ouro" />{" "}
+            {liga ? tr("Editar liga") : tr("Criar liga")}
           </h2>
-          <button type="button" aria-label="Fechar" onClick={onFechar} className="p-1">
+          <button type="button" aria-label={tr("Fechar")} onClick={onFechar} className="p-1">
             <X className="size-5 text-muted-foreground" />
           </button>
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="nomeDaLiga">Nome</Label>
+          <Label htmlFor="nomeDaLiga">{tr("Nome")}</Label>
           <Input
             id="nomeDaLiga"
             value={nome}
             maxLength={60}
-            placeholder="Ex.: Liga de Verão"
+            placeholder={tr("Ex.: Liga de Verão")}
             onChange={(e) => setNome(e.target.value)}
           />
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="descricaoDaLiga">
-            Descrição <span className="font-normal text-muted-foreground">(opcional)</span>
+            {tr("Descrição")}{" "}
+            <span className="font-normal text-muted-foreground">{tr("(opcional)")}</span>
           </Label>
           <Textarea
             id="descricaoDaLiga"
             value={descricao}
             maxLength={500}
             rows={2}
-            placeholder="Premiação, regras combinadas, o que vale..."
+            placeholder={tr("Premiação, regras combinadas, o que vale...")}
             onChange={(e) => setDescricao(e.target.value)}
           />
         </div>
 
         <div className="space-y-1.5">
-          <Label>Período</Label>
+          <Label>{tr("Período")}</Label>
           {!liga && (
             <div className="flex gap-2">
               {[1, 2, 3].map((m) => {
@@ -157,7 +162,7 @@ export function FolhaLiga({
                         : "bg-muted text-muted-foreground",
                     )}
                   >
-                    {m} {m === 1 ? "mês" : "meses"}
+                    {m} {m === 1 ? tr("mês") : tr("meses")}
                   </button>
                 );
               })}
@@ -165,7 +170,7 @@ export function FolhaLiga({
           )}
           <div className="grid grid-cols-2 gap-2">
             <label className="block min-w-0 space-y-1 text-xs text-muted-foreground">
-              Começa
+              {tr("Começa")}
               <Input
                 type="date"
                 value={inicio}
@@ -174,7 +179,7 @@ export function FolhaLiga({
               />
             </label>
             <label className="block min-w-0 space-y-1 text-xs text-muted-foreground">
-              Termina
+              {tr("Termina")}
               <Input
                 type="date"
                 value={fim}
@@ -184,19 +189,19 @@ export function FolhaLiga({
             </label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Contam as peladas da turma com placar nesse período.
+            {tr("Contam as peladas da turma com placar nesse período.")}
           </p>
         </div>
 
         <div className="space-y-2">
-          <Label>Quanto vale cada coisa</Label>
+          <Label>{tr("Quanto vale cada coisa")}</Label>
           <div className="divide-y divide-border rounded-2xl bg-card shadow-sm">
             {ITENS_DE_PONTOS.map((item) => (
               <div key={item.chave} className="flex items-center gap-3 px-3 py-2">
-                <span className="min-w-0 flex-1 text-sm text-foreground">{item.rotulo}</span>
+                <span className="min-w-0 flex-1 text-sm text-foreground">{tr(item.rotulo)}</span>
                 <button
                   type="button"
-                  aria-label={`Menos pontos: ${item.rotulo}`}
+                  aria-label={tr("Menos pontos: {{rotulo}}", { rotulo: tr(item.rotulo) })}
                   disabled={pontos[item.chave] <= 0}
                   onClick={() => setPontos((p) => ({ ...p, [item.chave]: p[item.chave] - 1 }))}
                   className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
@@ -208,7 +213,7 @@ export function FolhaLiga({
                 </span>
                 <button
                   type="button"
-                  aria-label={`Mais pontos: ${item.rotulo}`}
+                  aria-label={tr("Mais pontos: {{rotulo}}", { rotulo: tr(item.rotulo) })}
                   disabled={pontos[item.chave] >= 10}
                   onClick={() => setPontos((p) => ({ ...p, [item.chave]: p[item.chave] + 1 }))}
                   className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
@@ -219,7 +224,8 @@ export function FolhaLiga({
             ))}
           </div>
           <p className="text-xs text-muted-foreground">
-            Exemplo: foi à pelada, ganhou 2 jogos e fez 2 gols = <b>{exemplo} pontos</b>.
+            {tr("Exemplo: foi à pelada, ganhou 2 jogos e fez 2 gols =")}{" "}
+            <b>{tr("{{exemplo}} pontos", { exemplo })}</b>.
           </p>
         </div>
 
@@ -228,7 +234,7 @@ export function FolhaLiga({
           disabled={salvando || !nomeLimpo || fim < inicio}
           onClick={() => void salvar()}
         >
-          {salvando ? "Salvando..." : liga ? "Salvar" : "Criar liga"}
+          {salvando ? tr("Salvando...") : liga ? tr("Salvar") : tr("Criar liga")}
         </Button>
       </div>
     </div>

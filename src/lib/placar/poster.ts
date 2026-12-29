@@ -3,6 +3,7 @@
 import { LOGO } from "@/lib/logo";
 import { compartilharImagemNoApp, noApp } from "@/lib/nativo";
 import { hostDoSite } from "@/lib/site";
+import { tr } from "@/lib/idioma";
 
 export type DadosDoPoster = {
   titulo: string;
@@ -218,7 +219,7 @@ export async function desenharPoster(dados: DadosDoPoster): Promise<HTMLCanvasEl
   canvas.width = LARGURA;
   canvas.height = altura;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   const util = LARGURA - MARGEM * 2;
   const meio = LARGURA / 2;
   ctx.textBaseline = "alphabetic";
@@ -289,7 +290,10 @@ export async function desenharPoster(dados: DadosDoPoster): Promise<HTMLCanvasEl
     const penaltis = dados.placar.penaltis;
     if (penaltis) {
       // a disputa numa faixa logo abaixo do placar do jogo
-      const texto = `PÊNALTIS   ${penaltis[0]} × ${penaltis[1]}`;
+      const texto = tr("PÊNALTIS   {{penaltis}} × {{penaltis2}}", {
+        penaltis: penaltis[0],
+        penaltis2: penaltis[1],
+      });
       ctx.font = fonte(900, 44);
       const larguraFaixa = ctx.measureText(texto).width + 80;
       ctx.fillStyle = "rgba(233,188,75,0.16)";
@@ -329,7 +333,11 @@ export async function desenharPoster(dados: DadosDoPoster): Promise<HTMLCanvasEl
       });
       escrever(
         ctx,
-        `${time.vitorias}V  ${time.empates}E  ${time.derrotas}D`,
+        tr("{{vitorias}}V  {{empates}}E  {{derrotas}}D", {
+          vitorias: time.vitorias,
+          empates: time.empates,
+          derrotas: time.derrotas,
+        }),
         LARGURA - MARGEM - 34,
         topo + 52,
         { peso: 600, tamanho: 32, cor: i === 0 ? MENTA : APAGADO, largura: 300, alinhar: "right" },
@@ -373,14 +381,14 @@ export async function desenharPoster(dados: DadosDoPoster): Promise<HTMLCanvasEl
       .join("  ·  ");
   const linhasDeDestaque: { rotulo: string; texto?: string; cartoes?: [string, number][] }[] = [];
   if (d?.assistencias.length) {
-    linhasDeDestaque.push({ rotulo: "ASSISTÊNCIAS", texto: nomes(d.assistencias) });
+    linhasDeDestaque.push({ rotulo: tr("ASSISTÊNCIAS"), texto: nomes(d.assistencias) });
   }
   if (d?.defesas.length) {
-    linhasDeDestaque.push({ rotulo: "DEFESAS ÉPICAS", texto: nomes(d.defesas) });
+    linhasDeDestaque.push({ rotulo: tr("DEFESAS ÉPICAS"), texto: nomes(d.defesas) });
   }
   if (d && temCartao) {
     linhasDeDestaque.push({
-      rotulo: "CARTÕES",
+      rotulo: tr("CARTÕES"),
       cartoes: (
         [
           ["#FACC15", d.cartoes.amarelos],
@@ -437,7 +445,12 @@ export async function desenharPoster(dados: DadosDoPoster): Promise<HTMLCanvasEl
     Math.max(0, Math.floor((altura - 120 - alturaDosDestaques - (y + 30)) / 82)),
   );
   if (artilheiros.length > 0) {
-    escrever(ctx, "ARTILHARIA", MARGEM, y, { peso: 800, tamanho: 28, cor: APAGADO, largura: util });
+    escrever(ctx, tr("ARTILHARIA"), MARGEM, y, {
+      peso: 800,
+      tamanho: 28,
+      cor: APAGADO,
+      largura: util,
+    });
     y += 30;
     const maisGols = artilheiros[0]?.gols ?? 0;
     artilheiros.forEach((jogador, i) => {
@@ -513,10 +526,10 @@ const MAX_LINHAS_RANKING = 15;
 /** Tabela do ranking da turma como imagem: altura acompanha a quantidade de jogadores. */
 export const desenharRanking = (dados: DadosDoRanking) =>
   desenharTabela({
-    etiqueta: "RANKING DA TURMA",
+    etiqueta: tr("RANKING DA TURMA"),
     titulo: dados.turma,
     periodo: dados.periodo,
-    colunas: COLUNAS_RANKING,
+    colunas: COLUNAS_RANKING.map((c) => tr(c)),
     colunaOrdenada: dados.colunaOrdenada,
     linhas: dados.linhas.map((l) => ({
       nome: l.nome,
@@ -530,8 +543,9 @@ export const desenharRanking = (dados: DadosDoRanking) =>
         `${l.aproveitamento}`,
       ],
     })),
-    legenda:
+    legenda: tr(
       "J jogos  ·  V vitórias  ·  G gols  ·  A assist.  ·  MVP  ·  M gols por jogo  ·  % aproveit.",
+    ),
   });
 
 /** Qualquer tabela de jogadores no visual do ranking (turma ou liga). Até 7 colunas de número. */
@@ -561,7 +575,7 @@ export async function desenharTabela(dados: DadosDaTabela): Promise<HTMLCanvasEl
   canvas.width = LARGURA;
   canvas.height = altura;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   const util = LARGURA - MARGEM * 2;
   ctx.textBaseline = "alphabetic";
 
@@ -600,7 +614,7 @@ export async function desenharTabela(dados: DadosDaTabela): Promise<HTMLCanvasEl
       alinhar: "right",
     });
   });
-  escrever(ctx, "JOGADOR", xNome, TOPO_TABELA - 30, {
+  escrever(ctx, tr("JOGADOR"), xNome, TOPO_TABELA - 30, {
     peso: 800,
     tamanho: 24,
     cor: APAGADO,
@@ -665,7 +679,7 @@ export async function desenharTabela(dados: DadosDaTabela): Promise<HTMLCanvasEl
 
 export async function paraArquivo(canvas: HTMLCanvasElement) {
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-  if (!blob) throw new Error("Não deu pra gerar a imagem.");
+  if (!blob) throw new Error(tr("Não deu pra gerar a imagem."));
   return blob;
 }
 

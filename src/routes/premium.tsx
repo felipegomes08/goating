@@ -18,6 +18,7 @@ import { useVoltar } from "@/hooks/use-voltar";
 import { usePremium } from "@/hooks/use-premium";
 import { BottomNav } from "@/components/goating/bottom-nav";
 import { AssinarPremium } from "@/components/goating/assinar-premium";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/premium")({
   ssr: false,
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/premium")({
     // volta do pagamento do Stripe: a tela espera o Premium ligar
     assinou: search["assinou"] === 1 || search["assinou"] === "1" ? 1 : undefined,
   }),
-  head: () => ({ meta: [{ title: "Premium · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Premium · Goating") }] }),
   component: Premium,
 });
 
@@ -132,7 +133,7 @@ function Premium() {
       <header className="relative overflow-hidden bg-primary px-4 pt-4 pb-8 text-center">
         <button
           type="button"
-          aria-label="Voltar"
+          aria-label={tr("Voltar")}
           onClick={voltar}
           className="absolute top-4 left-4"
         >
@@ -141,9 +142,11 @@ function Premium() {
         <span className="mx-auto mt-6 flex size-16 items-center justify-center rounded-full bg-tier-ouro/20">
           <Crown className="size-8 fill-tier-ouro text-tier-ouro" />
         </span>
-        <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">Goating Premium</h1>
+        <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">
+          {tr("Goating Premium")}
+        </h1>
         <p className="mt-1 text-sm text-primary-foreground/80">
-          Mostre sua carta completa, dispute o ranking inteiro e acompanhe sua evolução.
+          {tr("Mostre sua carta completa, dispute o ranking inteiro e acompanhe sua evolução.")}
         </p>
       </header>
 
@@ -151,7 +154,7 @@ function Premium() {
         {recurso && !premium && (
           <p className="flex items-center gap-2 rounded-2xl border border-tier-ouro/50 bg-tier-ouro/15 px-4 py-3 text-sm font-semibold text-foreground">
             <Lock className="size-4 shrink-0 text-tier-ouro" />
-            {recurso} faz parte do Premium.
+            {tr("{{recurso}} faz parte do Premium.", { recurso: tr(recurso) })}
           </p>
         )}
 
@@ -159,7 +162,7 @@ function Premium() {
         {FRENTES.map((f) => (
           <section key={f.titulo} className="space-y-2">
             <h2 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-              {f.titulo}
+              {tr(f.titulo)}
             </h2>
             <ul className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)]">
               {f.itens.map((b) => (
@@ -171,8 +174,8 @@ function Premium() {
                     <b.icone className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-bold text-foreground">{b.titulo}</span>
-                    <span className="block text-xs text-muted-foreground">{b.texto}</span>
+                    <span className="block text-sm font-bold text-foreground">{tr(b.titulo)}</span>
+                    <span className="block text-xs text-muted-foreground">{tr(b.texto)}</span>
                   </span>
                 </li>
               ))}
@@ -181,7 +184,9 @@ function Premium() {
         ))}
 
         <p className="px-1 text-center text-xs text-muted-foreground">
-          Seu nível (Bronze ao GOAT) continua sendo conquistado jogando. O Premium não compra nível.
+          {tr(
+            "Seu nível (Bronze ao GOAT) continua sendo conquistado jogando. O Premium não compra nível.",
+          )}
         </p>
       </main>
 

@@ -24,6 +24,7 @@ import { usePremium } from "@/hooks/use-premium";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /**
  * Aba "Turma" do ranking: escolhe uma das suas turmas e vê a tabela dela
@@ -85,13 +86,13 @@ export function RankingDeTurma({
           <Users className="size-7 text-primary" strokeWidth={1.8} />
         </span>
         <p className="mt-4 text-base font-semibold text-foreground">
-          Você ainda não está em nenhuma turma
+          {tr("Você ainda não está em nenhuma turma")}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Crie a do seu futebol, ou peça o link da turma pra quem organiza.
+          {tr("Crie a do seu futebol, ou peça o link da turma pra quem organiza.")}
         </p>
         <Button asChild className="mt-4">
-          <Link to="/turmas">Ir pra Turmas</Link>
+          <Link to="/turmas">{tr("Ir pra Turmas")}</Link>
         </Button>
       </div>
     );
@@ -132,7 +133,7 @@ export function RankingDeTurma({
         }}
         premium={premium}
         livre="tudo"
-        onBloqueado={() => setBloqueio("Ranking do mês e do ano")}
+        onBloqueado={() => setBloqueio(tr("Ranking do mês e do ano"))}
       />
       {periodo !== "tudo" && (
         <NavegadorDoPeriodo
@@ -145,8 +146,8 @@ export function RankingDeTurma({
 
       <PeriodosDoRanking
         opcoes={[
-          { id: "jogadores" as const, rotulo: "Jogadores" },
-          { id: "goleiros" as const, rotulo: "🧤 Goleiros" },
+          { id: "jogadores" as const, rotulo: tr("Jogadores") },
+          { id: "goleiros" as const, rotulo: tr("🧤 Goleiros") },
         ]}
         valor={tabelaDe}
         onMudar={setTabelaDe}
@@ -160,8 +161,10 @@ export function RankingDeTurma({
           <Skeleton className="h-64 w-full rounded-2xl" />
         ) : (goleiros.data ?? []).length === 0 ? (
           <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-            Nenhum goleiro marcado em {escolhida.nome} nesse período (
-            {rotuloDoPeriodo(periodo, recuoAtivo)}).
+            {tr("Nenhum goleiro marcado em {{nome}} nesse período ({{periodo}}).", {
+              nome: escolhida.nome,
+              periodo: rotuloDoPeriodo(periodo, recuoAtivo),
+            })}
           </p>
         ) : (
           <TabelaGoleiros
@@ -175,9 +178,10 @@ export function RankingDeTurma({
         <Skeleton className="h-64 w-full rounded-2xl" />
       ) : linhas.length === 0 ? (
         <p className="rounded-2xl bg-card p-6 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-          Nenhuma pelada com placar em {escolhida.nome} nesse período (
-          {rotuloDoPeriodo(periodo, recuoAtivo)}
-          ).
+          {tr("Nenhuma pelada com placar em {{nome}} nesse período ({{periodo}}).", {
+            nome: escolhida.nome,
+            periodo: rotuloDoPeriodo(periodo, recuoAtivo),
+          })}
         </p>
       ) : (
         <TabelaRanking
@@ -186,7 +190,7 @@ export function RankingDeTurma({
           onOrdenar={setOrdem}
           userId={userId}
           premium={premium}
-          onBloqueado={() => setBloqueio("Ordenar o ranking")}
+          onBloqueado={() => setBloqueio(tr("Ordenar o ranking"))}
         />
       )}
       {bloqueio && <FolhaPremium recurso={bloqueio} onFechar={() => setBloqueio(null)} />}
@@ -196,7 +200,8 @@ export function RankingDeTurma({
         params={{ id: escolhida.crew_id }}
         className="flex items-center justify-center gap-1 py-2 text-xs font-semibold text-primary"
       >
-        Abrir a turma {escolhida.nome} <ChevronRight className="size-3.5" />
+        {tr("Abrir a turma {{nome}}", { nome: escolhida.nome })}{" "}
+        <ChevronRight className="size-3.5" />
       </Link>
     </div>
   );

@@ -1,4 +1,4 @@
-<!doctype html>
+{{ $idioma := printf "%v" .Data.idioma }}<!doctype html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
@@ -6,7 +6,7 @@
 <title>Confirme seu novo e-mail no Goating</title>
 </head>
 <body style="margin:0;padding:0;background:#EEF2EF;font-family:Arial,Helvetica,sans-serif;">
-<!-- Supabase > Authentication > Emails > Templates > Change email address. Assunto: Confirme seu novo e-mail no Goating -->
+<!-- Supabase > Authentication > Emails > Templates > Change email address. Assunto: ver assuntos.md -->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF2EF;padding:24px 12px;">
   <tr>
     <td align="center">
@@ -18,25 +18,25 @@
         </tr>
         <tr>
           <td style="padding:32px 28px 8px 28px;">
-            <p style="margin:0 0 4px 0;font-size:13px;font-weight:bold;letter-spacing:1px;color:#1C8A57;text-transform:uppercase;">Troca de e-mail</p>
-            <h1 style="margin:0 0 16px 0;font-size:24px;line-height:30px;color:#0F3D2E;">Confirme seu novo e-mail</h1>
-            <p style="margin:0 0 24px 0;font-size:15px;line-height:23px;color:#3B4A43;">Você pediu pra trocar o e-mail da sua conta no Goating pra este endereço. Toque no botão pra confirmar.</p>
+            <p style="margin:0 0 4px 0;font-size:13px;font-weight:bold;letter-spacing:1px;color:#1C8A57;text-transform:uppercase;">{{ if eq $idioma "en" }}Email change{{ else if eq $idioma "es" }}Cambio de e-mail{{ else }}Troca de e-mail{{ end }}</p>
+            <h1 style="margin:0 0 16px 0;font-size:24px;line-height:30px;color:#0F3D2E;">{{ if eq $idioma "en" }}Confirm your new email{{ else if eq $idioma "es" }}Confirma tu nuevo e-mail{{ else }}Confirme seu novo e-mail{{ end }}</h1>
+            <p style="margin:0 0 24px 0;font-size:15px;line-height:23px;color:#3B4A43;">{{ if eq $idioma "en" }}You asked to change your Goating account email to this address. Tap the button to confirm.{{ else if eq $idioma "es" }}Pediste cambiar el e-mail de tu cuenta de Goating a esta dirección. Toca el botón para confirmar.{{ else }}Você pediu pra trocar o e-mail da sua conta no Goating pra este endereço. Toque no botão pra confirmar.{{ end }}</p>
           </td>
         </tr>
         <tr>
           <td align="center" style="padding:0 28px 28px 28px;">
-            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#5EF28E;color:#0F3D2E;font-size:16px;font-weight:bold;text-decoration:none;padding:15px 34px;border-radius:999px;">Confirmar novo e-mail</a>
+            <a href="{{ .ConfirmationURL }}" style="display:inline-block;background:#5EF28E;color:#0F3D2E;font-size:16px;font-weight:bold;text-decoration:none;padding:15px 34px;border-radius:999px;">{{ if eq $idioma "en" }}Confirm new email{{ else if eq $idioma "es" }}Confirmar nuevo e-mail{{ else }}Confirmar novo e-mail{{ end }}</a>
           </td>
         </tr>
         <tr>
           <td style="padding:0 28px 28px 28px;">
-            <p style="margin:0 0 6px 0;font-size:12px;line-height:18px;color:#7A8A82;">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+            <p style="margin:0 0 6px 0;font-size:12px;line-height:18px;color:#7A8A82;">{{ if eq $idioma "en" }}If the button doesn't work, copy and paste this address into your browser:{{ else if eq $idioma "es" }}Si el botón no funciona, copia y pega esta dirección en el navegador:{{ else }}Se o botão não funcionar, copie e cole este endereço no navegador:{{ end }}</p>
             <p style="margin:0;font-size:12px;line-height:18px;word-break:break-all;"><a href="{{ .ConfirmationURL }}" style="color:#1C8A57;">{{ .ConfirmationURL }}</a></p>
           </td>
         </tr>
         <tr>
           <td style="padding:18px 28px;background:#F6F8F7;border-top:1px solid #E3E9E5;">
-            <p style="margin:0;font-size:12px;line-height:18px;color:#7A8A82;">Se você não pediu essa troca, ignore este e-mail e o seu e-mail atual continua valendo.</p>
+            <p style="margin:0;font-size:12px;line-height:18px;color:#7A8A82;">{{ if eq $idioma "en" }}If you didn't ask for this change, ignore this email and your current one stays valid.{{ else if eq $idioma "es" }}Si no pediste este cambio, ignora este e-mail y tu e-mail actual sigue valiendo.{{ else }}Se você não pediu essa troca, ignore este e-mail e o seu e-mail atual continua valendo.{{ end }}</p>
             <p style="margin:8px 0 0 0;font-size:12px;color:#7A8A82;">Goating · <a href="https://goating.com.br" style="color:#1C8A57;text-decoration:none;">goating.com.br</a></p>
           </td>
         </tr>

@@ -8,6 +8,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
+import { tr } from "@/lib/idioma";
 
 export type Mensagem = {
   id: string;
@@ -132,7 +133,9 @@ export function useChat(crewId: string, userId: string | null, ativo: boolean) {
     if (error) {
       queryClient.setQueryData<Paginas>(chave, (d) => tirar(d, id));
       toast.error(
-        /Calma!/.test(error.message) ? error.message : "Não deu pra mandar. Confere a internet.",
+        /Calma!/.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra mandar. Confere a internet."),
       );
       return false;
     }
@@ -143,7 +146,7 @@ export function useChat(crewId: string, userId: string | null, ativo: boolean) {
   async function apagar(id: string) {
     const { error } = await supabase.rpc("apagar_mensagem", { p_id: id });
     if (error) {
-      toast.error("Não deu pra apagar essa mensagem.");
+      toast.error(tr("Não deu pra apagar essa mensagem."));
       return;
     }
     queryClient.setQueryData<Paginas>(chave, (d) => {

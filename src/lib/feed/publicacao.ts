@@ -3,6 +3,7 @@ import { gerarDestaque, type DadosDoDestaque } from "@/lib/placar/cartao-destaqu
 import { gerarCartaoMvp, type DadosDoMvp } from "@/lib/placar/cartao-mvp";
 import { gerarCartao, type DadosDoCartao } from "@/lib/placar/cartao-perfil";
 import { gerarPoster, type DadosDoPoster } from "@/lib/placar/poster";
+import { tr } from "@/lib/idioma";
 
 /**
  * O que dá pra compartilhar no feed. O banco guarda só esses dados (sem foto nem imagem):
@@ -93,10 +94,10 @@ export const nomeDoArquivo = (p: PublicacaoNova) => `goating-${p.tipo.replace("_
 /** "agora", "há 5 min", "há 3 h", "há 2 dias" */
 export function haQuanto(iso: string) {
   const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
-  if (min < 1) return "agora";
-  if (min < 60) return `há ${min} min`;
+  if (min < 1) return tr("agora");
+  if (min < 60) return tr("há {{min}} min", { min });
   const horas = Math.round(min / 60);
-  if (horas < 24) return `há ${horas} h`;
+  if (horas < 24) return tr("há {{horas}} h", { horas });
   const dias = Math.round(horas / 24);
-  return `há ${dias} ${dias === 1 ? "dia" : "dias"}`;
+  return tr("há {{dias}} {{dia}}", { dias, dia: dias === 1 ? tr("dia") : tr("dias") });
 }

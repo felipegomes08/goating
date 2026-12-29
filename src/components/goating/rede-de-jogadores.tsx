@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { BuscaJogador } from "@/components/goating/busca-jogador";
 import { JogadorItem, type JogadorResumo } from "@/components/goating/jogador-item";
 import { Skeleton } from "@/components/ui/skeleton";
+import { tr } from "@/lib/idioma";
 
 const CAMPOS =
   "id, nome_exibicao, handle, posicao_preferida, vezes_mvp, cidade, foto_url, overall, peladas_jogadas, xp, tier_reconhecido, avaliacoes_recebidas";
@@ -129,10 +130,10 @@ export function RedeDeJogadores({ userId, cidade }: { userId: string; cidade: st
     if (error) {
       toast.error(
         /[áéíóúãõç]/i.test(error.message)
-          ? error.message
+          ? tr(error.message)
           : jaSegue
-            ? "Não deu pra deixar de seguir agora."
-            : "Não deu pra seguir agora.",
+            ? tr("Não deu pra deixar de seguir agora.")
+            : tr("Não deu pra seguir agora."),
       );
     } else {
       await Promise.all([
@@ -165,7 +166,7 @@ export function RedeDeJogadores({ userId, cidade }: { userId: string; cidade: st
       <div className="rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
         <BuscaJogador
           ignorar={[userId]}
-          rotuloAcao="Ver perfil"
+          rotuloAcao={tr("Ver perfil")}
           onEscolher={(p) => void navigate({ to: "/jogador/$id", params: { id: p.id } })}
         />
       </div>
@@ -174,7 +175,7 @@ export function RedeDeJogadores({ userId, cidade }: { userId: string; cidade: st
         [0, 1, 2].map((i) => <Skeleton key={i} className="h-[72px] w-full rounded-3xl" />)
       ) : rede.isError || !rede.data ? (
         <p className="mt-10 text-center text-sm text-muted-foreground">
-          Não conseguimos carregar os jogadores.
+          {tr("Não conseguimos carregar os jogadores.")}
         </p>
       ) : (
         <>
@@ -186,15 +187,15 @@ export function RedeDeJogadores({ userId, cidade }: { userId: string; cidade: st
             <Users className="size-4 text-primary" />
             <span className="flex-1 text-muted-foreground">
               <span className="font-bold text-foreground">{rede.data.seguidores}</span>{" "}
-              {rede.data.seguidores === 1 ? "pessoa segue você" : "pessoas seguem você"}
+              {rede.data.seguidores === 1 ? tr("pessoa segue você") : tr("pessoas seguem você")}
             </span>
             <ChevronRight className="size-4 text-muted-foreground" />
           </Link>
 
-          <Grupo titulo={`Seguindo (${rede.data.seguindo.length})`}>
+          <Grupo titulo={tr("Seguindo ({{seguindo}})", { seguindo: rede.data.seguindo.length })}>
             {rede.data.seguindo.length === 0 ? (
               <p className="rounded-2xl bg-card p-5 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-                Você ainda não segue ninguém. Comece pelas sugestões aí embaixo.
+                {tr("Você ainda não segue ninguém. Comece pelas sugestões aí embaixo.")}
               </p>
             ) : (
               rede.data.seguindo.map((j) => linha(j, true))
@@ -204,10 +205,10 @@ export function RedeDeJogadores({ userId, cidade }: { userId: string; cidade: st
           {rede.data.sugestoes.length > 0 && (
             <>
               <p className="px-1 pt-2 text-sm font-extrabold text-foreground">
-                Sugestões pra seguir
+                {tr("Sugestões pra seguir")}
               </p>
               {rede.data.sugestoes.map((g) => (
-                <Grupo key={g.id} titulo={g.titulo}>
+                <Grupo key={g.id} titulo={tr(g.titulo)}>
                   {g.jogadores.map((j) => linha(j, false))}
                 </Grupo>
               ))}

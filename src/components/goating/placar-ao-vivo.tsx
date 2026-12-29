@@ -13,6 +13,7 @@ import {
   type Jogo,
   type TipoDeLance,
 } from "@/lib/placar/estado";
+import { tr } from "@/lib/idioma";
 
 /** Relógio que anda sozinho a cada segundo (não depende de chegar dado novo). */
 function useAgora(ligado: boolean) {
@@ -40,7 +41,7 @@ export function SeloAoVivo({ dados, className }: { dados: PlacarAoVivo; classNam
           className,
         )}
       >
-        Encerrada
+        {tr("Encerrada")}
       </span>
     );
   }
@@ -64,7 +65,7 @@ export function SeloAoVivo({ dados, className }: { dados: PlacarAoVivo; classNam
           )}
         />
       </span>
-      {rolando ? "Ao vivo" : atual ? "Ao vivo · pausado" : "Ao vivo · intervalo"}
+      {rolando ? tr("Ao vivo") : atual ? tr("Ao vivo · pausado") : tr("Ao vivo · intervalo")}
     </span>
   );
 }
@@ -79,7 +80,9 @@ export function PlacarAoVivoMini({ dados }: { dados: PlacarAoVivo }) {
     return (
       <div className="flex items-center justify-between gap-2 rounded-xl bg-red-600/5 px-3 py-2">
         <SeloAoVivo dados={dados} />
-        <span className="text-xs font-semibold text-muted-foreground">Times em campo já já</span>
+        <span className="text-xs font-semibold text-muted-foreground">
+          {tr("Times em campo já já")}
+        </span>
       </div>
     );
   }
@@ -91,7 +94,7 @@ export function PlacarAoVivoMini({ dados }: { dados: PlacarAoVivo }) {
         <SeloAoVivo dados={dados} />
         {!jogo.encerrado && (
           <span className="text-xs font-bold text-foreground tabular-nums">
-            {jogo.tempo}º T · {formatarRelogio(ms)}
+            {tr("{{tempo}}º T · {{ms}}", { tempo: jogo.tempo, ms: formatarRelogio(ms) })}
           </span>
         )}
       </div>
@@ -101,9 +104,7 @@ export function PlacarAoVivoMini({ dados }: { dados: PlacarAoVivo }) {
         >
           {nome(jogo.times[0])}
         </span>
-        <span className="text-xl font-black text-foreground tabular-nums">
-          {a} × {b}
-        </span>
+        <span className="text-xl font-black text-foreground tabular-nums">{`${a} × ${b}`}</span>
         <span className={cn("truncate text-sm font-extrabold", cor(jogo.times[1]).texto)}>
           {nome(jogo.times[1])}
         </span>
@@ -160,7 +161,7 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
   const cor = (t: number) => corDoTime(t, dados.cores_times);
   const nome = (t: number) => nomeDoTime(dados.nomes_times, t);
   const nomeJogador = (memberId: string | null) =>
-    memberId ? (dados.jogadores[memberId]?.nome ?? "Jogador") : "Sem autor / contra";
+    memberId ? (dados.jogadores[memberId]?.nome ?? tr("Jogador")) : tr("Sem autor / contra");
   const encerrados = (dados.estado?.jogos ?? []).filter((j) => j.encerrado && j.id !== jogo?.id);
   const numeroDoJogo = jogo ? (dados.estado?.jogos.indexOf(jogo) ?? 0) + 1 : 0;
   const atualizadoHa = dados.atualizado_em
@@ -179,8 +180,8 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
         <SeloAoVivo dados={dados} />
         <p className="text-sm text-muted-foreground">
           {aoVivo
-            ? "A pelada começou. O placar aparece aqui assim que o primeiro jogo sair."
-            : "Essa pelada ainda não tem placar."}
+            ? tr("A pelada começou. O placar aparece aqui assim que o primeiro jogo sair.")
+            : tr("Essa pelada ainda não tem placar.")}
         </p>
       </div>
     );
@@ -198,8 +199,8 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
         <div className="flex items-center justify-between gap-2">
           <SeloAoVivo dados={dados} />
           <span className="text-[11px] font-semibold text-muted-foreground uppercase">
-            Jogo {numeroDoJogo}
-            {!jogo.encerrado && ` · ${jogo.tempo}º tempo`}
+            {tr("Jogo {{numeroDoJogo}}", { numeroDoJogo })}
+            {!jogo.encerrado && tr(" · {{tempo}}º tempo", { tempo: jogo.tempo })}
           </span>
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center">
@@ -213,7 +214,10 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
         </div>
         {penaltis && (
           <p className="text-center text-sm font-bold text-foreground">
-            Pênaltis: {penaltis[0]} × {penaltis[1]}
+            {tr("Pênaltis: {{penaltis}} × {{penaltis2}}", {
+              penaltis: penaltis[0],
+              penaltis2: penaltis[1],
+            })}
           </p>
         )}
         {!jogo.encerrado ? (
@@ -227,34 +231,43 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
               </span>
             )}
             <span className="mt-1 text-[11px] font-semibold text-muted-foreground uppercase">
-              {jogo.iniciadoEm ? "Rolando" : ms > 0 ? "Pausado" : "Vai começar"}
+              {jogo.iniciadoEm ? tr("Rolando") : ms > 0 ? tr("Pausado") : tr("Vai começar")}
             </span>
           </div>
         ) : (
           <p className="text-center text-xs font-semibold text-muted-foreground uppercase">
-            {aoVivo ? "Fim de jogo · esperando o próximo" : "Fim de jogo"}
+            {aoVivo ? tr("Fim de jogo · esperando o próximo") : tr("Fim de jogo")}
           </p>
         )}
         {aoVivo && (
           <p className="text-center text-[11px] text-muted-foreground">
-            {dados.marcador ? `${dados.marcador} está marcando` : "Placar ao vivo"}
+            {dados.marcador === tr("Você")
+              ? tr("Você está marcando")
+              : dados.marcador
+                ? tr("{{marcador}} está marcando", { marcador: dados.marcador })
+                : tr("Placar ao vivo")}
             {atualizadoHa !== null && atualizadoHa > 15
-              ? ` · atualizado há ${atualizadoHa < 60 ? `${atualizadoHa}s` : `${Math.floor(atualizadoHa / 60)} min`}`
+              ? tr(" · atualizado há {{valor}}", {
+                  valor:
+                    atualizadoHa < 60
+                      ? `${atualizadoHa}s`
+                      : tr("{{atualizadoHa}} min", { atualizadoHa: Math.floor(atualizadoHa / 60) }),
+                })
               : ""}
           </p>
         )}
       </section>
 
       <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-        <h2 className="mb-1 text-sm font-bold text-foreground">Lance a lance</h2>
+        <h2 className="mb-1 text-sm font-bold text-foreground">{tr("Lance a lance")}</h2>
         {lista.length === 0 ? (
-          <p className="py-2 text-sm text-muted-foreground">Nenhum lance ainda.</p>
+          <p className="py-2 text-sm text-muted-foreground">{tr("Nenhum lance ainda.")}</p>
         ) : (
           <ul className="divide-y divide-border">
             {lista.map((item) => (
               <li key={item.id} className="flex items-center gap-2.5 py-2 text-sm">
                 <span className="w-12 shrink-0 text-[11px] font-bold text-muted-foreground tabular-nums">
-                  {item.minuto}' {item.tempo}ºT
+                  {tr("{{minuto}}' {{tempo}}ºT", { minuto: item.minuto, tempo: item.tempo })}
                 </span>
                 {item.tipo === "gol" ? (
                   <span aria-hidden className="text-base leading-none">
@@ -266,12 +279,14 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold text-foreground">
                     {item.tipo === "gol"
-                      ? `Gol: ${nomeJogador(item.memberId)}`
-                      : `${NOME_DO_LANCE[item.tipo]}: ${nomeJogador(item.memberId)}`}
+                      ? tr("Gol: {{memberId}}", { memberId: nomeJogador(item.memberId) })
+                      : `${tr(NOME_DO_LANCE[item.tipo])}: ${nomeJogador(item.memberId)}`}
                   </span>
                   {item.tipo === "gol" && item.assistencia && (
                     <span className="block truncate text-xs text-muted-foreground">
-                      Assistência: {nomeJogador(item.assistencia)}
+                      {tr("Assistência: {{assistencia}}", {
+                        assistencia: nomeJogador(item.assistencia),
+                      })}
                     </span>
                   )}
                 </span>
@@ -289,7 +304,7 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
       </section>
 
       <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-        <h2 className="mb-2 text-sm font-bold text-foreground">Escalações</h2>
+        <h2 className="mb-2 text-sm font-bold text-foreground">{tr("Escalações")}</h2>
         <div className="grid grid-cols-2 gap-3">
           {([0, 1] as const).map((lado) => (
             <div key={lado} className="min-w-0">
@@ -309,7 +324,7 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
                     className="flex items-center gap-1 truncate text-sm text-foreground"
                   >
                     {jogo.goleiros?.[lado] === memberId && (
-                      <span aria-label="goleiro" className="text-xs">
+                      <span aria-label={tr("goleiro")} className="text-xs">
                         🧤
                       </span>
                     )}
@@ -324,7 +339,7 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
 
       {encerrados.length > 0 && (
         <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-          <h2 className="mb-1 text-sm font-bold text-foreground">Jogos de hoje</h2>
+          <h2 className="mb-1 text-sm font-bold text-foreground">{tr("Jogos de hoje")}</h2>
           <ul className="divide-y divide-border">
             {encerrados.map((j) => {
               const [ga, gb] = placarDoJogo(j);
@@ -341,9 +356,7 @@ export function TelaAoVivo({ dados }: { dados: PlacarAoVivo }) {
                   >
                     {nome(j.times[0])}
                   </span>
-                  <span className="font-extrabold tabular-nums">
-                    {ga} × {gb}
-                  </span>
+                  <span className="font-extrabold tabular-nums">{`${ga} × ${gb}`}</span>
                   <span className={cn("flex-1 truncate font-semibold", cor(j.times[1]).texto)}>
                     {nome(j.times[1])}
                   </span>

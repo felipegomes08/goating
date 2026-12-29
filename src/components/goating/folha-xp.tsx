@@ -2,6 +2,7 @@ import { CalendarCheck, Crown, Star, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TIERS, type TierConfig } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /** Como se ganha XP (a mesma regra da função `calcular_xp` do banco). */
 const GANHOS = [
@@ -51,16 +52,16 @@ export function FolhaXp({
     >
       <div
         role="dialog"
-        aria-label="Como funciona o XP"
+        aria-label={tr("Como funciona o XP")}
         className="max-h-[88dvh] w-full max-w-[480px] space-y-4 overflow-y-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <div>
           <h2 className="flex items-center gap-2 text-lg font-extrabold text-foreground">
-            <Zap className="size-5 fill-tier-ouro text-tier-ouro" /> Como funciona o XP
+            <Zap className="size-5 fill-tier-ouro text-tier-ouro" /> {tr("Como funciona o XP")}
           </h2>
           <p className="text-sm text-muted-foreground">
-            Você tem <b className="text-foreground">{xp} XP</b>. Ele sobe sozinho conforme você
-            joga.
+            {tr("Você tem")} <b className="text-foreground">{tr("{{xp}} XP", { xp })}</b>
+            {tr(". Ele sobe sozinho conforme você joga.")}
           </p>
         </div>
 
@@ -72,10 +73,10 @@ export function FolhaXp({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-foreground">{g.titulo}</span>
-                  <span className="shrink-0 text-sm font-black text-primary">{g.valor}</span>
+                  <span className="text-sm font-bold text-foreground">{tr(g.titulo)}</span>
+                  <span className="shrink-0 text-sm font-black text-primary">{tr(g.valor)}</span>
                 </span>
-                <span className="block text-xs text-muted-foreground">{g.texto}</span>
+                <span className="block text-xs text-muted-foreground">{tr(g.texto)}</span>
               </span>
             </li>
           ))}
@@ -83,10 +84,12 @@ export function FolhaXp({
 
         <div className="space-y-2">
           <h3 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Níveis: XP e overall
+            {tr("Níveis: XP e overall")}
           </h3>
           <p className="text-xs text-muted-foreground">
-            Pra subir de nível precisa das duas coisas: XP (jogar bastante) e overall (jogar bem).
+            {tr(
+              "Pra subir de nível precisa das duas coisas: XP (jogar bastante) e overall (jogar bem).",
+            )}
           </p>
           <ul className="overflow-hidden rounded-2xl border border-border">
             {TIERS.map((t) => {
@@ -102,13 +105,18 @@ export function FolhaXp({
                 >
                   <img src={t.icone} alt="" className="size-7 object-contain" />
                   <span className="flex-1 text-sm font-bold text-foreground">
-                    {t.nome}
-                    {atual && <span className="ml-1 text-[10px] text-primary">· você</span>}
-                    {eProximo && <span className="ml-1 text-[10px] text-tier-ouro">· próximo</span>}
+                    {tr(t.nome)}
+                    {atual && <span className="ml-1 text-[10px] text-primary">{tr("· você")}</span>}
+                    {eProximo && (
+                      <span className="ml-1 text-[10px] text-tier-ouro">{tr("· próximo")}</span>
+                    )}
                   </span>
                   <span className="text-right text-xs text-muted-foreground tabular-nums">
-                    {t.xpMinimo > 0 ? `${t.xpMinimo} XP` : "3 avaliações"}
-                    {t.overallMinimo > 0 && ` · overall ${t.overallMinimo}`}
+                    {t.xpMinimo > 0
+                      ? tr("{{xpMinimo}} XP", { xpMinimo: t.xpMinimo })
+                      : tr("3 avaliações")}
+                    {t.overallMinimo > 0 &&
+                      tr(" · overall {{overallMinimo}}", { overallMinimo: t.overallMinimo })}
                   </span>
                 </li>
               );
@@ -116,19 +124,24 @@ export function FolhaXp({
           </ul>
           {proximo && (
             <p className="text-xs font-semibold text-foreground">
-              Pro {proximo.nome}:{" "}
+              {tr("Pro {{nome}}:", { nome: tr(proximo.nome) })}{" "}
               {[
-                xp < proximo.xpMinimo ? `faltam ${proximo.xpMinimo - xp} XP` : "XP já tem",
+                xp < proximo.xpMinimo
+                  ? tr("faltam {{xpMinimo}} XP", { xpMinimo: proximo.xpMinimo - xp })
+                  : tr("XP já tem"),
                 overall < proximo.overallMinimo
-                  ? `overall ${proximo.overallMinimo} (hoje ${Math.round(overall)})`
-                  : "overall já tem",
+                  ? tr("overall {{overallMinimo}} (hoje {{overall}})", {
+                      overallMinimo: proximo.overallMinimo,
+                      overall: Math.round(overall),
+                    })
+                  : tr("overall já tem"),
               ].join(" · ")}
             </p>
           )}
         </div>
 
         <Button className="w-full" onClick={onFechar}>
-          Entendi
+          {tr("Entendi")}
         </Button>
       </div>
     </div>

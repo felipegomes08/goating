@@ -9,6 +9,8 @@ import { CabecalhoDaLiga } from "@/components/goating/liga/cabecalho-da-liga";
 import { LideresDaLiga, TabelaDaLiga } from "@/components/goating/liga/tabela-da-liga";
 import { FolhaLiga } from "@/components/goating/liga/folha-liga";
 import { periodoDaLiga, situacaoDaLiga } from "@/lib/ligas";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Quantas linhas da tabela aparecem na aba (a tabela inteira fica na tela da liga). */
 const LINHAS_NA_ABA = 8;
@@ -58,7 +60,7 @@ export function AbaLiga({
                 {(tabela.data?.length ?? 0) > LINHAS_NA_ABA && (
                   <Button asChild variant="outline" className="w-full">
                     <Link to="/liga/$id" params={{ id: atual.id }}>
-                      Ver a tabela inteira
+                      {tr("Ver a tabela inteira")}
                     </Link>
                   </Button>
                 )}
@@ -67,8 +69,9 @@ export function AbaLiga({
             ))}
           {situacaoDaLiga(atual) === "futura" && (
             <p className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-              A liga começa dia {new Date(`${atual.inicio}T12:00:00`).toLocaleDateString("pt-BR")}.
-              A tabela abre na primeira pelada com placar.
+              {tr("A liga começa dia {{data}}. A tabela abre na primeira pelada com placar.", {
+                data: new Date(`${atual.inicio}T12:00:00`).toLocaleDateString(localeAtual()),
+              })}
             </p>
           )}
         </>
@@ -77,24 +80,27 @@ export function AbaLiga({
           <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-tier-ouro/15">
             <Trophy className="size-7 text-tier-ouro" />
           </span>
-          <p className="mt-3 text-base font-extrabold text-foreground">Nenhuma liga rolando</p>
+          <p className="mt-3 text-base font-extrabold text-foreground">
+            {tr("Nenhuma liga rolando")}
+          </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            Uma liga é uma temporada da turma: um período com tabela própria e, no fim, campeão,
-            artilheiro, garçom e outros troféus.
+            {tr(
+              "Uma liga é uma temporada da turma: um período com tabela própria e, no fim, campeão, artilheiro, garçom e outros troféus.",
+            )}
           </p>
           {souGestor &&
             (premium ? (
               <Button className="mt-4 w-full" onClick={() => setCriando(true)}>
-                <Plus className="mr-2 size-4" /> Criar liga
+                <Plus className="mr-2 size-4" /> {tr("Criar liga")}
               </Button>
             ) : (
               <Button
                 className="mt-4 w-full bg-tier-ouro font-bold text-primary hover:bg-tier-ouro/90"
                 onClick={() =>
-                  void navigate({ to: "/premium", search: { recurso: "Criar ligas" } })
+                  void navigate({ to: "/premium", search: { recurso: tr("Criar ligas") } })
                 }
               >
-                <Lock className="mr-2 size-4" /> Criar liga · Premium
+                <Lock className="mr-2 size-4" /> {tr("Criar liga · Premium")}
               </Button>
             ))}
         </div>
@@ -103,7 +109,7 @@ export function AbaLiga({
       {passadas.length > 0 && (
         <section className="space-y-2">
           <h3 className="px-1 text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Hall da fama
+            {tr("Hall da fama")}
           </h3>
           <div className="divide-y divide-border rounded-2xl bg-card shadow-[var(--shadow-card)]">
             {passadas.map((l) => {
@@ -127,8 +133,9 @@ export function AbaLiga({
                     </span>
                     <span className="block truncate text-xs text-muted-foreground">
                       {periodoDaLiga(l)}
-                      {nomes("campeao") && ` · Campeão: ${nomes("campeao")}`}
-                      {nomes("artilheiro") && ` · Artilheiro: ${nomes("artilheiro")}`}
+                      {nomes("campeao") && tr(" · Campeão: {{nomes}}", { nomes: nomes("campeao") })}
+                      {nomes("artilheiro") &&
+                        tr(" · Artilheiro: {{nomes}}", { nomes: nomes("artilheiro") })}
                     </span>
                   </span>
                   <ChevronRight className="size-4 shrink-0 text-muted-foreground" />

@@ -12,6 +12,8 @@ import { AssinarNaLoja } from "@/components/goating/assinar-na-loja";
 import { PRECOS_PREMIUM, promocaoNoAr } from "@/lib/premium";
 import { origemDoSite } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 type Plano = "mensal" | "anual";
 
@@ -60,7 +62,7 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
     if (!esperando) return;
     if (premium) {
       setEsperando(false);
-      toast.success("Premium ativado! 👑");
+      toast.success(tr("Premium ativado! 👑"));
       return;
     }
     let vezes = 0;
@@ -108,7 +110,7 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
       if (error || !data?.url) throw new Error(data?.erro ?? "sem link");
       await abrirForaDoApp(data.url);
     } catch {
-      toast.error("Não deu pra abrir o pagamento agora. Tenta de novo em instantes.");
+      toast.error(tr("Não deu pra abrir o pagamento agora. Tenta de novo em instantes."));
     } finally {
       setAbrindo(false);
     }
@@ -121,7 +123,7 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
     // app sem a loja configurada: nunca abre o pagamento do site (as lojas não deixam)
     return (
       <p className="rounded-2xl bg-tier-ouro/15 p-4 text-center text-sm font-semibold text-foreground">
-        {premium ? "Você é Premium 👑" : "A assinatura pelo app chega em breve."}
+        {premium ? tr("Você é Premium 👑") : tr("A assinatura pelo app chega em breve.")}
       </p>
     );
   }
@@ -131,8 +133,8 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
       <div className="flex items-center gap-3 rounded-2xl bg-tier-ouro/15 p-4">
         <Loader2 className="size-5 animate-spin text-tier-ouro" />
         <div>
-          <p className="text-sm font-bold text-foreground">Pagamento recebido!</p>
-          <p className="text-xs text-muted-foreground">Ativando seu Premium…</p>
+          <p className="text-sm font-bold text-foreground">{tr("Pagamento recebido!")}</p>
+          <p className="text-xs text-muted-foreground">{tr("Ativando seu Premium…")}</p>
         </div>
       </div>
     );
@@ -143,20 +145,20 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
     return (
       <div className="space-y-3 rounded-2xl bg-tier-ouro/15 p-4 text-center">
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-foreground">
-          <Crown className="size-4 fill-tier-ouro text-tier-ouro" /> Você é Premium
+          <Crown className="size-4 fill-tier-ouro text-tier-ouro" /> {tr("Você é Premium")}
         </p>
         {assina && fim && (
           <p className="text-xs text-muted-foreground">
-            {assinatura.data?.cancela_no_fim ? "Seu Premium termina em " : "Renova em "}
-            {new Date(fim).toLocaleDateString("pt-BR")}
-            {assinatura.data?.plano === "anual" ? " · plano anual" : " · plano mensal"}
+            {assinatura.data?.cancela_no_fim ? tr("Seu Premium termina em ") : tr("Renova em ")}
+            {new Date(fim).toLocaleDateString(localeAtual())}
+            {assinatura.data?.plano === "anual" ? tr(" · plano anual") : tr(" · plano mensal")}
           </p>
         )}
         {pelaLoja && !assina && (
           <p className="text-xs text-muted-foreground">
-            Assinatura feita pelo app (
-            {assinaturaLoja.data?.loja === "app_store" ? "App Store" : "Google Play"}). Pra cancelar
-            ou trocar de plano, use as assinaturas da loja no celular.
+            {tr("Assinatura feita pelo app (")}
+            {assinaturaLoja.data?.loja === "app_store" ? "App Store" : "Google Play"}
+            {tr("). Pra cancelar ou trocar de plano, use as assinaturas da loja no celular.")}
           </p>
         )}
         {assina && (
@@ -166,7 +168,7 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
             disabled={abrindo}
             onClick={() => void chamar("gerenciar-assinatura")}
           >
-            {abrindo ? <Loader2 className="size-4 animate-spin" /> : "Gerenciar assinatura"}
+            {abrindo ? <Loader2 className="size-4 animate-spin" /> : tr("Gerenciar assinatura")}
           </Button>
         )}
       </div>
@@ -188,22 +190,22 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
             )}
           >
             <span className="block text-xs font-bold text-muted-foreground uppercase">
-              {p === "mensal" ? "Mensal" : "Anual"}
+              {p === "mensal" ? tr("Mensal") : tr("Anual")}
             </span>
             <span className="block text-lg font-black text-foreground">
               {p === "mensal" ? PRECOS_PREMIUM.mensal : PRECOS_PREMIUM.anual}
               <span className="text-xs font-semibold text-muted-foreground">
-                {p === "mensal" ? "/mês" : "/ano"}
+                {p === "mensal" ? tr("/mês") : "/ano"}
               </span>
             </span>
             {p === "anual" && (
               <span className="block text-[11px] font-semibold text-primary">
-                equivale a {PRECOS_PREMIUM.anualPorMes}/mês
+                {tr("equivale a {{anualPorMes}}/mês", { anualPorMes: PRECOS_PREMIUM.anualPorMes })}
               </span>
             )}
             {p === "mensal" && promocaoNoAr() && !assinatura.data?.usou_promocao && (
               <span className="absolute -top-2.5 right-2 rounded-full bg-tier-ouro px-2 py-0.5 text-[10px] font-extrabold text-[#3A2A05]">
-                1º mês {PRECOS_PREMIUM.promocao}
+                {tr("1º mês {{promocao}}", { promocao: PRECOS_PREMIUM.promocao })}
               </span>
             )}
           </button>
@@ -212,8 +214,11 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
 
       {comPromocao && (
         <p className="text-center text-xs text-foreground">
-          Lançamento: <b>1º mês por {PRECOS_PREMIUM.promocao}</b>, depois {PRECOS_PREMIUM.mensal}
-          /mês. Válido pra quem assinar até 30/11.
+          {tr("Lançamento:")}{" "}
+          <b>{tr("1º mês por {{promocao}}", { promocao: PRECOS_PREMIUM.promocao })}</b>
+          {tr(", depois {{mensal}}/mês. Válido pra quem assinar até 30/11.", {
+            mensal: PRECOS_PREMIUM.mensal,
+          })}
         </p>
       )}
 
@@ -226,15 +231,15 @@ export function AssinarPremium({ voltouDoPagamento }: { voltouDoPagamento: boole
         {abrindo ? (
           <Loader2 className="size-4 animate-spin" />
         ) : comPromocao ? (
-          `Assinar por ${PRECOS_PREMIUM.promocao} no 1º mês`
+          tr("Assinar por {{promocao}} no 1º mês", { promocao: PRECOS_PREMIUM.promocao })
         ) : plano === "mensal" ? (
-          `Assinar por ${PRECOS_PREMIUM.mensal}/mês`
+          tr("Assinar por {{mensal}}/mês", { mensal: PRECOS_PREMIUM.mensal })
         ) : (
-          `Assinar por ${PRECOS_PREMIUM.anual}/ano`
+          tr("Assinar por {{anual}}/ano", { anual: PRECOS_PREMIUM.anual })
         )}
       </Button>
       <p className="text-center text-[11px] text-muted-foreground">
-        Pagamento seguro com cartão pelo Stripe. Cancele quando quiser, sem multa.
+        {tr("Pagamento seguro com cartão pelo Stripe. Cancele quando quiser, sem multa.")}
       </p>
     </section>
   );

@@ -13,10 +13,11 @@ import {
   type Lance,
 } from "@/lib/placar/estado";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/tutorial/placar")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Como funciona o placar · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Como funciona o placar · Goating") }] }),
   component: DemoDoPlacar,
 });
 
@@ -31,7 +32,7 @@ const JOGADORES = Object.fromEntries(
     ELENCO[lado].map((nome, i) => [`demo-${lado}-${i}`, { nome, foto: null }]),
   ),
 );
-const nomeDe = (id: string) => JOGADORES[id]?.nome ?? "Jogador";
+const nomeDe = (id: string) => JOGADORES[id]?.nome ?? tr("Jogador");
 
 /**
  * Demonstração do placar ao vivo, do tutorial: em cima a pessoa marca os gols como o marcador da
@@ -89,17 +90,17 @@ function DemoDoPlacar() {
     };
     return {
       id: "demo",
-      titulo: "Pelada de exemplo",
+      titulo: tr("Pelada de exemplo"),
       status: "em_andamento",
       data: new Date().toISOString().slice(0, 10),
       horario: "20:00",
-      nomes_times: [CORES_TIME[0]!.rotulo, CORES_TIME[1]!.rotulo],
+      nomes_times: [tr(CORES_TIME[0]!.rotulo), tr(CORES_TIME[1]!.rotulo)],
       cores_times: null,
       minutos_tempo: 10,
       tempos: 2,
       estado: { v: 1, jogos: [jogo] },
       atualizado_em: new Date().toISOString(),
-      marcador: "Você",
+      marcador: tr("Você"),
       jogadores: JOGADORES,
       ajusteDoRelogio: 0,
     };
@@ -116,12 +117,14 @@ function DemoDoPlacar() {
   return (
     <div className="app-shell flex min-h-dvh flex-col bg-background pt-[var(--sa-top)]">
       <header className="flex items-center gap-3 px-4 py-3">
-        <button type="button" aria-label="Fechar" onClick={() => navigate({ to: "/" })}>
+        <button type="button" aria-label={tr("Fechar")} onClick={() => navigate({ to: "/" })}>
           <X className="size-6 text-foreground" />
         </button>
         <div className="min-w-0">
-          <h1 className="text-lg font-extrabold text-foreground">Como funciona o placar</h1>
-          <p className="text-xs text-muted-foreground">Uma pelada de mentira, só pra testar.</p>
+          <h1 className="text-lg font-extrabold text-foreground">{tr("Como funciona o placar")}</h1>
+          <p className="text-xs text-muted-foreground">
+            {tr("Uma pelada de mentira, só pra testar.")}
+          </p>
         </div>
       </header>
 
@@ -129,15 +132,19 @@ function DemoDoPlacar() {
         {/* o que o marcador faz */}
         <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <div>
-            <p className="text-sm font-extrabold text-foreground">1. Você marca</p>
+            <p className="text-sm font-extrabold text-foreground">{tr("1. Você marca")}</p>
             <p className="text-xs text-muted-foreground">
-              Na hora do jogo, quem marca o placar toca no nome de quem fez o gol. Tenta aí 👇
+              {tr(
+                "Na hora do jogo, quem marca o placar toca no nome de quem fez o gol. Tenta aí 👇",
+              )}
             </p>
           </div>
           {semAssistencia ? (
             <div className="space-y-2 rounded-2xl bg-mint-soft p-3">
               <p className="text-sm font-bold text-primary">
-                ⚽ Gol de {nomeDe(semAssistencia.memberId!)}! Quem deu o passe?
+                {tr("⚽ Gol de {{memberId}}! Quem deu o passe?", {
+                  memberId: nomeDe(semAssistencia.memberId!),
+                })}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {ids(semAssistencia.lado)
@@ -157,7 +164,7 @@ function DemoDoPlacar() {
                   onClick={() => assistencia(null)}
                   className="rounded-full px-3 py-1.5 text-xs font-semibold text-muted-foreground"
                 >
-                  Sem assistência
+                  {tr("Sem assistência")}
                 </button>
               </div>
             </div>
@@ -168,7 +175,7 @@ function DemoDoPlacar() {
                 return (
                   <div key={lado} className="min-w-0 space-y-1.5">
                     <p className={cn("truncate text-xs font-extrabold uppercase", cor.texto)}>
-                      {CORES_TIME[lado]!.rotulo}
+                      {tr(CORES_TIME[lado]!.rotulo)}
                     </p>
                     {ids(lado).map((id) => (
                       <button
@@ -195,33 +202,34 @@ function DemoDoPlacar() {
         <div className="flex items-start gap-2 px-1">
           <Smartphone className="mt-0.5 size-4 shrink-0 text-primary" />
           <p className="text-sm">
-            <span className="font-extrabold text-foreground">2. A galera vê na hora.</span>{" "}
+            <span className="font-extrabold text-foreground">{tr("2. A galera vê na hora.")}</span>{" "}
             <span className="text-muted-foreground">
-              Quem está no banco, em casa ou no caminho acompanha assim pelo celular:
+              {tr("Quem está no banco, em casa ou no caminho acompanha assim pelo celular:")}
             </span>
           </p>
         </div>
         {artilheiro && (
           <p className="flex items-center gap-2 rounded-2xl bg-tier-ouro/15 px-4 py-2.5 text-sm text-foreground">
             <Crown className="size-4 shrink-0 text-tier-ouro" />
-            Artilheiro do dia: <span className="font-extrabold">{artilheiro.nome}</span> ·{" "}
-            {artilheiro.gols} {artilheiro.gols === 1 ? "gol" : "gols"}
+            {tr("Artilheiro do dia:")} <span className="font-extrabold">{artilheiro.nome}</span> ·{" "}
+            {artilheiro.gols} {artilheiro.gols === 1 ? tr("gol") : tr("gols")}
           </p>
         )}
         <TelaAoVivo dados={dados} />
 
         <div className="space-y-1 px-1 text-xs text-muted-foreground">
-          <p className="font-extrabold text-foreground">3. No fim, tudo conta</p>
+          <p className="font-extrabold text-foreground">{tr("3. No fim, tudo conta")}</p>
           <p>
-            Gols, assistências e vitórias vão pro ranking da turma, pra liga e pra sua cartinha. E
-            depois a galera dá as notas e escolhe o MVP.
+            {tr(
+              "Gols, assistências e vitórias vão pro ranking da turma, pra liga e pra sua cartinha. E depois a galera dá as notas e escolhe o MVP.",
+            )}
           </p>
         </div>
       </main>
 
       <div className="sticky bottom-0 border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
         <Button className="w-full" size="lg" onClick={() => navigate({ to: "/" })}>
-          Entendi, bora jogar!
+          {tr("Entendi, bora jogar!")}
         </Button>
       </div>
     </div>

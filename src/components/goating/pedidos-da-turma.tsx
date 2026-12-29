@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAvatarUrl } from "@/hooks/use-avatar";
 import { overallLiberado } from "@/lib/tiers";
+import { tr } from "@/lib/idioma";
 
 /** Pedidos de entrada esperando resposta. Só dono e administradores recebem a lista. */
 export function usePedidosDaTurma(crewId: string, souGestor: boolean) {
@@ -46,11 +47,15 @@ export function PedidosDaTurma({
     setOcupado(null);
     if (error) {
       toast.error(
-        /[áéíóúãõç]/i.test(error.message) ? error.message : "Não deu pra responder o pedido.",
+        /[áéíóúãõç]/i.test(error.message)
+          ? tr(error.message)
+          : tr("Não deu pra responder o pedido."),
       );
       return;
     }
-    toast.success(aprovar ? `${pedido.nome} entrou na turma.` : "Pedido recusado.");
+    toast.success(
+      aprovar ? tr("{{nome}} entrou na turma.", { nome: pedido.nome }) : tr("Pedido recusado."),
+    );
     await queryClient.invalidateQueries({ queryKey: ["pedidos-turma", crewId] });
     if (aprovar) await onMudou();
   }
@@ -61,7 +66,10 @@ export function PedidosDaTurma({
   return (
     <section className="rounded-2xl bg-mint-soft p-3">
       <h3 className="text-sm font-bold text-primary">
-        {lista.length} {lista.length === 1 ? "pedido" : "pedidos"} pra entrar
+        {tr("{{lista}} {{pedido}} pra entrar", {
+          lista: lista.length,
+          pedido: lista.length === 1 ? tr("pedido") : tr("pedidos"),
+        })}
       </h3>
       <ul className="mt-2 space-y-2">
         {lista.map((p) => (
@@ -79,20 +87,20 @@ export function PedidosDaTurma({
                 {[
                   p.posicao,
                   overallLiberado(p.avaliacoes_recebidas)
-                    ? `overall ${Math.round(Number(p.overall))}`
-                    : "sem nota ainda",
-                  `${p.peladas} ${p.peladas === 1 ? "pelada" : "peladas"}`,
+                    ? tr("overall {{overall}}", { overall: Math.round(Number(p.overall)) })
+                    : tr("sem nota ainda"),
+                  `${p.peladas} ${p.peladas === 1 ? tr("pelada") : tr("peladas")}`,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
               </span>
               <span className="block text-[11px] font-semibold text-primary underline">
-                Ver perfil e comentários
+                {tr("Ver perfil e comentários")}
               </span>
             </Link>
             <button
               type="button"
-              aria-label={`Recusar ${p.nome}`}
+              aria-label={tr("Recusar {{nome}}", { nome: p.nome })}
               disabled={ocupado !== null}
               onClick={() => void responder(p, false)}
               className="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground disabled:opacity-50"
@@ -101,7 +109,7 @@ export function PedidosDaTurma({
             </button>
             <button
               type="button"
-              aria-label={`Aceitar ${p.nome}`}
+              aria-label={tr("Aceitar {{nome}}", { nome: p.nome })}
               disabled={ocupado !== null}
               onClick={() => void responder(p, true)}
               className="flex size-9 shrink-0 items-center justify-center rounded-full bg-mint text-mint-foreground disabled:opacity-50"

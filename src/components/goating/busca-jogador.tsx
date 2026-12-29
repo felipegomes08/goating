@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Search, UserPlus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Input } from "@/components/ui/input";
+import { tr } from "@/lib/idioma";
 
 export type PerfilAchado = {
   id: string;
@@ -17,7 +18,7 @@ export type PerfilAchado = {
 /** Busca quem já tem conta no Goating, por nome ou @, pra adicionar com um toque. */
 export function BuscaJogador({
   ignorar,
-  rotuloAcao = "Adicionar",
+  rotuloAcao = tr("Adicionar"),
   ocupado,
   onEscolher,
 }: {
@@ -64,17 +65,19 @@ export function BuscaJogador({
         <Input
           value={termo}
           onChange={(e) => setTermo(e.target.value)}
-          placeholder="Buscar quem tem conta, por nome ou @"
+          placeholder={tr("Buscar quem tem conta, por nome ou @")}
           className="pl-9"
         />
       </div>
       {busca.length >= 2 && (
         <div className="divide-y divide-border rounded-xl border border-border">
           {achados.isLoading ? (
-            <p className="p-3 text-xs text-muted-foreground">Procurando…</p>
+            <p className="p-3 text-xs text-muted-foreground">{tr("Procurando…")}</p>
           ) : lista.length === 0 ? (
             <p className="p-3 text-xs text-muted-foreground">
-              Ninguém com esse nome{(achados.data?.length ?? 0) > 0 ? " fora da lista" : ""}.
+              {tr("Ninguém com esse nome{{fora}}.", {
+                fora: (achados.data?.length ?? 0) > 0 ? tr(" fora da lista") : "",
+              })}
             </p>
           ) : (
             lista.map((p) => (

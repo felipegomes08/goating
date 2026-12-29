@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { usePublicar } from "@/hooks/use-publicacoes";
 import type { FormatoDePublicacao, PublicacaoNova, Visibilidade } from "@/lib/feed/publicacao";
+import { tr } from "@/lib/idioma";
 
 export type EscolhaNoGoating = { story: boolean; feed: boolean; visibilidade: Visibilidade };
 
@@ -54,15 +55,15 @@ export function useTambemNoGoating(publicacao: PublicacaoNova | undefined) {
       }
       toast.success(
         formatos.length === 2
-          ? "Postado nos stories e na Galera!"
+          ? tr("Postado nos stories e na Galera!")
           : formatos[0] === "story"
-            ? "Story no ar por 24h!"
-            : "Postado na Galera!",
+            ? tr("Story no ar por 24h!")
+            : tr("Postado na Galera!"),
       );
       return true;
     } catch (e) {
       toast.error(
-        (e as { message?: string } | null)?.message ?? "Não deu pra postar no Goating agora.",
+        tr((e as { message?: string } | null)?.message ?? "Não deu pra postar no Goating agora."),
       );
       return false;
     }

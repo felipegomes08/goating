@@ -1,3 +1,4 @@
+import { tr } from "@/lib/idioma";
 /** Estado do placar ao vivo e as contas do dia (tabela dos times, saldo de cada jogador). */
 
 export type Lado = 0 | 1;
@@ -117,7 +118,7 @@ export function textoDoPlacar(
 ) {
   const base = `${placar[0]} × ${placar[1]}`;
   if (!penaltis || penaltis[0] === null || penaltis[1] === null) return base;
-  return `${base} (${penaltis[0]} × ${penaltis[1]} ${curto ? "pên." : "nos pênaltis"})`;
+  return `${base} (${penaltis[0]} × ${penaltis[1]} ${curto ? tr("pên.") : tr("nos pênaltis")})`;
 }
 
 /**
@@ -471,10 +472,17 @@ export function montarPayload(estado: EstadoPlacar, contagem: Contagem) {
   };
 }
 
-export const NOMES_PADRAO = (n: number) => Array.from({ length: n }, (_, i) => `Time ${i + 1}`);
+export const NOMES_PADRAO = (n: number) =>
+  Array.from({ length: n }, (_, i) => tr("Time {{n}}", { n: i + 1 }));
+
+/** "Time 1", salvo por quem usa o app em qualquer idioma: cada um vê no seu. */
+const NOME_PADRAO = /^(?:Time|Team|Equipo) (\d+)$/;
 
 export function nomeDoTime(nomes: string[] | null | undefined, time: number) {
-  return nomes?.[time]?.trim() || `Time ${time + 1}`;
+  const nome = nomes?.[time]?.trim();
+  if (!nome) return tr("Time {{n}}", { n: time + 1 });
+  const numero = nome.match(NOME_PADRAO)?.[1];
+  return numero ? tr("Time {{n}}", { n: numero }) : nome;
 }
 
 /**

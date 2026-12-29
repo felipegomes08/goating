@@ -20,6 +20,9 @@ import {
   type Equilibrio,
   type ResumoDoTime,
 } from "@/lib/placar/sorteio";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 type Zona = number | "sem";
 
@@ -47,7 +50,7 @@ function etiqueta(jogador: JogadorDoDia, base: BaseDoSorteio) {
         ? String(jogador.overall)
         : `~${jogador.estrelas * 20}`
       : `${jogador.estrelas}★`;
-  return jogador.posicao ? `${jogador.posicao} · ${forca}` : forca;
+  return jogador.posicao ? `${siglaDaPosicao(jogador.posicao)} · ${forca}` : forca;
 }
 
 /**
@@ -103,8 +106,8 @@ export function QuadroTimes({
   );
   const media = (valor: number) =>
     base === "overall"
-      ? `média ${Math.round(valor * 20)}`
-      : `média ${valor.toFixed(1).replace(".", ",")}★`;
+      ? tr("média {{valor}}", { valor: Math.round(valor * 20) })
+      : tr("média {{valor}}★", { valor: umaCasa(valor) });
 
   const zonaDe = (j: JogadorDoDia): Zona => (j.time !== null && j.time < numTimes ? j.time : "sem");
 
@@ -162,7 +165,7 @@ export function QuadroTimes({
       <span
         role="button"
         tabIndex={-1}
-        aria-label={`Arrastar ${jogador.nome} pra outro time ou outra posição`}
+        aria-label={tr("Arrastar {{nome}} pra outro time ou outra posição", { nome: jogador.nome })}
         className="flex w-8 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
         onPointerDown={(e) => {
           e.preventDefault();
@@ -216,7 +219,7 @@ export function QuadroTimes({
     <>
       {selecionado ? (
         <p className="rounded-xl bg-mint-soft px-3 py-2 text-xs font-semibold text-primary">
-          Agora toque em outro jogador pra trocar os dois, ou em “Mover pra cá” num time.
+          {tr("Agora toque em outro jogador pra trocar os dois, ou em “Mover pra cá” num time.")}
         </p>
       ) : (
         <ComoMexer />
@@ -227,7 +230,7 @@ export function QuadroTimes({
       {goleiros.length > 0 && (
         <div className="rounded-2xl border border-border bg-card px-3 py-2">
           <p className="text-xs font-bold text-muted-foreground uppercase">
-            🧤 Goleiros fixos · pegam pra todo mundo
+            {tr("🧤 Goleiros fixos · pegam pra todo mundo")}
           </p>
           <p className="mt-1 flex flex-wrap gap-1.5">
             {goleiros.map((g) => (
@@ -260,11 +263,14 @@ export function QuadroTimes({
                   {nomeDoTime(nomes, i)}
                 </p>
                 {time.length === 0 ? (
-                  <p className="text-[11px] text-muted-foreground">vazio</p>
+                  <p className="text-[11px] text-muted-foreground">{tr("vazio")}</p>
                 ) : (
                   <>
                     <p className="text-[11px] text-muted-foreground">
-                      {time.length} jogadores · {media(equilibrio.times[i]!.media)}
+                      {tr("{{time}} jogadores · {{media}}", {
+                        time: time.length,
+                        media: media(equilibrio.times[i]!.media),
+                      })}
                     </p>
                     <SetoresDoTime resumo={equilibrio.times[i]!} />
                   </>
@@ -281,13 +287,13 @@ export function QuadroTimes({
                     cor.texto,
                   )}
                 >
-                  Mover pra cá
+                  {tr("Mover pra cá")}
                 </button>
               )}
               {/* time vazio ainda precisa de altura pra receber alguém arrastado */}
               {time.length === 0 && !selecionado && (
                 <p className="rounded-xl border border-dashed border-border py-4 text-center text-[11px] text-muted-foreground">
-                  Arraste alguém pra cá
+                  {tr("Arraste alguém pra cá")}
                 </p>
               )}
             </div>
@@ -304,11 +310,11 @@ export function QuadroTimes({
           )}
         >
           <p className="text-xs font-bold text-muted-foreground uppercase">
-            Na espera ({semTime.length})
+            {tr("Na espera ({{semTime}})", { semTime: semTime.length })}
           </p>
           {semTime.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border py-3 text-center text-[11px] text-muted-foreground">
-              Solte aqui pra deixar de fora
+              {tr("Solte aqui pra deixar de fora")}
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-1.5">
@@ -334,9 +340,9 @@ export function QuadroTimes({
 function SetoresDoTime({ resumo }: { resumo: ResumoDoTime }) {
   const itens = [
     resumo.temGoleiro ? "🧤" : null,
-    resumo.porSetor.DEF ? `DEF ${resumo.porSetor.DEF}` : null,
-    resumo.porSetor.MEIO ? `MEI ${resumo.porSetor.MEIO}` : null,
-    resumo.porSetor.ATA ? `ATA ${resumo.porSetor.ATA}` : null,
+    resumo.porSetor.DEF ? tr("DEF {{DEF}}", { DEF: resumo.porSetor.DEF }) : null,
+    resumo.porSetor.MEIO ? tr("MEI {{MEIO}}", { MEIO: resumo.porSetor.MEIO }) : null,
+    resumo.porSetor.ATA ? tr("ATA {{ATA}}", { ATA: resumo.porSetor.ATA }) : null,
   ].filter(Boolean);
   if (itens.length === 0) return null;
   return (
@@ -370,8 +376,8 @@ function SeloDeEquilibrio({ e }: { e: Equilibrio }) {
         <p className="text-sm font-extrabold">{e.rotulo}</p>
         <p className="text-[11px] leading-snug opacity-80">
           {e.faixa === "fraco"
-            ? "Troque jogadores ou sorteie de novo. Posição e estrelas certas ajudam."
-            : "Força, posições e craques bem divididos entre os times."}
+            ? tr("Troque jogadores ou sorteie de novo. Posição e estrelas certas ajudam.")
+            : tr("Força, posições e craques bem divididos entre os times.")}
         </p>
       </div>
       <span className="text-2xl font-black tabular-nums">{e.nota}</span>
@@ -412,7 +418,7 @@ function ComoMexer() {
         onClick={() => setAberto(true)}
         className="flex items-center gap-1.5 text-xs font-semibold text-primary"
       >
-        <HelpCircle className="size-4" /> Como mexer nos times?
+        <HelpCircle className="size-4" /> {tr("Como mexer nos times?")}
       </button>
     );
   }
@@ -420,15 +426,15 @@ function ComoMexer() {
   const dicas = [
     {
       icone: MousePointerClick,
-      texto: "Toque em um jogador e depois em outro: os dois trocam de lugar.",
+      texto: tr("Toque em um jogador e depois em outro: os dois trocam de lugar."),
     },
     {
       icone: GripVertical,
-      texto: "Segure a alça ⋮⋮ e arraste pra mudar de time ou de posição no time.",
+      texto: tr("Segure a alça ⋮⋮ e arraste pra mudar de time ou de posição no time."),
     },
     {
       icone: ArrowRightLeft,
-      texto: "Com um jogador marcado, toque em “Mover pra cá” pra levar ele pra outro time.",
+      texto: tr("Com um jogador marcado, toque em “Mover pra cá” pra levar ele pra outro time."),
     },
   ];
 
@@ -436,13 +442,13 @@ function ComoMexer() {
     <div className="relative space-y-2 rounded-2xl border border-mint/60 bg-mint-soft/60 p-3">
       <button
         type="button"
-        aria-label="Fechar dicas"
+        aria-label={tr("Fechar dicas")}
         onClick={fechar}
         className="absolute top-2 right-2 p-1 text-muted-foreground"
       >
         <X className="size-4" />
       </button>
-      <p className="text-sm font-bold text-foreground">Como mexer nos times</p>
+      <p className="text-sm font-bold text-foreground">{tr("Como mexer nos times")}</p>
       {dicas.map(({ icone: Icone, texto }) => (
         <div key={texto} className="flex items-start gap-2 pr-4 text-xs text-foreground">
           <Icone className="mt-0.5 size-4 shrink-0 text-primary" />
@@ -450,7 +456,7 @@ function ComoMexer() {
         </div>
       ))}
       <button type="button" onClick={fechar} className="text-xs font-semibold text-primary">
-        Entendi
+        {tr("Entendi")}
       </button>
     </div>
   );

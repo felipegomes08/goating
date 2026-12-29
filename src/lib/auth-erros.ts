@@ -1,3 +1,4 @@
+import { tr } from "@/lib/idioma";
 const MAPA: Array<[RegExp, string]> = [
   [/invalid login credentials/i, "E-mail ou senha incorretos."],
   [/email not confirmed/i, "Confirme seu e-mail antes de entrar."],
@@ -29,14 +30,16 @@ const MAPA_URL: Record<string, string> = {
 };
 
 export function traduzirErroUrl(codigo: string): string {
-  return MAPA_URL[codigo] ?? "Esse link não funcionou. Peça um novo link de recuperação.";
+  return tr(MAPA_URL[codigo] ?? "Esse link não funcionou. Peça um novo link de recuperação.");
 }
 
 export function traduzirErroAuth(erro: unknown): string {
   const msg = erro instanceof Error ? erro.message : typeof erro === "string" ? erro : "";
   for (const [re, texto] of MAPA) {
     const m = msg.match(re);
-    if (m) return texto.replace("$1", m[1] ?? "");
+    if (m) return tr(texto).replace("$1", m[1] ?? "");
   }
-  return msg ? "Não foi possível continuar. Tente novamente." : "Não foi possível continuar.";
+  return msg
+    ? tr("Não foi possível continuar. Tente novamente.")
+    : tr("Não foi possível continuar.");
 }

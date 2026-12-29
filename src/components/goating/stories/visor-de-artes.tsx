@@ -4,6 +4,7 @@ import { Loader2, Share2, X } from "lucide-react";
 import { toast } from "sonner";
 import { compartilharImagem } from "@/lib/placar/poster";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /** Quanto tempo cada arte fica na tela antes de passar sozinha. */
 const DURACAO_MS = 6000;
@@ -67,7 +68,7 @@ export function VisorDeArtes({
         if (!cancelado) setArtes(lista);
       } catch {
         if (!cancelado) {
-          toast.error("Não deu pra montar as artes.");
+          toast.error(tr("Não deu pra montar as artes."));
           onFechar();
         }
       }
@@ -144,9 +145,9 @@ export function VisorDeArtes({
     setCompartilhando(true);
     try {
       const resultado = await compartilharImagem(arte.blob, arte.arquivo);
-      if (resultado === "baixado") toast.success("Arte baixada. Manda no grupo!");
+      if (resultado === "baixado") toast.success(tr("Arte baixada. Manda no grupo!"));
     } catch {
-      toast.error("Não deu pra compartilhar agora.");
+      toast.error(tr("Não deu pra compartilhar agora."));
     } finally {
       setCompartilhando(false);
     }
@@ -157,7 +158,7 @@ export function VisorDeArtes({
   return createPortal(
     <div
       role="dialog"
-      aria-label={typeof titulo === "string" ? titulo : "Stories"}
+      aria-label={typeof titulo === "string" ? titulo : tr("Stories")}
       // segurar pra pausar não pode selecionar texto nem abrir o menu da imagem (ficava tudo azul)
       className="fixed inset-0 z-[100] flex flex-col bg-black pt-[var(--sa-top)] pb-[max(var(--sa-bottom),0.75rem)] select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
     >
@@ -177,7 +178,7 @@ export function VisorDeArtes({
           {titulo}
           {arte && <span className="font-medium text-white/70"> · {arte.nome}</span>}
         </span>
-        <button type="button" aria-label="Fechar" onClick={onFechar} className="shrink-0 p-1">
+        <button type="button" aria-label={tr("Fechar")} onClick={onFechar} className="shrink-0 p-1">
           <X className="size-6" />
         </button>
       </div>
@@ -201,7 +202,7 @@ export function VisorDeArtes({
             <button
               key={passo}
               type="button"
-              aria-label={passo === 1 ? "Próxima" : "Anterior"}
+              aria-label={passo === 1 ? tr("Próxima") : tr("Anterior")}
               className={cn("h-full outline-none", passo === 1 ? "flex-[2]" : "flex-1")}
               onClick={() => {
                 if (Date.now() - apertouEm.current < 300) ir(passo);
@@ -231,7 +232,7 @@ export function VisorDeArtes({
           ) : (
             <Share2 className="size-4" />
           )}
-          Compartilhar essa arte
+          {tr("Compartilhar essa arte")}
         </button>
       </div>
     </div>,

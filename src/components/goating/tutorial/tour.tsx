@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { createPortal } from "react-dom";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export type PassoDoTour = {
   /** o `data-tour` do elemento que fica aceso; sem alvo, o balão aparece no meio da tela */
@@ -245,10 +246,10 @@ export function Tour({
               onClick={() => onFim(false)}
               className="py-1 text-xs font-semibold text-muted-foreground"
             >
-              Pular
+              {tr("Pular")}
             </button>
             <span className="text-[11px] font-semibold text-muted-foreground tabular-nums">
-              {indice + 1} de {passos.length}
+              {tr("{{indice}} de {{passos}}", { indice: indice + 1, passos: passos.length })}
             </span>
             <button
               type="button"
@@ -257,7 +258,7 @@ export function Tour({
               }
               className="rounded-full bg-primary px-4 py-2 text-sm font-extrabold text-primary-foreground active:scale-95"
             >
-              {indice === passos.length - 1 ? "Concluir" : "Próximo"}
+              {indice === passos.length - 1 ? tr("Concluir") : tr("Próximo")}
             </button>
           </div>
         )}

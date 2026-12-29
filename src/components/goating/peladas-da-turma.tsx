@@ -6,6 +6,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { AoVivoNoCard } from "@/components/goating/match-card";
 import { corDoTime, nomeDoTime } from "@/lib/placar/estado";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export type PeladaDaTurma = {
   id: string;
@@ -22,7 +24,7 @@ const PROXIMAS_VISIVEIS = 3;
 
 /** "qui, 26/11" */
 const diaCurto = (data: string) =>
-  new Date(`${data}T12:00:00`).toLocaleDateString("pt-BR", {
+  new Date(`${data}T12:00:00`).toLocaleDateString(localeAtual(), {
     weekday: "short",
     day: "2-digit",
     month: "2-digit",
@@ -34,9 +36,9 @@ function quando(data: string) {
   const hoje = new Date();
   hoje.setHours(12, 0, 0, 0);
   const distancia = Math.round((dia.getTime() - hoje.getTime()) / 86_400_000);
-  if (distancia === 0) return "hoje";
-  if (distancia === -1) return "ontem";
-  if (distancia === 1) return "amanhã";
+  if (distancia === 0) return tr("hoje");
+  if (distancia === -1) return tr("ontem");
+  if (distancia === 1) return tr("amanhã");
   return diaCurto(data);
 }
 
@@ -106,7 +108,7 @@ export function PeladasDaTurma({
     if (!mes) {
       mes = {
         chave,
-        rotulo: new Date(`${chave}-15T12:00:00`).toLocaleDateString("pt-BR", {
+        rotulo: new Date(`${chave}-15T12:00:00`).toLocaleDateString(localeAtual(), {
           month: "long",
           year: "numeric",
         }),
@@ -121,7 +123,7 @@ export function PeladasDaTurma({
     <div className="space-y-5">
       {destaque && (
         <section className="space-y-2">
-          <Titulo>{rolando ? "Rolando agora" : "Próxima pelada"}</Titulo>
+          <Titulo>{rolando ? tr("Rolando agora") : tr("Próxima pelada")}</Titulo>
           <div className="overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)]">
             <Link
               to="/pelada/$id"
@@ -152,11 +154,11 @@ export function PeladasDaTurma({
                 {!rolando &&
                   new Date(`${destaque.data}T${destaque.horario}`).getTime() <= Date.now() && (
                     <span className="mt-1 inline-block rounded-full bg-tier-ouro/15 px-2 py-0.5 text-[10px] font-bold text-amber-700">
-                      PENDENTE · rolou?
+                      {tr("PENDENTE · rolou?")}
                     </span>
                   )}
               </span>
-              <span className="shrink-0 text-xs font-semibold text-primary">Abrir</span>
+              <span className="shrink-0 text-xs font-semibold text-primary">{tr("Abrir")}</span>
             </Link>
             {rolando && <AoVivoNoCard matchId={rolando.id} className="px-4 pb-4" />}
           </div>
@@ -165,7 +167,7 @@ export function PeladasDaTurma({
 
       {recentes.length > 0 && (
         <section className="space-y-2">
-          <Titulo>Acabaram de rolar</Titulo>
+          <Titulo>{tr("Acabaram de rolar")}</Titulo>
           {recentes.map((p) => {
             const resultado = resultados.data?.get(p.id);
             const jogos = resultado?.games ?? [];
@@ -193,11 +195,11 @@ export function PeladasDaTurma({
                   </span>
                   {deve ? (
                     <span className="flex shrink-0 items-center gap-1 rounded-full bg-tier-ouro/15 px-2 py-0.5 text-[10px] font-bold text-tier-ouro">
-                      <Star className="size-3" /> AVALIAR
+                      <Star className="size-3" /> {tr("AVALIAR")}
                     </span>
                   ) : !p.placar_finalizado_em ? (
                     <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-                      Sem placar
+                      {tr("Sem placar")}
                     </span>
                   ) : null}
                 </div>
@@ -212,7 +214,7 @@ export function PeladasDaTurma({
                       {nome(jogos[0]!.time_a)}
                     </span>
                     <span className="text-xl font-black text-foreground tabular-nums">
-                      {jogos[0]!.gols_a} × {jogos[0]!.gols_b}
+                      {`${jogos[0]!.gols_a} × ${jogos[0]!.gols_b}`}
                     </span>
                     <span
                       className={cn("truncate text-sm font-extrabold", cor(jogos[0]!.time_b).texto)}
@@ -222,13 +224,13 @@ export function PeladasDaTurma({
                   </div>
                 ) : jogos.length > 1 ? (
                   <p className="rounded-xl bg-secondary/60 px-3 py-2 text-center text-sm font-bold text-foreground">
-                    {jogos.length} jogos · toque pra ver o resumo
+                    {tr("{{jogos}} jogos · toque pra ver o resumo", { jogos: jogos.length })}
                   </p>
                 ) : null}
                 {resultado?.mvp && (
                   <p className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                     <Crown className="size-3.5 shrink-0 text-tier-ouro" />
-                    <span className="truncate">MVP: {resultado.mvp}</span>
+                    <span className="truncate">{tr("MVP: {{mvp}}", { mvp: resultado.mvp })}</span>
                   </p>
                 )}
               </Link>
@@ -239,7 +241,7 @@ export function PeladasDaTurma({
 
       {proximas.length > 0 && (
         <section className="space-y-2">
-          <Titulo>Próximas</Titulo>
+          <Titulo>{tr("Próximas")}</Titulo>
           <Lista
             peladas={todasProximas ? proximas : proximas.slice(0, PROXIMAS_VISIVEIS)}
             destino="pelada"
@@ -250,7 +252,9 @@ export function PeladasDaTurma({
               onClick={() => setTodasProximas((v) => !v)}
               className="w-full py-1 text-xs font-semibold text-primary"
             >
-              {todasProximas ? "Ver menos" : `Ver todas (${proximas.length})`}
+              {todasProximas
+                ? tr("Ver menos")
+                : tr("Ver todas ({{proximas}})", { proximas: proximas.length })}
             </button>
           )}
         </section>
@@ -258,7 +262,7 @@ export function PeladasDaTurma({
 
       {meses.length > 0 && (
         <section className="space-y-2">
-          <Titulo>Histórico</Titulo>
+          <Titulo>{tr("Histórico")}</Titulo>
           {meses.map((m) => (
             <details
               key={m.chave}
@@ -267,7 +271,7 @@ export function PeladasDaTurma({
               <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
                 <span className="text-sm font-bold text-foreground capitalize">{m.rotulo}</span>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  {m.peladas.length} {m.peladas.length === 1 ? "pelada" : "peladas"}
+                  {m.peladas.length} {m.peladas.length === 1 ? tr("pelada") : tr("peladas")}
                   <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
                 </span>
               </summary>
@@ -329,7 +333,7 @@ function Lista({
               </span>
             </span>
             <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-              {comPlacar ? "Ver placar" : semPlacar ? "Sem placar" : "Abrir"}
+              {comPlacar ? tr("Ver placar") : semPlacar ? tr("Sem placar") : tr("Abrir")}
             </span>
           </Link>
         );

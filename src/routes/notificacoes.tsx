@@ -34,10 +34,12 @@ import {
   type EstadoDoPush,
 } from "@/lib/nativo";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/notificacoes")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Notificações · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Notificações · Goating") }] }),
   component: Notificacoes,
 });
 
@@ -93,13 +95,13 @@ function grupoDe(data: Date) {
   const dia = new Date(data);
   dia.setHours(0, 0, 0, 0);
   const dias = Math.round((hoje.getTime() - dia.getTime()) / 86_400_000);
-  return dias <= 0 ? "Hoje" : dias === 1 ? "Ontem" : "Antes";
+  return dias <= 0 ? tr("Hoje") : dias === 1 ? tr("Ontem") : tr("Antes");
 }
 
 function horaOuData(data: Date) {
   return grupoDe(data) === "Antes"
-    ? data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
-    : data.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    ? data.toLocaleDateString(localeAtual(), { day: "2-digit", month: "short" })
+    : data.toLocaleTimeString(localeAtual(), { hour: "2-digit", minute: "2-digit" });
 }
 
 function Notificacoes() {
@@ -124,7 +126,7 @@ function Notificacoes() {
     if (n.link) router.history.push(n.link);
   }
 
-  const grupos = (["Hoje", "Ontem", "Antes"] as const)
+  const grupos = ([tr("Hoje"), tr("Ontem"), tr("Antes")] as const)
     .map((titulo) => ({
       titulo,
       itens: lista.filter((n) => grupoDe(new Date(n.criado_em)) === titulo),
@@ -134,11 +136,11 @@ function Notificacoes() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
       <header className="flex items-center gap-3 bg-primary px-4 py-4">
-        <button type="button" aria-label="Voltar" onClick={voltar}>
+        <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
           <ArrowLeft className="size-5 text-primary-foreground" />
         </button>
         <h1 className="min-w-0 flex-1 text-lg font-extrabold text-primary-foreground">
-          Notificações
+          {tr("Notificações")}
         </h1>
         {naoLidas > 0 && (
           <button
@@ -146,7 +148,7 @@ function Notificacoes() {
             onClick={() => void marcarTodas()}
             className="text-xs font-semibold text-mint"
           >
-            Marcar todas como lidas
+            {tr("Marcar todas como lidas")}
           </button>
         )}
       </header>
@@ -158,9 +160,9 @@ function Notificacoes() {
         ) : grupos.length === 0 ? (
           <div className="mt-16 space-y-2 text-center">
             <Bell className="mx-auto size-10 text-muted-foreground" />
-            <p className="text-base font-semibold text-foreground">Nada por aqui ainda</p>
+            <p className="text-base font-semibold text-foreground">{tr("Nada por aqui ainda")}</p>
             <p className="text-sm text-muted-foreground">
-              Avisos de pelada, turma, avaliação e MVP aparecem aqui.
+              {tr("Avisos de pelada, turma, avaliação e MVP aparecem aqui.")}
             </p>
           </div>
         ) : (
@@ -211,7 +213,10 @@ function Notificacoes() {
                             {horaOuData(new Date(n.criado_em))}
                           </span>
                           {!n.lida_em && (
-                            <span className="size-2 rounded-full bg-primary" aria-label="Nova" />
+                            <span
+                              className="size-2 rounded-full bg-primary"
+                              aria-label={tr("Nova")}
+                            />
                           )}
                         </span>
                       </button>
@@ -270,12 +275,14 @@ function AvisosNoCelular({ userId }: { userId: string }) {
           <BellRing className="size-4" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-foreground">Avisos no celular</span>
+          <span className="block text-sm font-bold text-foreground">{tr("Avisos no celular")}</span>
           <span className="block text-xs text-muted-foreground">
-            Escolha o que chega com o app fechado
+            {tr("Escolha o que chega com o app fechado")}
           </span>
         </span>
-        <span className="text-xs font-semibold text-primary">{aberto ? "Fechar" : "Ajustar"}</span>
+        <span className="text-xs font-semibold text-primary">
+          {aberto ? tr("Fechar") : tr("Ajustar")}
+        </span>
       </button>
       {aberto && (
         <div className="flex items-center gap-3 border-t border-border px-3 py-3">
@@ -286,14 +293,14 @@ function AvisosNoCelular({ userId }: { userId: string }) {
             )}
           >
             {estado.tipo === "ok"
-              ? "Este celular está recebendo avisos."
+              ? tr("Este celular está recebendo avisos.")
               : estado.tipo === "registrando"
-                ? "Ativando os avisos neste celular…"
+                ? tr("Ativando os avisos neste celular…")
                 : estado.tipo === "sem-permissao"
-                  ? "Notificações bloqueadas. Libere nas configurações do celular."
+                  ? tr("Notificações bloqueadas. Libere nas configurações do celular.")
                   : estado.tipo === "erro"
-                    ? `Não deu pra ativar: ${estado.mensagem}`
-                    : "Avisos ainda não ativados neste celular."}
+                    ? tr("Não deu pra ativar: {{mensagem}}", { mensagem: estado.mensagem })
+                    : tr("Avisos ainda não ativados neste celular.")}
           </span>
           {estado.tipo !== "ok" && estado.tipo !== "registrando" && (
             <button
@@ -301,7 +308,7 @@ function AvisosNoCelular({ userId }: { userId: string }) {
               onClick={() => void ligarPushNoApp()}
               className="shrink-0 text-xs font-semibold text-primary"
             >
-              Ativar de novo
+              {tr("Ativar de novo")}
             </button>
           )}
         </div>
@@ -316,13 +323,13 @@ function AvisosNoCelular({ userId }: { userId: string }) {
                 className="flex items-center gap-3 border-b border-border px-3 py-3 last:border-0"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-foreground">{g.nome}</span>
-                  <span className="block text-xs text-muted-foreground">{g.texto}</span>
+                  <span className="block text-sm font-semibold text-foreground">{tr(g.nome)}</span>
+                  <span className="block text-xs text-muted-foreground">{tr(g.texto)}</span>
                 </span>
                 <Switch
                   checked={ligado}
                   onCheckedChange={(v) => void alternar(g.id, v)}
-                  aria-label={g.nome}
+                  aria-label={tr(g.nome)}
                 />
               </li>
             );

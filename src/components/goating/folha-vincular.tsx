@@ -3,6 +3,7 @@ import { Search, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { chaveNome } from "@/lib/placar/lista";
+import { tr } from "@/lib/idioma";
 
 type Candidato = { id: string; nome: string; user_id: string | null };
 
@@ -62,14 +63,18 @@ export function FolhaVincular({
     >
       <div
         role="dialog"
-        aria-label={`Quem é ${nome} na turma`}
+        aria-label={tr("Quem é {{nome}} na turma", { nome })}
         className="flex max-h-[85dvh] w-full max-w-[480px] flex-col gap-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <div>
-          <h2 className="text-lg font-extrabold text-foreground">Quem é “{nome}” na turma?</h2>
+          <h2 className="text-lg font-extrabold text-foreground">
+            {tr("Quem é “{{nome}}” na turma?", { nome })}
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Escolha o jogador da turma. O “{nome}” que entrou agora some, e o jogo de hoje conta no
-            histórico de quem você escolher.
+            {tr(
+              "Escolha o jogador da turma. O “{{nome}}” que entrou agora some, e o jogo de hoje conta no histórico de quem você escolher.",
+              { nome },
+            )}
           </p>
         </div>
         <div className="relative">
@@ -77,7 +82,7 @@ export function FolhaVincular({
           <Input
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
-            placeholder="Buscar na turma"
+            placeholder={tr("Buscar na turma")}
             className="pl-9"
           />
         </div>
@@ -85,8 +90,8 @@ export function FolhaVincular({
           {lista.length === 0 ? (
             <p className="p-4 text-center text-sm text-muted-foreground">
               {candidatos.length === 0
-                ? "Todo mundo da turma já está no elenco de hoje."
-                : "Ninguém com esse nome na turma."}
+                ? tr("Todo mundo da turma já está no elenco de hoje.")
+                : tr("Ninguém com esse nome na turma.")}
             </p>
           ) : (
             lista.map((c) => (
@@ -102,18 +107,18 @@ export function FolhaVincular({
                 </span>
                 {c.user_id && (
                   <span className="flex items-center gap-1 rounded-full bg-mint-soft px-2 py-0.5 text-[10px] font-bold text-primary">
-                    <UserCheck className="size-3" /> tem conta
+                    <UserCheck className="size-3" /> {tr("tem conta")}
                   </span>
                 )}
                 {juntando === c.id && (
-                  <span className="text-xs text-muted-foreground">Juntando...</span>
+                  <span className="text-xs text-muted-foreground">{tr("Juntando...")}</span>
                 )}
               </button>
             ))
           )}
         </div>
         <Button variant="outline" className="w-full" onClick={onFechar}>
-          É novo mesmo
+          {tr("É novo mesmo")}
         </Button>
       </div>
     </div>

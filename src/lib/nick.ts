@@ -1,3 +1,4 @@
+import { tr } from "@/lib/idioma";
 /** Nick do jogador: o @ único que identifica a pessoa na busca. */
 
 export const NICK_MIN = 3;
@@ -15,8 +16,8 @@ export function normalizarNick(texto: string) {
 
 /** Devolve o motivo de não servir, ou null quando o nick é válido. */
 export function problemaDoNick(nick: string) {
-  if (nick.length < NICK_MIN) return `Pelo menos ${NICK_MIN} caracteres.`;
-  if (!/[a-z]/.test(nick)) return "Precisa ter pelo menos uma letra.";
-  if (/^[._]|[._]$/.test(nick)) return "Não pode começar nem terminar com ponto ou _.";
+  if (nick.length < NICK_MIN) return tr("Pelo menos {{NICK_MIN}} caracteres.", { NICK_MIN });
+  if (!/[a-z]/.test(nick)) return tr("Precisa ter pelo menos uma letra.");
+  if (/^[._]|[._]$/.test(nick)) return tr("Não pode começar nem terminar com ponto ou _.");
   return null;
 }

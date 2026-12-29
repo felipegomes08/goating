@@ -1,0 +1,6 @@
+"NSCameraUsageDescription" = "O Goating usa a câmera pra tirar a sua foto de perfil, a foto da turma e a foto da galera no pôster da pelada.";
+"NSPhotoLibraryUsageDescription" = "O Goating usa as suas fotos pra você escolher a foto de perfil, o escudo e a capa da turma e a foto do pôster da pelada.";
+"NSPhotoLibraryAddUsageDescription" = "O Goating salva nas suas fotos os cartões e pôsteres que você escolher guardar.";
+"NSMicrophoneUsageDescription" = "O Goating usa o microfone só quando você toca em \"Falar os nomes\", pra montar a lista de jogadores do sorteio pela voz.";
+"NSSpeechRecognitionUsageDescription" = "O Goating transforma em texto os nomes que você fala ao montar os times. Nada é gravado.";
+"NSLocationWhenInUseUsageDescription" = "O Goating usa a sua localização só quando você toca em \"Onde estou\", pra centralizar o mapa ao marcar o campo da pelada.";

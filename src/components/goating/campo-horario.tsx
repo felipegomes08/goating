@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 const HORAS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
 const MINUTOS = Array.from({ length: 12 }, (_, i) => String(i * 5).padStart(2, "0"));
@@ -39,7 +40,7 @@ export function CampoHorario({
     >
       <select
         id={id}
-        aria-label={`${rotulo}: hora`}
+        aria-label={tr("{{rotulo}}: hora", { rotulo })}
         value={hora}
         onChange={(e) => onMudar(`${e.target.value}:${minuto}`)}
         className={lista}
@@ -54,7 +55,7 @@ export function CampoHorario({
         :
       </span>
       <select
-        aria-label={`${rotulo}: minuto`}
+        aria-label={tr("{{rotulo}}: minuto", { rotulo })}
         value={minuto}
         onChange={(e) => onMudar(`${hora}:${e.target.value}`)}
         className={lista}

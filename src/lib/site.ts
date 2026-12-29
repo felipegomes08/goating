@@ -12,6 +12,12 @@ const SITE = "https://goating.com.br";
 /** "https://..." pra montar links que outras pessoas vão abrir. */
 export const origemDoSite = () => (Capacitor.isNativePlatform() ? SITE : window.location.origin);
 
+/**
+ * De onde vêm os arquivos grandes que não vão dentro do app (as cidades de cada país): no app,
+ * do site; no navegador, da própria página.
+ */
+export const enderecoDosArquivos = () => (Capacitor.isNativePlatform() ? SITE : "");
+
 /** Só o nome do site, pro rodapé dos pôsteres e cartões. */
 export const hostDoSite = () =>
   Capacitor.isNativePlatform() ? new URL(SITE).host : window.location.host;

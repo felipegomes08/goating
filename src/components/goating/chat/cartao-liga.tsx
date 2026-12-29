@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trophy } from "lucide-react";
 import { useTabelaDaLiga } from "@/hooks/use-ligas";
+import { tr } from "@/lib/idioma";
+import { juntarNomes } from "@/lib/formato";
 
 type DadosDaLiga = {
   evento?: "rodada" | "fim";
@@ -30,17 +32,20 @@ export function CartaoLiga({ dados }: { dados: unknown }) {
     >
       <div className="bg-gradient-to-br from-tier-ouro/25 to-tier-ouro/5 px-4 py-3">
         <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-amber-700 uppercase">
-          <Trophy className="size-3.5" /> {d.liga ?? "Liga"}
-          {!fim && d.rodada ? ` · Rodada ${d.rodada}` : ""}
+          <Trophy className="size-3.5" /> {d.liga ?? tr("Liga")}
+          {!fim && d.rodada ? tr(" · Rodada {{rodada}}", { rodada: d.rodada }) : ""}
         </p>
         <p className="mt-0.5 text-base leading-tight font-extrabold text-foreground">
           {fim
             ? d.lider
-              ? `🏆 ${d.lider} ${d.lider.includes(" e ") ? "são os campeões" : "é o campeão"}!`
-              : "A liga acabou!"
+              ? `🏆 ${juntarNomes(d.lider.split(" e "))} ${d.lider.includes(" e ") ? tr("são os campeões") : tr("é o campeão")}!`
+              : tr("A liga acabou!")
             : d.lider
-              ? `${d.lider.split(" ")[0]} lidera com ${d.pontos ?? 0} pontos`
-              : "Tabela atualizada"}
+              ? tr("{{lider}} lidera com {{pontos}} pontos", {
+                  lider: d.lider.split(" ")[0],
+                  pontos: d.pontos ?? 0,
+                })
+              : tr("Tabela atualizada")}
         </p>
       </div>
       {!fim && top.length > 0 && (
@@ -59,7 +64,7 @@ export function CartaoLiga({ dados }: { dados: unknown }) {
         </ol>
       )}
       <p className="flex items-center justify-end gap-1 px-4 py-2 text-xs font-bold text-primary">
-        {fim ? "Ver premiados e o cartão do campeão" : "Ver tabela"}
+        {fim ? tr("Ver premiados e o cartão do campeão") : tr("Ver tabela")}
         <ChevronRight className="size-3.5" />
       </p>
     </Link>

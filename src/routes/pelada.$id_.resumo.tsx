@@ -22,10 +22,12 @@ import {
   textoDoPlacar,
   type JogoFinal,
 } from "@/lib/placar/estado";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/pelada/$id_/resumo")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Resumo da pelada · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Resumo da pelada · Goating") }] }),
   component: ResumoDaPelada,
 });
 
@@ -75,16 +77,16 @@ function ResumoDaPelada() {
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-muted-foreground">
           {userId
-            ? "Essa pelada ainda não tem placar finalizado."
-            : "Entre na sua conta para ver o resumo."}
+            ? tr("Essa pelada ainda não tem placar finalizado.")
+            : tr("Entre na sua conta para ver o resumo.")}
         </p>
         <Button asChild>
           {userId ? (
             <Link to="/pelada/$id" params={{ id }}>
-              Voltar pra pelada
+              {tr("Voltar pra pelada")}
             </Link>
           ) : (
-            <Link to="/auth">Entrar no Goating</Link>
+            <Link to="/auth">{tr("Entrar no Goating")}</Link>
           )}
         </Button>
       </div>
@@ -126,15 +128,15 @@ function ResumoDaPelada() {
     vermelhos: elenco.reduce((soma, j) => soma + j.vermelhos, 0),
   };
   const penaltisDoUnico = jogoUnico ? penaltisDe(jogoUnico) : null;
-  const dataTexto = new Date(`${pelada.data}T12:00:00`).toLocaleDateString("pt-BR", {
+  const dataTexto = new Date(`${pelada.data}T12:00:00`).toLocaleDateString(localeAtual(), {
     weekday: "long",
     day: "2-digit",
     month: "long",
   });
   const manchete =
     campeoes.length === 1 && campeoes[0] !== undefined
-      ? `${nomeTime(campeoes[0])} ${jogoUnico ? (penaltisDoUnico ? "venceu nos pênaltis" : "venceu") : "foi o campeão do dia"}`
-      : "Terminou tudo igual";
+      ? `${nomeTime(campeoes[0])} ${jogoUnico ? (penaltisDoUnico ? tr("venceu nos pênaltis") : tr("venceu")) : tr("foi o campeão do dia")}`
+      : tr("Terminou tudo igual");
 
   const dadosDoPoster = {
     titulo: pelada.titulo,
@@ -151,9 +153,14 @@ function ResumoDaPelada() {
       : undefined,
     notas: jogoUnico
       ? undefined
-      : nosPenaltis.map(
-          ({ jogo, penaltis }) =>
-            `Jogo ${jogo.ordem} nos pênaltis: ${nomeTime(jogo.time_a)} ${penaltis[0]} × ${penaltis[1]} ${nomeTime(jogo.time_b)}`,
+      : nosPenaltis.map(({ jogo, penaltis }) =>
+          tr("Jogo {{ordem}} nos pênaltis: {{time_a}} {{penaltis}} × {{penaltis2}} {{time_b}}", {
+            ordem: jogo.ordem,
+            time_a: nomeTime(jogo.time_a),
+            penaltis: penaltis[0],
+            penaltis2: penaltis[1],
+            time_b: nomeTime(jogo.time_b),
+          }),
         ),
     destaques: { assistencias, defesas, cartoes },
     tabela: jogoUnico
@@ -180,10 +187,23 @@ function ResumoDaPelada() {
     } else {
       linhas.push(`🏆 ${manchete}`, "");
       for (const l of tabela)
-        linhas.push(`${nomeTime(l.time)}: ${l.vitorias}V ${l.empates}E ${l.derrotas}D`);
+        linhas.push(
+          tr("{{time}}: {{vitorias}}V {{empates}}E {{derrotas}}D", {
+            time: nomeTime(l.time),
+            vitorias: l.vitorias,
+            empates: l.empates,
+            derrotas: l.derrotas,
+          }),
+        );
       for (const { jogo, penaltis } of nosPenaltis)
         linhas.push(
-          `Jogo ${jogo.ordem} nos pênaltis: ${nomeTime(jogo.time_a)} ${penaltis[0]} × ${penaltis[1]} ${nomeTime(jogo.time_b)}`,
+          tr("Jogo {{ordem}} nos pênaltis: {{time_a}} {{penaltis}} × {{penaltis2}} {{time_b}}", {
+            ordem: jogo.ordem,
+            time_a: nomeTime(jogo.time_a),
+            penaltis: penaltis[0],
+            penaltis2: penaltis[1],
+            time_b: nomeTime(jogo.time_b),
+          }),
         );
     }
     if (artilharia.length > 0) {
@@ -192,22 +212,22 @@ function ResumoDaPelada() {
         linhas.push(`${j.gols === maisGols ? "👑" : "•"} ${j.nome}: ${j.gols}`);
     }
     if (assistencias.length > 0) {
-      linhas.push("", "*Assistências*");
+      linhas.push("", tr("*Assistências*"));
       for (const j of assistencias) linhas.push(`• ${j.nome}: ${j.total}`);
     }
     if (defesas.length > 0) {
-      linhas.push("", "*Defesas épicas*");
+      linhas.push("", tr("*Defesas épicas*"));
       for (const j of defesas) linhas.push(`🧤 ${j.nome}: ${j.total}`);
     }
     if (comCartao.length > 0) {
-      linhas.push("", "*Cartões*");
+      linhas.push("", tr("*Cartões*"));
       for (const j of comCartao)
         linhas.push(
           `• ${j.nome}: ${"🟨".repeat(j.amarelos)}${"🟦".repeat(j.azuis)}${"🟥".repeat(j.vermelhos)}`,
         );
     }
     const resultado = await compartilhar(linhas.join("\n"));
-    if (resultado === "copiado") toast.success("Resumo copiado. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Resumo copiado. Cola no grupo!"));
   }
 
   return (
@@ -215,7 +235,7 @@ function ResumoDaPelada() {
       <header className="bg-primary px-4 pt-4 pb-6">
         {/* sem setinha de voltar: a pelada acabou, e voltar cairia no placar ou no sorteio */}
         <span className="text-xs font-semibold tracking-wide text-mint uppercase">
-          Resumo da pelada
+          {tr("Resumo da pelada")}
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">{pelada.titulo}</h1>
         <p className="mt-1 text-sm text-mint capitalize">{dataTexto}</p>
@@ -235,7 +255,10 @@ function ResumoDaPelada() {
         ) : null}
         {penaltisDoUnico && (
           <p className="mt-2 text-center text-sm font-bold text-tier-ouro">
-            Pênaltis: {penaltisDoUnico[0]} × {penaltisDoUnico[1]}
+            {tr("Pênaltis: {{penaltisDoUnico}} × {{penaltisDoUnico2}}", {
+              penaltisDoUnico: penaltisDoUnico[0],
+              penaltisDoUnico2: penaltisDoUnico[1],
+            })}
           </p>
         )}
         <p className="mt-4 flex items-center justify-center gap-2 text-center text-base font-extrabold text-primary-foreground">
@@ -258,7 +281,9 @@ function ResumoDaPelada() {
 
         {!jogoUnico && (
           <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-            <h2 className="mb-1 text-sm font-bold text-foreground">Jogos ({jogos.length})</h2>
+            <h2 className="mb-1 text-sm font-bold text-foreground">
+              {tr("Jogos ({{jogos}})", { jogos: jogos.length })}
+            </h2>
             <ul className="divide-y divide-border">
               {jogos.map((j) => (
                 <li key={j.id} className="flex items-center gap-2 py-2 text-sm">
@@ -282,8 +307,9 @@ function ResumoDaPelada() {
             </ul>
             {pelada.contagem_vitoria === "por_dia" && (
               <p className="mt-2 text-xs text-muted-foreground">
-                Nessa pelada a vitória individual vale pelo resultado do dia: só o time campeão
-                leva.
+                {tr(
+                  "Nessa pelada a vitória individual vale pelo resultado do dia: só o time campeão leva.",
+                )}
               </p>
             )}
           </section>
@@ -292,7 +318,7 @@ function ResumoDaPelada() {
         {dados.podeGerir && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/pelada/$id/placar" params={{ id }}>
-              <Pencil className="mr-2 size-4" /> Editar gols e assistências
+              <Pencil className="mr-2 size-4" /> {tr("Editar gols e assistências")}
             </Link>
           </Button>
         )}
@@ -300,7 +326,7 @@ function ResumoDaPelada() {
         {pelada.crew_id && (
           <Button asChild variant="outline" className="w-full">
             <Link to="/turma/$id" params={{ id: pelada.crew_id }}>
-              <Trophy className="mr-2 size-4" /> Ver ranking da turma
+              <Trophy className="mr-2 size-4" /> {tr("Ver ranking da turma")}
             </Link>
           </Button>
         )}
@@ -309,15 +335,15 @@ function ResumoDaPelada() {
       <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
         <div className="flex gap-2">
           <Button variant="outline" className="flex-1" onClick={compartilharResumo}>
-            <Share2 className="mr-2 size-4" /> Texto
+            <Share2 className="mr-2 size-4" /> {tr("Texto")}
           </Button>
           <Button className="flex-[2]" onClick={() => setFolhaPoster(true)}>
-            <ImageIcon className="mr-2 size-4" /> Compartilhar pôster
+            <ImageIcon className="mr-2 size-4" /> {tr("Compartilhar pôster")}
           </Button>
         </div>
         <Button asChild variant="ghost" className="mt-2 w-full">
           <Link to="/" replace>
-            <House className="mr-2 size-4" /> Voltar ao início
+            <House className="mr-2 size-4" /> {tr("Voltar ao início")}
           </Link>
         </Button>
       </div>

@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "@/integrations/supabase/client";
+import { tr } from "@/lib/idioma";
 
 /**
  * O que só existe dentro do app de celular (Android/iOS).
@@ -13,7 +14,7 @@ function emBase64(blob: Blob) {
   return new Promise<string>((resolve, reject) => {
     const leitor = new FileReader();
     leitor.onload = () => resolve(String(leitor.result).split(",")[1] ?? "");
-    leitor.onerror = () => reject(new Error("Não deu pra ler a imagem."));
+    leitor.onerror = () => reject(new Error(tr("Não deu pra ler a imagem.")));
     leitor.readAsDataURL(blob);
   });
 }
@@ -215,8 +216,8 @@ export async function ligarPushNoApp(
     if (Capacitor.getPlatform() === "android") {
       await PushNotifications.createChannel({
         id: "goating",
-        name: "Avisos do Goating",
-        description: "Peladas, turma, avaliações e conquistas",
+        name: tr("Avisos do Goating"),
+        description: tr("Peladas, turma, avaliações e conquistas"),
         importance: 4,
         visibility: 1,
         vibration: true,
@@ -301,7 +302,7 @@ const GOOGLE_IOS_CLIENT_ID =
  * abre a janelinha de contas do próprio celular e o token dela vira a sessão no Supabase.
  */
 export async function entrarComGoogleNoApp() {
-  if (!GOOGLE_WEB_CLIENT_ID) throw new Error("Login com Google ainda não configurado no app.");
+  if (!GOOGLE_WEB_CLIENT_ID) throw new Error(tr("Login com Google ainda não configurado no app."));
   const { SocialLogin } = await import("@capgo/capacitor-social-login");
   await SocialLogin.initialize({
     google: {
@@ -318,7 +319,7 @@ export async function entrarComGoogleNoApp() {
     options: Capacitor.getPlatform() === "ios" ? { scopes: ["email", "profile"] } : {},
   });
   const idToken = "idToken" in result ? result.idToken : null;
-  if (!idToken) throw new Error("O Google não devolveu o login.");
+  if (!idToken) throw new Error(tr("O Google não devolveu o login."));
   const { error } = await supabase.auth.signInWithIdToken({ provider: "google", token: idToken });
   if (error) throw error;
 }
@@ -345,7 +346,7 @@ export async function entrarComAppleNoApp() {
     options: { scopes: ["name", "email"], nonce: await sha256Hex(nonce) },
   });
   const idToken = "idToken" in result ? result.idToken : null;
-  if (!idToken) throw new Error("A Apple não devolveu o login.");
+  if (!idToken) throw new Error(tr("A Apple não devolveu o login."));
   const { data, error } = await supabase.auth.signInWithIdToken({
     provider: "apple",
     token: idToken,

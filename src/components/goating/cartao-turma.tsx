@@ -4,8 +4,8 @@ import { CalendarDays, ChevronRight, Crown, MessageCircle, Users } from "lucide-
 import type { TurmaResumo } from "@/hooks/use-turmas";
 import { urlDaFotoDaTurma } from "@/lib/foto-turma";
 import { cn } from "@/lib/utils";
-
-const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+import { diaCurto, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** "hoje às 19:30", "amanhã às 19:30" ou "qui, 15/10 às 19:30". */
 function quando(data: string, horario: string) {
@@ -13,13 +13,11 @@ function quando(data: string, horario: string) {
   const hoje = new Date();
   hoje.setHours(12, 0, 0, 0);
   const distancia = Math.round((dia.getTime() - hoje.getTime()) / 86_400_000);
-  const rotulo =
-    distancia === 0
-      ? "hoje"
-      : distancia === 1
-        ? "amanhã"
-        : `${SEMANA[dia.getDay()]}, ${String(dia.getDate()).padStart(2, "0")}/${String(dia.getMonth() + 1).padStart(2, "0")}`;
-  return { hoje: distancia === 0, texto: `${rotulo} às ${horario.slice(0, 5)}` };
+  const rotulo = distancia === 0 ? tr("hoje") : distancia === 1 ? tr("amanhã") : diaCurto(dia);
+  return {
+    hoje: distancia === 0,
+    texto: tr("{{rotulo}} às {{valor}}", { rotulo, valor: horario.slice(0, 5) }),
+  };
 }
 
 /** Cartão da turma: como você está no mês, quem é o artilheiro e quando é a próxima pelada. */
@@ -59,18 +57,17 @@ export function CartaoTurma({ turma, naoLidas = 0 }: { turma: TurmaResumo; naoLi
             <span className="truncate text-base font-extrabold text-foreground">{turma.nome}</span>
             {(turma.sou_dono || turma.sou_admin) && (
               <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[9px] font-bold tracking-wide text-muted-foreground">
-                {turma.sou_dono ? "DONO" : "ADMIN"}
+                {turma.sou_dono ? tr("DONO") : tr("ADMIN")}
               </span>
             )}
           </p>
           <p className="text-xs text-muted-foreground">
             {turma.nota !== null && (
-              <span className="font-bold text-foreground">
-                ★ {Number(turma.nota).toFixed(1).replace(".", ",")} ·{" "}
-              </span>
+              <span className="font-bold text-foreground">★ {umaCasa(Number(turma.nota))} · </span>
             )}
-            {turma.membros} {turma.membros === 1 ? "jogador" : "jogadores"} · {turma.peladas}{" "}
-            {turma.peladas === 1 ? "pelada com placar" : "peladas com placar"}
+            {turma.membros} {turma.membros === 1 ? tr("jogador") : tr("jogadores")} ·{" "}
+            {turma.peladas}{" "}
+            {turma.peladas === 1 ? tr("pelada com placar") : tr("peladas com placar")}
           </p>
         </div>
         {/* mensagens novas no chat da turma: o balão verde no lugar da setinha */}
@@ -86,13 +83,13 @@ export function CartaoTurma({ turma, naoLidas = 0 }: { turma: TurmaResumo; naoLi
 
       <div className="px-4">
         <p className="mb-1.5 text-[10px] font-bold tracking-wide text-muted-foreground uppercase">
-          Este mês
+          {tr("Este mês")}
         </p>
         <div className="grid grid-cols-[1fr_1fr_1.6fr] gap-2">
-          <Numero rotulo="Sua posição" valor={jogouNoMes ? `${turma.minha_posicao}º` : "—"} />
-          <Numero rotulo="Seus gols" valor={jogouNoMes ? String(turma.meus_gols) : "—"} />
+          <Numero rotulo={tr("Sua posição")} valor={jogouNoMes ? `${turma.minha_posicao}º` : "—"} />
+          <Numero rotulo={tr("Seus gols")} valor={jogouNoMes ? String(turma.meus_gols) : "—"} />
           <Numero
-            rotulo="Artilheiro"
+            rotulo={tr("Artilheiro")}
             destaque
             valor={
               turma.artilheiro ? (
@@ -102,7 +99,7 @@ export function CartaoTurma({ turma, naoLidas = 0 }: { turma: TurmaResumo; naoLi
                   <span className="shrink-0 text-muted-foreground">· {turma.artilheiro_gols}</span>
                 </span>
               ) : (
-                "ninguém ainda"
+                tr("ninguém ainda")
               )
             }
           />
@@ -122,10 +119,10 @@ export function CartaoTurma({ turma, naoLidas = 0 }: { turma: TurmaResumo; naoLi
         <CalendarDays className="size-4 shrink-0" />
         {proxima ? (
           <span>
-            Próxima pelada: <span className="font-extrabold">{proxima.texto}</span>
+            {tr("Próxima pelada:")} <span className="font-extrabold">{proxima.texto}</span>
           </span>
         ) : (
-          "Nenhuma pelada marcada"
+          tr("Nenhuma pelada marcada")
         )}
       </p>
     </Link>

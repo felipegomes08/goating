@@ -18,6 +18,7 @@ import { Segmentos, TituloGrande, classeSegmento } from "@/components/goating/ti
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/turmas")({
   ssr: false,
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/turmas")({
   }),
   head: () => ({
     meta: [
-      { title: "Minhas turmas · Goating" },
+      { title: tr("Minhas turmas · Goating") },
       {
         name: "description",
         content: "As turmas do seu futebol: placar, artilharia e ranking da galera.",
@@ -77,7 +78,7 @@ function MinhasTurmas() {
       await queryClient.invalidateQueries({ queryKey: ["minhas-turmas"] });
       await navigate({ to: "/turma/$id", params: { id: turma.id }, search: { aba: "membros" } });
     } catch {
-      toast.error("Não deu pra criar a turma. Confere a internet.");
+      toast.error(tr("Não deu pra criar a turma. Confere a internet."));
     } finally {
       setOcupado(false);
     }
@@ -86,13 +87,13 @@ function MinhasTurmas() {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
       <TituloGrande
-        titulo={vendoJogadores ? "Jogadores" : vendoTimes ? "Times" : "Turmas"}
+        titulo={vendoJogadores ? tr("Jogadores") : vendoTimes ? tr("Times") : tr("Turmas")}
         subtitulo={
           vendoJogadores
-            ? "Quem você segue e quem vale a pena seguir."
+            ? tr("Quem você segue e quem vale a pena seguir.")
             : vendoTimes
-              ? "O seu time fixo, pra disputar campeonatos."
-              : "O futebol fixo da galera, com placar e ranking."
+              ? tr("O seu time fixo, pra disputar campeonatos.")
+              : tr("O futebol fixo da galera, com placar e ranking.")
         }
         acao={
           <span className="flex shrink-0 items-center gap-2">
@@ -103,7 +104,7 @@ function MinhasTurmas() {
                 data-tour="criar-turma"
                 onClick={() => setCriando(true)}
               >
-                <Plus /> Criar
+                <Plus /> {tr("Criar")}
               </Button>
             )}
             <Sino />
@@ -112,7 +113,7 @@ function MinhasTurmas() {
       >
         <Segmentos colunas={3}>
           <Link to="/turmas" replace className={classeSegmento(!vendoJogadores && !vendoTimes)}>
-            Turmas
+            {tr("Turmas")}
           </Link>
           <Link
             to="/turmas"
@@ -120,7 +121,7 @@ function MinhasTurmas() {
             replace
             className={classeSegmento(vendoTimes)}
           >
-            Times
+            {tr("Times")}
           </Link>
           <Link
             to="/turmas"
@@ -128,7 +129,7 @@ function MinhasTurmas() {
             replace
             className={classeSegmento(vendoJogadores)}
           >
-            Jogadores
+            {tr("Jogadores")}
           </Link>
         </Segmentos>
       </TituloGrande>
@@ -137,8 +138,10 @@ function MinhasTurmas() {
         {vendoTimes ? (
           <EmBreve
             icone={Shield}
-            titulo="Times"
-            texto="Monte o seu time fixo, com escudo, elenco e uniforme, pra disputar campeonatos."
+            titulo={tr("Times")}
+            texto={tr(
+              "Monte o seu time fixo, com escudo, elenco e uniforme, pra disputar campeonatos.",
+            )}
           />
         ) : vendoJogadores ? (
           userId ? (
@@ -160,7 +163,7 @@ function MinhasTurmas() {
       <>
         {criando ? (
           <div className="space-y-2 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-            <p className="text-sm font-bold text-foreground">Nome da turma</p>
+            <p className="text-sm font-bold text-foreground">{tr("Nome da turma")}</p>
             <Input
               autoFocus
               value={nome}
@@ -168,37 +171,37 @@ function MinhasTurmas() {
               onKeyDown={(e) => {
                 if (e.key === "Enter") void criarTurma();
               }}
-              placeholder="Pelada de quinta"
+              placeholder={tr("Pelada de quinta")}
             />
             <p className="text-xs text-muted-foreground">
-              Depois é só chamar a galera pelo link e criar as peladas dentro dela.
+              {tr("Depois é só chamar a galera pelo link e criar as peladas dentro dela.")}
             </p>
             <div className="flex gap-2">
               <Button variant="outline" className="flex-1" onClick={() => setCriando(false)}>
-                Cancelar
+                {tr("Cancelar")}
               </Button>
               <Button className="flex-1" disabled={ocupado || !nome.trim()} onClick={criarTurma}>
-                Criar turma
+                {tr("Criar turma")}
               </Button>
             </div>
           </div>
         ) : null}
 
-        <Secao titulo="Suas turmas" />
+        <Secao titulo={tr("Suas turmas")} />
         {carregando || turmas.isLoading ? (
           [0, 1].map((i) => <Skeleton key={i} className="h-32 w-full rounded-3xl" />)
         ) : turmas.isError ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Não conseguimos carregar suas turmas.
+            {tr("Não conseguimos carregar suas turmas.")}
           </p>
         ) : (turmas.data ?? []).length === 0 ? (
           <div className="space-y-2 rounded-3xl bg-card px-4 py-6 text-center shadow-[var(--shadow-card)]">
             <Users className="mx-auto size-9 text-muted-foreground" />
             <p className="text-base font-semibold text-foreground">
-              Você ainda não está em nenhuma turma
+              {tr("Você ainda não está em nenhuma turma")}
             </p>
             <p className="text-sm text-muted-foreground">
-              Crie a do seu futebol, ou peça pra entrar numa da cidade aqui embaixo.
+              {tr("Crie a do seu futebol, ou peça pra entrar numa da cidade aqui embaixo.")}
             </p>
           </div>
         ) : (
@@ -219,7 +222,7 @@ function MinhasTurmas() {
               className="mt-2 flex items-center gap-2 rounded-2xl bg-secondary/60 px-4 py-3 text-sm text-muted-foreground"
             >
               <MapPin className="size-4 shrink-0" />
-              Escolha sua cidade no perfil pra ver as turmas perto de você.
+              {tr("Escolha sua cidade no perfil pra ver as turmas perto de você.")}
             </Link>
           ) : null
         ) : daCidade.isLoading ? (
@@ -227,8 +230,8 @@ function MinhasTurmas() {
         ) : (daCidade.data ?? []).length > 0 ? (
           <>
             <Secao
-              titulo={`Turmas em ${perfil.cidade.split(" - ")[0]}`}
-              subtitulo="As mais ativas agora. Toque pra ver e pedir pra entrar."
+              titulo={tr("Turmas em {{cidade}}", { cidade: perfil.cidade.split(" - ")[0] })}
+              subtitulo={tr("As mais ativas agora. Toque pra ver e pedir pra entrar.")}
             />
             {(daCidade.data ?? []).map((t) => (
               <CartaoTurmaDaCidade key={t.crew_id} turma={t} />

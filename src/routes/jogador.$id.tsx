@@ -22,16 +22,17 @@ import { Trofeus } from "@/components/goating/trofeus";
 import { capaDe } from "@/lib/capas";
 import { molduraDe } from "@/lib/molduras";
 import { ehPremium } from "@/lib/premium";
-import { atributosZerados, carregarMedias } from "@/lib/atributos";
+import { atributosZerados, carregarMedias, siglaDaPosicao } from "@/lib/atributos";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { overallLiberado, tierPorNome } from "@/lib/tiers";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/jogador/$id")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Perfil do jogador · Goating" },
+      { title: tr("Perfil do jogador · Goating") },
       {
         name: "description",
         content:
@@ -127,19 +128,19 @@ function JogadorPublico() {
     if (existente) {
       const { error } = await supabase.from("followers").delete().eq("id", existente);
       if (error) {
-        toast.error("Não deu pra deixar de seguir agora.");
+        toast.error(tr("Não deu pra deixar de seguir agora."));
         return;
       }
-      toast.success("Você deixou de seguir.");
+      toast.success(tr("Você deixou de seguir."));
     } else {
       const { error } = await supabase
         .from("followers")
         .insert({ seguidor_id: userId, seguido_id: id });
       if (error) {
-        toast.error("Não deu pra seguir esse jogador agora.");
+        toast.error(tr("Não deu pra seguir esse jogador agora."));
         return;
       }
-      toast.success("Agora você segue esse jogador!");
+      toast.success(tr("Agora você segue esse jogador!"));
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["segue", userId, id] }),
@@ -161,10 +162,10 @@ function JogadorPublico() {
   if (!perfil) {
     return (
       <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col items-center justify-center gap-4 bg-background p-6 text-center">
-        <p className="text-sm text-muted-foreground">Não encontramos esse jogador.</p>
+        <p className="text-sm text-muted-foreground">{tr("Não encontramos esse jogador.")}</p>
         <Button asChild>
           <Link to="/ranking" search={{ aba: "cidade" }}>
-            Ver ranking
+            {tr("Ver ranking")}
           </Link>
         </Button>
       </div>
@@ -192,7 +193,7 @@ function JogadorPublico() {
             onClick={voltar}
             className="text-mint hover:bg-mint/10 hover:text-mint"
           >
-            <ArrowLeft className="size-4" /> Voltar
+            <ArrowLeft className="size-4" /> {tr("Voltar")}
           </Button>
           <h1 className="flex min-w-0 items-center gap-1.5 text-lg font-bold text-primary-foreground">
             <span className="truncate">{perfil.nome_exibicao}</span>
@@ -238,7 +239,7 @@ function JogadorPublico() {
           }
         >
           {segue ? <UserMinus className="size-4" /> : <UserPlus className="size-4" />}
-          {segue ? "Deixar de seguir" : "Seguir"}
+          {segue ? tr("Deixar de seguir") : tr("Seguir")}
         </Button>
       </header>
 
@@ -246,19 +247,20 @@ function JogadorPublico() {
         <section className="flex items-center justify-around rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <p className="text-sm text-muted-foreground">
             <span className="font-bold text-foreground">{rede.data?.seguidores ?? 0}</span>{" "}
-            seguidores
+            {tr("seguidores")}
           </p>
           <p className="text-sm text-muted-foreground">
-            <span className="font-bold text-foreground">{rede.data?.seguindo ?? 0}</span> seguindo
+            <span className="font-bold text-foreground">{rede.data?.seguindo ?? 0}</span>{" "}
+            {tr("seguindo")}
           </p>
         </section>
 
         <section className="grid grid-cols-2 gap-2">
           {[
-            ["Peladas", perfil.peladas_jogadas],
+            [tr("Peladas"), perfil.peladas_jogadas],
             ["XP", perfil.xp],
             ["MVPs", perfil.vezes_mvp],
-            ["Avaliações", perfil.avaliacoes_recebidas],
+            [tr("Avaliações"), perfil.avaliacoes_recebidas],
           ].map(([label, valor]) => (
             <div
               key={String(label)}
@@ -281,15 +283,15 @@ function JogadorPublico() {
         <section className="rounded-2xl bg-card p-4 text-sm shadow-[var(--shadow-card)]">
           {perfil.handle && <p className="font-bold text-primary">@{perfil.handle}</p>}
           <p className="mt-1 text-muted-foreground">
-            Cidade:{" "}
+            {tr("Cidade:")}{" "}
             <span className="font-semibold text-foreground">
-              {perfil.cidade ?? "não informada"}
+              {perfil.cidade ?? tr("não informada")}
             </span>
           </p>
           <p className="mt-1 text-muted-foreground">
-            Posição:{" "}
+            {tr("Posição:")}{" "}
             <span className="font-semibold text-foreground">
-              {perfil.posicao_preferida ?? "não informada"}
+              {siglaDaPosicao(perfil.posicao_preferida) || tr("não informada")}
             </span>
           </p>
           {perfil.bio && <p className="mt-2 text-xs text-muted-foreground">{perfil.bio}</p>}

@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MINIMO_DE_PELADAS, carregarTemporada, temporadaAtual } from "@/lib/retrospectiva/dados";
 import { telasDaTemporada } from "@/lib/retrospectiva/artes";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/retrospectiva")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Sua temporada · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Sua temporada · Goating") }] }),
   component: Retrospectiva,
 });
 
@@ -56,9 +57,11 @@ function Retrospectiva() {
   if (!carregando && !userId) {
     return (
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-muted-foreground">Entre na sua conta para ver sua temporada.</p>
+        <p className="text-sm text-muted-foreground">
+          {tr("Entre na sua conta para ver sua temporada.")}
+        </p>
         <Button asChild>
-          <Link to="/auth">Entrar no Goating</Link>
+          <Link to="/auth">{tr("Entrar no Goating")}</Link>
         </Button>
       </div>
     );
@@ -69,7 +72,7 @@ function Retrospectiva() {
       <header className="flex items-center gap-2 px-4 pt-4">
         <button
           type="button"
-          aria-label="Voltar"
+          aria-label={tr("Voltar")}
           onClick={voltar}
           className="flex size-9 items-center justify-center rounded-full bg-white/12 active:scale-95"
         >
@@ -80,35 +83,44 @@ function Retrospectiva() {
       <main className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-16 text-center">
         <Sparkles className="size-10 text-tier-ouro" />
         <div>
-          <p className="text-xs font-semibold tracking-wide text-mint uppercase">Retrospectiva</p>
-          <h1 className="mt-1 text-3xl font-extrabold">Sua temporada {ano}</h1>
+          <p className="text-xs font-semibold tracking-wide text-mint uppercase">
+            {tr("Retrospectiva")}
+          </p>
+          <h1 className="mt-1 text-3xl font-extrabold">{tr("Sua temporada {{ano}}", { ano })}</h1>
         </div>
 
         {carregando || temporada.isLoading ? (
           <Skeleton className="h-12 w-56 rounded-full bg-white/15" />
         ) : temporada.isError ? (
           <p className="text-sm text-primary-foreground/80">
-            Não deu pra montar sua temporada agora. Confere a internet e tenta de novo.
+            {tr("Não deu pra montar sua temporada agora. Confere a internet e tenta de novo.")}
           </p>
         ) : !temJogo ? (
           <div className="space-y-3">
             <p className="text-sm text-primary-foreground/85">
-              Sua temporada está só começando: você ainda não tem pelada com placar finalizado em{" "}
-              {ano}.
+              {tr(
+                "Sua temporada está só começando: você ainda não tem pelada com placar finalizado em {{ano}}.",
+                { ano },
+              )}
             </p>
             <p className="text-sm text-primary-foreground/70">
-              Entra em campo e a sua retrospectiva aparece aqui. Bora!
+              {tr("Entra em campo e a sua retrospectiva aparece aqui. Bora!")}
             </p>
             <Button asChild variant="secondary">
-              <Link to="/">Ver peladas da cidade</Link>
+              <Link to="/">{tr("Ver peladas da cidade")}</Link>
             </Button>
           </div>
         ) : (
           <>
             <p className="max-w-xs text-sm text-primary-foreground/85">
-              {contar(dados.peladas, "pelada", "peladas")}, {contar(dados.gols, "gol", "gols")} e{" "}
-              {contar(dados.assistencias, "assistência", "assistências")}. Toque pra ver tudo e
-              compartilhar cada tela.
+              {tr(
+                "{{peladas}}, {{gols}} e {{assistencias}}. Toque pra ver tudo e compartilhar cada tela.",
+                {
+                  peladas: contar(dados.peladas, tr("pelada"), tr("peladas")),
+                  gols: contar(dados.gols, tr("gol"), tr("gols")),
+                  assistencias: contar(dados.assistencias, tr("assistência"), tr("assistências")),
+                },
+              )}
             </p>
             <Button
               size="lg"
@@ -116,7 +128,7 @@ function Retrospectiva() {
               onClick={() => setVendo(true)}
               className="rounded-full bg-tier-ouro px-8 font-extrabold text-primary hover:bg-tier-ouro/90"
             >
-              <Play className="mr-2 size-4 fill-current" /> Ver minha temporada
+              <Play className="mr-2 size-4 fill-current" /> {tr("Ver minha temporada")}
             </Button>
           </>
         )}
@@ -124,8 +136,8 @@ function Retrospectiva() {
 
       {vendo && telas.length > 0 && (
         <VisorDeArtes
-          chave={`temporada-${ano}-${userId}`}
-          titulo={`Sua temporada ${ano}`}
+          chave={tr("temporada-{{ano}}-{{userId}}", { ano, userId })}
+          titulo={tr("Sua temporada {{ano}}", { ano })}
           telas={telas}
           onFechar={() => setVendo(false)}
         />

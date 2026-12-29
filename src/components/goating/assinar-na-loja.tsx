@@ -17,6 +17,8 @@ import {
 } from "@/lib/compras";
 import { abrirForaDoApp } from "@/lib/nativo";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Termos de uso padrão da Apple pra assinaturas (a App Store pede o link na tela de compra). */
 const TERMOS_APPLE = "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/";
@@ -52,7 +54,7 @@ export function AssinarNaLoja({
     if (!esperando) return;
     if (premium) {
       setEsperando(false);
-      toast.success("Premium ativado! 👑");
+      toast.success(tr("Premium ativado! 👑"));
       return;
     }
     let vezes = 0;
@@ -63,7 +65,7 @@ export function AssinarNaLoja({
       if (vezes >= 20) {
         clearInterval(id);
         setEsperando(false);
-        toast("A loja confirmou a compra. O Premium liga em instantes.");
+        toast(tr("A loja confirmou a compra. O Premium liga em instantes."));
       }
     }, 2000);
     return () => clearInterval(id);
@@ -79,7 +81,9 @@ export function AssinarNaLoja({
       const resultado = await comprarNaLoja(userId, escolhido);
       if (resultado === "comprou") setEsperando(true);
     } catch {
-      toast.error(`Não deu pra concluir a compra na ${loja}. Tenta de novo em instantes.`);
+      toast.error(
+        tr("Não deu pra concluir a compra na {{loja}}. Tenta de novo em instantes.", { loja }),
+      );
     } finally {
       setComprando(false);
     }
@@ -90,10 +94,10 @@ export function AssinarNaLoja({
     setComprando(true);
     try {
       await restaurarCompras(userId);
-      toast.success("Pronto! Se essa conta da loja tiver assinatura, o Premium volta já já.");
+      toast.success(tr("Pronto! Se essa conta da loja tiver assinatura, o Premium volta já já."));
       setEsperando(true);
     } catch {
-      toast.error("Não deu pra restaurar agora.");
+      toast.error(tr("Não deu pra restaurar agora."));
     } finally {
       setComprando(false);
     }
@@ -104,8 +108,10 @@ export function AssinarNaLoja({
       <div className="flex items-center gap-3 rounded-2xl bg-tier-ouro/15 p-4">
         <Loader2 className="size-5 animate-spin text-tier-ouro" />
         <div>
-          <p className="text-sm font-bold text-foreground">Compra confirmada na {loja}!</p>
-          <p className="text-xs text-muted-foreground">Ativando seu Premium…</p>
+          <p className="text-sm font-bold text-foreground">
+            {tr("Compra confirmada na {{loja}}!", { loja })}
+          </p>
+          <p className="text-xs text-muted-foreground">{tr("Ativando seu Premium…")}</p>
         </div>
       </div>
     );
@@ -116,13 +122,15 @@ export function AssinarNaLoja({
     return (
       <div className="space-y-3 rounded-2xl bg-tier-ouro/15 p-4 text-center">
         <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-foreground">
-          <Crown className="size-4 fill-tier-ouro text-tier-ouro" /> Você é Premium
+          <Crown className="size-4 fill-tier-ouro text-tier-ouro" /> {tr("Você é Premium")}
         </p>
         {assinaturaDaLoja && fim ? (
           <>
             <p className="text-xs text-muted-foreground">
-              {assinaturaDaLoja.renova ? "Renova em " : "Seu Premium termina em "}
-              {new Date(fim).toLocaleDateString("pt-BR")} · assinatura pela{" "}
+              {tr("{{renova}}{{data}} · assinatura pela", {
+                renova: assinaturaDaLoja.renova ? tr("Renova em ") : tr("Seu Premium termina em "),
+                data: new Date(fim).toLocaleDateString(localeAtual()),
+              })}{" "}
               {assinaturaDaLoja.loja === "app_store" ? "App Store" : "Google Play"}
             </p>
             <Button
@@ -130,11 +138,13 @@ export function AssinarNaLoja({
               className="w-full"
               onClick={() => userId && void gerenciarNaLoja(userId)}
             >
-              Gerenciar assinatura
+              {tr("Gerenciar assinatura")}
             </Button>
           </>
         ) : (
-          <p className="text-xs text-muted-foreground">Sua assinatura está ativa nessa conta.</p>
+          <p className="text-xs text-muted-foreground">
+            {tr("Sua assinatura está ativa nessa conta.")}
+          </p>
         )}
       </div>
     );
@@ -149,7 +159,9 @@ export function AssinarNaLoja({
       ) : !planos.data?.length ? (
         <div className="space-y-2 py-2 text-center">
           <p className="text-sm text-muted-foreground">
-            Não deu pra carregar os planos da {loja}. Confere a internet e tenta de novo.
+            {tr("Não deu pra carregar os planos da {{loja}}. Confere a internet e tenta de novo.", {
+              loja,
+            })}
           </p>
           <Button
             variant="outline"
@@ -157,7 +169,7 @@ export function AssinarNaLoja({
             disabled={planos.isFetching}
             onClick={() => void planos.refetch()}
           >
-            {planos.isFetching ? <Loader2 className="size-4 animate-spin" /> : "Tentar de novo"}
+            {planos.isFetching ? <Loader2 className="size-4 animate-spin" /> : tr("Tentar de novo")}
           </Button>
         </div>
       ) : (
@@ -175,17 +187,17 @@ export function AssinarNaLoja({
                 )}
               >
                 <span className="block text-xs font-bold text-muted-foreground uppercase">
-                  {p.tipo === "mensal" ? "Mensal" : "Anual"}
+                  {p.tipo === "mensal" ? tr("Mensal") : tr("Anual")}
                 </span>
                 <span className="block text-lg font-black text-foreground">
                   {p.preco}
                   <span className="text-xs font-semibold text-muted-foreground">
-                    {p.tipo === "mensal" ? "/mês" : "/ano"}
+                    {p.tipo === "mensal" ? tr("/mês") : "/ano"}
                   </span>
                 </span>
                 {p.promocao && (
                   <span className="absolute -top-2.5 right-2 rounded-full bg-tier-ouro px-2 py-0.5 text-[10px] font-extrabold text-[#3A2A05]">
-                    1º mês {p.promocao}
+                    {tr("1º mês {{promocao}}", { promocao: p.promocao })}
                   </span>
                 )}
               </button>
@@ -194,7 +206,9 @@ export function AssinarNaLoja({
 
           {escolhido?.promocao && (
             <p className="text-center text-xs text-foreground">
-              Lançamento: <b>1º mês por {escolhido.promocao}</b>, depois {escolhido.preco}/mês.
+              {tr("Lançamento:")}{" "}
+              <b>{tr("1º mês por {{promocao}}", { promocao: escolhido.promocao })}</b>
+              {tr(", depois {{preco}}/mês.", { preco: escolhido.preco })}
             </p>
           )}
 
@@ -207,9 +221,12 @@ export function AssinarNaLoja({
             {comprando ? (
               <Loader2 className="size-4 animate-spin" />
             ) : escolhido?.promocao ? (
-              `Assinar por ${escolhido.promocao} no 1º mês`
+              tr("Assinar por {{promocao}} no 1º mês", { promocao: escolhido.promocao })
             ) : (
-              `Assinar por ${escolhido?.preco}${escolhido?.tipo === "anual" ? "/ano" : "/mês"}`
+              tr("Assinar por {{preco}}{{tipo}}", {
+                preco: escolhido?.preco,
+                tipo: escolhido?.tipo === "anual" ? "/ano" : tr("/mês"),
+              })
             )}
           </Button>
         </>
@@ -217,9 +234,10 @@ export function AssinarNaLoja({
 
       {/* o que as lojas exigem na tela de assinatura */}
       <p className="text-center text-[11px] leading-relaxed text-muted-foreground">
-        Assinatura com renovação automática, cobrada na sua conta da {loja} ao confirmar. Renova
-        sozinha no fim de cada período, a não ser que você cancele até 24 horas antes, nas
-        assinaturas da {loja}.{" "}
+        {tr(
+          "Assinatura com renovação automática, cobrada na sua conta da {{loja}} ao confirmar. Renova sozinha no fim de cada período, a não ser que você cancele até 24 horas antes, nas assinaturas da {{loja}}.",
+          { loja },
+        )}{" "}
         {Capacitor.getPlatform() === "ios" && (
           <>
             <button
@@ -227,13 +245,13 @@ export function AssinarNaLoja({
               onClick={() => void abrirForaDoApp(TERMOS_APPLE)}
               className="font-semibold underline"
             >
-              Termos de uso
+              {tr("Termos de uso")}
             </button>{" "}
             ·{" "}
           </>
         )}
         <Link to="/privacidade" className="font-semibold underline">
-          Política de privacidade
+          {tr("Política de privacidade")}
         </Link>
       </p>
       <button
@@ -242,7 +260,7 @@ export function AssinarNaLoja({
         onClick={() => void restaurar()}
         className="w-full text-center text-xs font-semibold text-muted-foreground underline"
       >
-        Restaurar compras
+        {tr("Restaurar compras")}
       </button>
     </section>
   );

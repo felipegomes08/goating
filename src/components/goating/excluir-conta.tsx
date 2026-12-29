@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-
-const PALAVRA = "EXCLUIR";
+import { tr } from "@/lib/idioma";
 
 /** Rodapé do perfil: política de privacidade e exclusão da conta (exigida pelas lojas de app). */
 export function ExcluirConta({ userId }: { userId: string }) {
@@ -15,6 +14,7 @@ export function ExcluirConta({ userId }: { userId: string }) {
   const [aberto, setAberto] = useState(false);
   const [texto, setTexto] = useState("");
   const [excluindo, setExcluindo] = useState(false);
+  const palavra = tr("EXCLUIR");
 
   async function excluir() {
     setExcluindo(true);
@@ -31,10 +31,10 @@ export function ExcluirConta({ userId }: { userId: string }) {
       queryClient.clear();
       // a conta já não existe no servidor: basta esquecer a sessão neste aparelho
       await supabase.auth.signOut({ scope: "local" });
-      toast.success("Conta excluída.");
+      toast.success(tr("Conta excluída."));
       await navigate({ to: "/auth", replace: true });
     } catch {
-      toast.error("Não deu pra excluir a conta agora. Tenta de novo com internet.");
+      toast.error(tr("Não deu pra excluir a conta agora. Tenta de novo com internet."));
       setExcluindo(false);
     }
   }
@@ -43,14 +43,14 @@ export function ExcluirConta({ userId }: { userId: string }) {
     <>
       <div className="flex items-center justify-between px-1 pt-2 text-xs">
         <Link to="/privacidade" className="font-medium text-muted-foreground underline">
-          Política de privacidade
+          {tr("Política de privacidade")}
         </Link>
         <button
           type="button"
           onClick={() => setAberto(true)}
           className="font-medium text-destructive underline"
         >
-          Excluir minha conta
+          {tr("Excluir minha conta")}
         </button>
       </div>
 
@@ -63,24 +63,26 @@ export function ExcluirConta({ userId }: { userId: string }) {
         >
           <div
             role="dialog"
-            aria-label="Excluir minha conta"
+            aria-label={tr("Excluir minha conta")}
             className="max-h-[90dvh] w-full max-w-[480px] space-y-3 overflow-auto rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
-            <h2 className="text-lg font-extrabold text-foreground">Excluir sua conta?</h2>
-            <p className="text-sm text-muted-foreground">Isso não tem volta. Ao excluir:</p>
+            <h2 className="text-lg font-extrabold text-foreground">{tr("Excluir sua conta?")}</h2>
+            <p className="text-sm text-muted-foreground">{tr("Isso não tem volta. Ao excluir:")}</p>
             <ul className="list-disc space-y-1.5 pl-5 text-sm text-foreground">
-              <li>seu perfil, foto, cartinha, avaliações e seguidores são apagados;</li>
+              <li>{tr("seu perfil, foto, cartinha, avaliações e seguidores são apagados;")}</li>
               <li>
-                nas turmas em que você joga, seus gols e vitórias continuam no ranking só com o seu
-                nome, sem ligação com você;
+                {tr(
+                  "nas turmas em que você joga, seus gols e vitórias continuam no ranking só com o seu nome, sem ligação com você;",
+                )}
               </li>
               <li>
-                turmas que você criou passam pra um administrador ou outro jogador com conta; se não
-                houver ninguém, são apagadas com as peladas delas.
+                {tr(
+                  "turmas que você criou passam pra um administrador ou outro jogador com conta; se não houver ninguém, são apagadas com as peladas delas.",
+                )}
               </li>
             </ul>
             <p className="text-sm text-foreground">
-              Pra confirmar, digite <strong>{PALAVRA}</strong>:
+              {tr("Pra confirmar, digite")} <strong>{palavra}</strong>:
             </p>
             <Input
               value={texto}
@@ -88,15 +90,15 @@ export function ExcluirConta({ userId }: { userId: string }) {
               autoCapitalize="characters"
               autoCorrect="off"
               spellCheck={false}
-              placeholder={PALAVRA}
+              placeholder={palavra}
             />
             <Button
               variant="destructive"
               className="w-full"
-              disabled={excluindo || texto.trim().toUpperCase() !== PALAVRA}
+              disabled={excluindo || texto.trim().toUpperCase() !== palavra}
               onClick={excluir}
             >
-              {excluindo ? "Excluindo…" : "Excluir minha conta pra sempre"}
+              {excluindo ? tr("Excluindo…") : tr("Excluir minha conta pra sempre")}
             </Button>
             <Button
               variant="outline"
@@ -107,7 +109,7 @@ export function ExcluirConta({ userId }: { userId: string }) {
                 setTexto("");
               }}
             >
-              Manter minha conta
+              {tr("Manter minha conta")}
             </Button>
           </div>
         </div>

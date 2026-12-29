@@ -1,4 +1,6 @@
 import { noApp } from "@/lib/nativo";
+import { localeAtual } from "@/lib/formato";
+import { idiomaAtual, tr } from "@/lib/idioma";
 
 /**
  * Ditado de nomes: a pessoa fala e vira texto. No app usa o reconhecimento de voz do celular
@@ -67,11 +69,11 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
   try {
     const permissao = await voz.requestPermissions();
     if (permissao.speechRecognition !== "granted") {
-      onErro("Libere o microfone pro Goating nas configurações do celular.");
+      onErro(tr("Libere o microfone pro Goating nas configurações do celular."));
       return null;
     }
   } catch {
-    onErro("Não deu pra usar o microfone agora.");
+    onErro(tr("Não deu pra usar o microfone agora."));
     return null;
   }
   const disponivel = await voz
@@ -80,7 +82,9 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
     .catch(() => false);
   if (!disponivel) {
     onErro(
-      "O reconhecimento de voz do celular está desligado. Ative o Ditado nos ajustes do teclado e tente de novo.",
+      tr(
+        "O reconhecimento de voz do celular está desligado. Ative o Ditado nos ajustes do teclado e tente de novo.",
+      ),
     );
     return null;
   }
@@ -134,7 +138,7 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
   const ouvir = () => {
     escutando = true;
     return voz
-      .start({ language: "pt-BR", maxResults: 1, partialResults: true, popup: false })
+      .start({ language: idiomaDaFala(), maxResults: 1, partialResults: true, popup: false })
       .catch(() => {
         // sem fala por um tempo o Android encerra com erro: só fecha o que já tinha
         if (!ativo) terminar();
@@ -181,7 +185,7 @@ async function ditadoNativo({ onTexto, onFim, onErro }: Avisos): Promise<Ditado 
 function ditadoWeb({ onTexto, onFim, onErro }: Avisos): Ditado | null {
   const Reconhecedor = reconhecedorWeb();
   if (!Reconhecedor) {
-    onErro("Esse navegador não reconhece voz.");
+    onErro(tr("Esse navegador não reconhece voz."));
     return null;
   }
   // o navegador às vezes encerra sozinho: guarda o que já foi dito e religa
@@ -192,7 +196,7 @@ function ditadoWeb({ onTexto, onFim, onErro }: Avisos): Ditado | null {
 
   const ligar = () => {
     rec = new Reconhecedor();
-    rec.lang = "pt-BR";
+    rec.lang = idiomaDaFala();
     rec.continuous = true;
     rec.interimResults = true;
     rec.onresult = (e) => {
@@ -209,7 +213,7 @@ function ditadoWeb({ onTexto, onFim, onErro }: Avisos): Ditado | null {
     rec.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         ativo = false;
-        onErro("Libere o microfone pro Goating no navegador.");
+        onErro(tr("Libere o microfone pro Goating no navegador."));
       }
     };
     rec.onend = () => {
@@ -225,7 +229,7 @@ function ditadoWeb({ onTexto, onFim, onErro }: Avisos): Ditado | null {
       rec.start();
     } catch {
       ativo = false;
-      onErro("Não deu pra usar o microfone agora.");
+      onErro(tr("Não deu pra usar o microfone agora."));
     }
   };
 
@@ -239,7 +243,20 @@ function ditadoWeb({ onTexto, onFim, onErro }: Avisos): Ditado | null {
   return { parar };
 }
 
-const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e"]);
+/** O reconhecimento pede idioma com região. */
+function idiomaDaFala() {
+  const locale = localeAtual();
+  return locale === "es" ? "es-MX" : locale;
+}
+
+const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e", "del", "la"]);
+
+/** O que separa um nome do outro na fala, em cada idioma. */
+const SEPARADORES = {
+  pt: /,|;|\.|\bv[ií]rgula\b|\be\b|\bponto\b|\bpróximo\b/i,
+  en: /,|;|\.|\bcomma\b|\band\b|\bnext\b/i,
+  es: /,|;|\.|\bcoma\b|\by\b|\bpunto\b|\bsiguiente\b/i,
+};
 
 /**
  * Transforma o que foi falado em nomes, um por linha. Separa nas pausas, nas vírgulas e no "e"
@@ -247,7 +264,7 @@ const MINUSCULAS = new Set(["da", "de", "do", "das", "dos", "e"]);
  */
 export function nomesDoDitado(falas: string[]): string[] {
   return falas
-    .flatMap((fala) => fala.split(/,|;|\.|\bv[ií]rgula\b|\be\b|\bponto\b|\bpróximo\b/i))
+    .flatMap((fala) => fala.split(SEPARADORES[idiomaAtual()]))
     .map((n) => n.replace(/\s+/g, " ").trim())
     .filter((n) => n.length > 1)
     .map((n) =>

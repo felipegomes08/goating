@@ -7,6 +7,8 @@ import {
   Star,
   type LucideIcon,
 } from "lucide-react";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /** Liga da turma: um período com pontos próprios. As datas vêm como "aaaa-mm-dd". */
 export type LigaBase = {
@@ -26,11 +28,11 @@ export function situacaoDaLiga(liga: LigaBase): Situacao {
 }
 
 const dataCurta = (d: string) =>
-  new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  new Date(`${d}T12:00:00`).toLocaleDateString(localeAtual(), { day: "2-digit", month: "short" });
 
 /** "1 de nov. a 31 de dez." */
 export const periodoDaLiga = (liga: LigaBase) =>
-  `${dataCurta(liga.inicio)} a ${dataCurta(liga.fim)}`;
+  tr("{{inicio}} a {{fim}}", { inicio: dataCurta(liga.inicio), fim: dataCurta(liga.fim) });
 
 /** Quanto do período já passou (0 a 1). */
 export function progressoDaLiga(liga: LigaBase) {
@@ -86,23 +88,23 @@ export const CATEGORIAS: Record<
   Categoria,
   { rotulo: string; icone: LucideIcon; unidade: (n: number) => string; campo?: string }
 > = {
-  campeao: { rotulo: "Campeão", icone: Crown, unidade: (n) => `${n} pts` },
+  campeao: { rotulo: "Campeão", icone: Crown, unidade: (n) => tr("{{n}} pts", { n }) },
   artilheiro: {
     rotulo: "Artilheiro",
     icone: Goal,
-    unidade: (n) => `${n} ${n === 1 ? "gol" : "gols"}`,
+    unidade: (n) => `${n} ${n === 1 ? tr("gol") : tr("gols")}`,
     campo: "gols",
   },
   garcom: {
     rotulo: "Garçom",
     icone: Handshake,
-    unidade: (n) => `${n} ${n === 1 ? "assistência" : "assistências"}`,
+    unidade: (n) => `${n} ${n === 1 ? tr("assistência") : tr("assistências")}`,
     campo: "assistencias",
   },
   paredao: {
     rotulo: "Paredão",
     icone: ShieldCheck,
-    unidade: (n) => `${n} ${n === 1 ? "defesa" : "defesas"}`,
+    unidade: (n) => `${n} ${n === 1 ? tr("defesa") : tr("defesas")}`,
     campo: "defesas",
   },
   rei_mvp: {
@@ -114,7 +116,7 @@ export const CATEGORIAS: Record<
   mais_presente: {
     rotulo: "Mais presente",
     icone: Footprints,
-    unidade: (n) => `${n} ${n === 1 ? "pelada" : "peladas"}`,
+    unidade: (n) => `${n} ${n === 1 ? tr("pelada") : tr("peladas")}`,
     campo: "peladas",
   },
 };

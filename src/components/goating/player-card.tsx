@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import type { Moldura } from "@/lib/molduras";
 import { EfeitosDaMoldura, MolduraDaCarta } from "@/components/goating/moldura-da-carta";
 import { type CaixaCarta, type TierConfig, TIERS, avaliacoesFaltando } from "@/lib/tiers";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 /** Posiciona um elemento numa área do molde (em %), com folga opcional em cada lado. */
 function caixa({ x, y, w, h }: CaixaCarta, folga = 0): CSSProperties {
@@ -127,7 +129,11 @@ export function PlayerCard({
           {/* @container: os textos usam cqw pra escalar junto com a largura da carta */}
           <div className="@container relative aspect-[1086/1448] overflow-hidden rounded-2xl">
             {cacheUrl ? (
-              <img src={cacheUrl} alt={`Cartinha de ${nome}`} className="size-full object-cover" />
+              <img
+                src={cacheUrl}
+                alt={tr("Cartinha de {{nome}}", { nome })}
+                className="size-full object-cover"
+              />
             ) : (
               <>
                 {/* Foto atrás do molde: o escudo vazado do PNG faz a máscara. Sobra 1% de cada lado pra não vazar fresta. */}
@@ -163,7 +169,7 @@ export function PlayerCard({
                     className={cn("mt-[0.6cqw] font-bold tracking-widest", cor)}
                     style={{ fontSize: "3.6cqw" }}
                   >
-                    {posicao ?? "—"}
+                    {siglaDaPosicao(posicao) || "—"}
                   </p>
                 </div>
 
@@ -235,7 +241,7 @@ export function PlayerCard({
               className="absolute left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-tier-ouro px-2.5 py-1 text-[10px] font-extrabold whitespace-nowrap text-[#3A2A05] shadow-lg"
               style={{ top: `${visual.layout.atrib.y + visual.layout.atrib.h / 2 - 3}%` }}
             >
-              <Lock className="size-3" /> Notas no Premium
+              <Lock className="size-3" /> {tr("Notas no Premium")}
             </Link>
           )}
         </div>
@@ -244,10 +250,14 @@ export function PlayerCard({
       {bloqueado && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 rounded-2xl bg-primary/90 px-6 text-center">
           <Lock className="size-6 text-mint" />
-          <p className="text-sm font-semibold text-primary-foreground">Cartinha bloqueada</p>
+          <p className="text-sm font-semibold text-primary-foreground">
+            {tr("Cartinha bloqueada")}
+          </p>
           <p className="text-xs text-mint">
-            Faltam {avaliacoesFaltando(avaliacoesRecebidas)} avaliações pós-pelada para liberar seu
-            overall e tier.
+            {tr(
+              "Faltam {{avaliacoesRecebidas}} avaliações pós-pelada para liberar seu overall e tier.",
+              { avaliacoesRecebidas: avaliacoesFaltando(avaliacoesRecebidas) },
+            )}
           </p>
         </div>
       )}
@@ -256,16 +266,18 @@ export function PlayerCard({
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl bg-primary/95 px-6 text-center">
           <Gift className={cn("size-8 text-mint", abrindo && "animate-gift-shake")} />
           {abrindo ? (
-            <p className="text-sm font-bold text-primary-foreground">Abrindo...</p>
+            <p className="text-sm font-bold text-primary-foreground">{tr("Abrindo...")}</p>
           ) : (
             <>
-              <p className="text-sm font-bold text-primary-foreground">Recompensa disponível!</p>
+              <p className="text-sm font-bold text-primary-foreground">
+                {tr("Recompensa disponível!")}
+              </p>
               <button
                 type="button"
                 onClick={onRevelar}
                 className="rounded-full bg-mint px-4 py-2 text-xs font-bold text-mint-foreground"
               >
-                Toque pra revelar
+                {tr("Toque pra revelar")}
               </button>
             </>
           )}

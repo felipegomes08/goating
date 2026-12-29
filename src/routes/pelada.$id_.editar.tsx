@@ -8,7 +8,7 @@ import { useSession } from "@/hooks/use-session";
 import { useVoltar } from "@/hooks/use-voltar";
 import { CampoHorario } from "@/components/goating/campo-horario";
 import { CampoLocalizacao, problemaDoLink } from "@/components/goating/campo-localizacao";
-import { CidadeCombobox } from "@/components/goating/cidade-combobox";
+import { CampoCidade } from "@/components/goating/campo-cidade";
 import {
   CONFIG_PADRAO,
   ConfigJogoCampos,
@@ -19,15 +19,17 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fusoDaCidade } from "@/lib/cidades";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { podeGerirPelada } from "@/lib/placar/dados";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/pelada/$id_/editar")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Editar pelada · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Editar pelada · Goating") }] }),
   component: EditarPelada,
 });
 
@@ -116,11 +118,11 @@ function EditarPelada() {
   }
 
   const motivo = !dados
-    ? "Essa pelada não existe mais."
+    ? tr("Essa pelada não existe mais.")
     : !dados.podeGerir
-      ? "Só o organizador ou um administrador da turma edita a pelada."
+      ? tr("Só o organizador ou um administrador da turma edita a pelada.")
       : dados.pelada.status !== "agendada"
-        ? "Só dá pra editar antes de a pelada começar."
+        ? tr("Só dá pra editar antes de a pelada começar.")
         : null;
   if (!dados || motivo) {
     return (
@@ -128,7 +130,7 @@ function EditarPelada() {
         <p className="text-sm text-muted-foreground">{motivo}</p>
         <Button asChild>
           <Link to="/pelada/$id" params={{ id }} replace>
-            Voltar pra pelada
+            {tr("Voltar pra pelada")}
           </Link>
         </Button>
       </div>
@@ -139,11 +141,11 @@ function EditarPelada() {
   const duracaoMin = emMinutos(horarioFim) - emMinutos(horario);
   const problemaHorario =
     data && new Date(`${data}T${horario}`).getTime() < Date.now()
-      ? "Esse dia e horário já passaram."
+      ? tr("Esse dia e horário já passaram.")
       : duracaoMin <= 0
-        ? "O término precisa ser depois do início."
+        ? tr("O término precisa ser depois do início.")
         : duracaoMin < 60
-          ? "A pelada precisa ter pelo menos 1 hora."
+          ? tr("A pelada precisa ter pelo menos 1 hora.")
           : null;
   const valido =
     titulo.trim() &&
@@ -156,7 +158,16 @@ function EditarPelada() {
   async function salvar() {
     if (!valido) return;
     setSalvando(true);
+    let fuso: string;
+    try {
+      fuso = await fusoDaCidade(queryClient, cidade);
+    } catch (erro) {
+      setSalvando(false);
+      toast.error(tr((erro as Error).message));
+      return;
+    }
     const campos = {
+      fuso,
       titulo: titulo.trim(),
       horario,
       horario_fim: horarioFim,
@@ -182,15 +193,17 @@ function EditarPelada() {
     }
     setSalvando(false);
     if (error || !mudou || mudou.length === 0) {
-      toast.error("Não deu pra salvar a pelada.");
+      toast.error(tr("Não deu pra salvar a pelada."));
       return;
     }
-    if (falhouNaSerie) toast.error("Salvei essa, mas não consegui mudar as próximas.");
+    if (falhouNaSerie) toast.error(tr("Salvei essa, mas não consegui mudar as próximas."));
     else
       toast.success(
         naSerie && proximas.length > 0
-          ? `Pelada atualizada, junto com as próximas ${proximas.length}.`
-          : "Pelada atualizada.",
+          ? tr("Pelada atualizada, junto com as próximas {{proximas}}.", {
+              proximas: proximas.length,
+            })
+          : tr("Pelada atualizada."),
       );
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ["pelada", id] }),
@@ -204,15 +217,15 @@ function EditarPelada() {
   return (
     <div className="app-shell flex min-h-dvh flex-col">
       <header className="flex items-center gap-3 bg-primary px-4 py-4">
-        <button type="button" aria-label="Voltar" onClick={voltar}>
+        <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
           <ArrowLeft className="size-5 text-primary-foreground" />
         </button>
-        <h1 className="text-lg font-extrabold text-primary-foreground">Editar pelada</h1>
+        <h1 className="text-lg font-extrabold text-primary-foreground">{tr("Editar pelada")}</h1>
       </header>
 
       <div className="flex-1 space-y-4 p-5">
         <div>
-          <Label htmlFor="titulo">Título</Label>
+          <Label htmlFor="titulo">{tr("Título")}</Label>
           <Input
             id="titulo"
             value={titulo}
@@ -222,7 +235,7 @@ function EditarPelada() {
         </div>
 
         <div>
-          <Label htmlFor="data">Data</Label>
+          <Label htmlFor="data">{tr("Data")}</Label>
           <Input
             id="data"
             type="date"
@@ -236,20 +249,20 @@ function EditarPelada() {
         <div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <Label htmlFor="horario">Início</Label>
+              <Label htmlFor="horario">{tr("Início")}</Label>
               <CampoHorario
                 id="horario"
-                rotulo="Início"
+                rotulo={tr("Início")}
                 valor={horario}
                 onMudar={setHorario}
                 className="mt-1"
               />
             </div>
             <div>
-              <Label htmlFor="horarioFim">Término</Label>
+              <Label htmlFor="horarioFim">{tr("Término")}</Label>
               <CampoHorario
                 id="horarioFim"
-                rotulo="Término"
+                rotulo={tr("Término")}
                 valor={horarioFim}
                 onMudar={setHorarioFim}
                 className="mt-1"
@@ -264,7 +277,7 @@ function EditarPelada() {
         </div>
 
         <div>
-          <Label htmlFor="local">Local</Label>
+          <Label htmlFor="local">{tr("Local")}</Label>
           <Input
             id="local"
             value={local}
@@ -276,18 +289,15 @@ function EditarPelada() {
         <CampoLocalizacao valor={localLink} onMudar={setLocalLink} cidade={cidade} />
 
         <div>
-          <Label>Cidade</Label>
-          <div className="mt-1">
-            <CidadeCombobox value={cidade || null} onChange={setCidade} />
-          </div>
+          <CampoCidade value={cidade || null} onMudar={setCidade} />
         </div>
 
         <div>
-          <Label>Quantidade de vagas</Label>
+          <Label>{tr("Quantidade de vagas")}</Label>
           <div className="mt-1 flex items-center justify-between rounded-xl border border-input bg-card px-3 py-2">
             <button
               type="button"
-              aria-label="Menos vagas"
+              aria-label={tr("Menos vagas")}
               onClick={() => setVagas((v) => Math.max(2, v - 1))}
               className="flex size-8 items-center justify-center rounded-lg bg-secondary"
             >
@@ -296,7 +306,7 @@ function EditarPelada() {
             <span className="text-lg font-extrabold">{vagas}</span>
             <button
               type="button"
-              aria-label="Mais vagas"
+              aria-label={tr("Mais vagas")}
               onClick={() => setVagas((v) => Math.min(30, v + 1))}
               className="flex size-8 items-center justify-center rounded-lg bg-secondary"
             >
@@ -306,7 +316,7 @@ function EditarPelada() {
         </div>
 
         <div>
-          <Label>Tipo de pelada</Label>
+          <Label>{tr("Tipo de pelada")}</Label>
           <div className="mt-2 grid grid-cols-2 gap-3">
             <button
               type="button"
@@ -318,9 +328,9 @@ function EditarPelada() {
               )}
             >
               <Check className="size-5 text-primary" />
-              <p className="mt-2 text-sm font-bold text-foreground">Aberta</p>
+              <p className="mt-2 text-sm font-bold text-foreground">{tr("Aberta")}</p>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                Qualquer jogador entra direto até lotar as vagas.
+                {tr("Qualquer jogador entra direto até lotar as vagas.")}
               </p>
             </button>
             <button
@@ -335,21 +345,21 @@ function EditarPelada() {
               )}
             >
               <Lock className={cn("size-5", tipo === "fechada" ? "text-mint" : "text-primary")} />
-              <p className="mt-2 text-sm font-bold">Fechada</p>
+              <p className="mt-2 text-sm font-bold">{tr("Fechada")}</p>
               <p
                 className={cn(
                   "mt-1 text-[11px]",
                   tipo === "fechada" ? "text-mint" : "text-muted-foreground",
                 )}
               >
-                Jogador solicita entrada e o organizador aprova manualmente.
+                {tr("Jogador solicita entrada e o organizador aprova manualmente.")}
               </p>
             </button>
           </div>
         </div>
 
         <div>
-          <Label htmlFor="descricao">Descrição (opcional)</Label>
+          <Label htmlFor="descricao">{tr("Descrição (opcional)")}</Label>
           <Textarea
             id="descricao"
             value={descricao}
@@ -360,7 +370,7 @@ function EditarPelada() {
         </div>
 
         <div>
-          <h2 className="mb-3 text-sm font-bold text-foreground">Como vai ser o jogo</h2>
+          <h2 className="mb-3 text-sm font-bold text-foreground">{tr("Como vai ser o jogo")}</h2>
           <ConfigJogoCampos valor={config} onMudar={setConfig} />
         </div>
 
@@ -369,10 +379,13 @@ function EditarPelada() {
             <div className="flex items-start gap-2">
               <Repeat className="mt-0.5 size-4 shrink-0 text-primary" />
               <div>
-                <Label htmlFor="naSerie">Mudar também as próximas {proximas.length}</Label>
+                <Label htmlFor="naSerie">
+                  {tr("Mudar também as próximas {{proximas}}", { proximas: proximas.length })}
+                </Label>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Essa pelada se repete. Ligado, a mudança vale pras próximas semanas também (cada
-                  uma continua no seu dia). Desligado, muda só essa.
+                  {tr(
+                    "Essa pelada se repete. Ligado, a mudança vale pras próximas semanas também (cada uma continua no seu dia). Desligado, muda só essa.",
+                  )}
                 </p>
               </div>
             </div>
@@ -383,7 +396,7 @@ function EditarPelada() {
 
       <div className="sticky bottom-0 mt-auto border-t border-border bg-card p-4 pb-[max(var(--sa-bottom),1rem)]">
         <Button className="w-full font-semibold" disabled={!valido || salvando} onClick={salvar}>
-          {salvando ? "Salvando..." : "Salvar mudanças"}
+          {salvando ? tr("Salvando...") : tr("Salvar mudanças")}
         </Button>
       </div>
     </div>

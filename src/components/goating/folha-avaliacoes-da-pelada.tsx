@@ -9,8 +9,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { nomeDaNota } from "@/lib/atributos";
 import { ehPremium } from "@/lib/premium";
 import { cn } from "@/lib/utils";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
-const nota = (n: number) => Number(n).toFixed(1).replace(".", ",");
+const nota = (n: number) => umaCasa(Number(n));
 
 /** Nomes de mentira, só pra ter o formato de um nome embaixo do borrado (nada real sai do banco). */
 const NOMES_BORRADOS = ["Fulano Tal", "Ciclano", "Beltrano Silva", "Zé Ninguém", "Mané"];
@@ -60,12 +62,12 @@ export function FolhaAvaliacoesDaPelada({
     >
       <div
         role="dialog"
-        aria-label="Avaliações da pelada"
+        aria-label={tr("Avaliações da pelada")}
         className="flex max-h-[90dvh] w-full max-w-[480px] flex-col rounded-t-3xl bg-background pb-[var(--sa-bottom)]"
       >
         <div className="flex items-center justify-between px-4 pt-4 pb-2">
-          <h2 className="text-lg font-extrabold text-foreground">Avaliações da pelada</h2>
-          <button type="button" aria-label="Fechar" onClick={onFechar} className="p-1">
+          <h2 className="text-lg font-extrabold text-foreground">{tr("Avaliações da pelada")}</h2>
+          <button type="button" aria-label={tr("Fechar")} onClick={onFechar} className="p-1">
             <X className="size-5 text-muted-foreground" />
           </button>
         </div>
@@ -76,11 +78,13 @@ export function FolhaAvaliacoesDaPelada({
           )}
 
           <section className="space-y-2">
-            <h3 className="text-sm font-bold text-foreground">Todos os avaliados</h3>
+            <h3 className="text-sm font-bold text-foreground">{tr("Todos os avaliados")}</h3>
             {todos.isLoading ? (
               <Skeleton className="h-48 w-full rounded-2xl" />
             ) : todos.isError ? (
-              <p className="text-sm text-muted-foreground">Não deu pra carregar as avaliações.</p>
+              <p className="text-sm text-muted-foreground">
+                {tr("Não deu pra carregar as avaliações.")}
+              </p>
             ) : (
               <div className="divide-y divide-border rounded-2xl bg-card shadow-[var(--shadow-card)]">
                 {(todos.data ?? []).map((j, i) => (
@@ -129,19 +133,22 @@ function QuemTeAvaliou({
 
   function assinar() {
     onFechar();
-    void navigate({ to: "/premium", search: { recurso: "Ver quem te avaliou" } });
+    void navigate({ to: "/premium", search: { recurso: tr("Ver quem te avaliou") } });
   }
 
   return (
     <section className="space-y-3 rounded-3xl border border-tier-ouro/50 bg-gradient-to-b from-tier-ouro/15 to-card p-4">
       <div>
         <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-tier-ouro uppercase">
-          <Crown className="size-3.5" /> Quem te avaliou
+          <Crown className="size-3.5" /> {tr("Quem te avaliou")}
         </p>
         <p className="mt-0.5 text-base font-extrabold text-foreground">
           {avaliacoes.length}{" "}
-          {avaliacoes.length === 1 ? "pessoa te avaliou" : "pessoas te avaliaram"}
-          <span className="font-semibold text-muted-foreground"> · sua nota {nota(media)}</span>
+          {avaliacoes.length === 1 ? tr("pessoa te avaliou") : tr("pessoas te avaliaram")}
+          <span className="font-semibold text-muted-foreground">
+            {" "}
+            {tr("· sua nota {{media}}", { media: nota(media) })}
+          </span>
         </p>
       </div>
 
@@ -162,7 +169,8 @@ function QuemTeAvaliou({
           className="w-full bg-tier-ouro font-bold text-primary hover:bg-tier-ouro/90"
           onClick={assinar}
         >
-          <Lock className="mr-2 size-4" /> Descubra quem te deu {nota(menor)}
+          <Lock className="mr-2 size-4" />{" "}
+          {tr("Descubra quem te deu {{menor}}", { menor: nota(menor) })}
         </Button>
       )}
     </section>
@@ -210,15 +218,15 @@ function CartaoDaAvaliacao({
       </span>
       <span className="min-w-0">
         <span className="block truncate text-sm font-bold text-muted-foreground">
-          Avaliação anônima
+          {tr("Avaliação anônima")}
         </span>
         <span className="block text-[10px] text-muted-foreground">
-          feita antes de dar pra ver quem avaliou
+          {tr("feita antes de dar pra ver quem avaliou")}
         </span>
       </span>
     </div>
   ) : (
-    <div className="flex min-w-0 items-center gap-2" aria-label="Nome escondido: Premium">
+    <div className="flex min-w-0 items-center gap-2" aria-label={tr("Nome escondido: Premium")}>
       <span
         aria-hidden
         className="size-9 shrink-0 rounded-full bg-gradient-to-br from-primary/60 to-tier-ouro/60 blur-[3px]"
@@ -304,7 +312,7 @@ function LinhaDoAvaliado({
           {mvp && <Crown className="size-3.5 shrink-0 text-tier-ouro" />}
         </span>
         <span className="block text-[11px] text-muted-foreground">
-          {avaliacoes} {avaliacoes === 1 ? "avaliação" : "avaliações"}
+          {avaliacoes} {avaliacoes === 1 ? tr("avaliação") : tr("avaliações")}
         </span>
       </span>
       <span className="text-lg font-black text-foreground tabular-nums">{nota(media)}</span>

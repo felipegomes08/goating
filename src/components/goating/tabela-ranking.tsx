@@ -1,6 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronLeft, ChevronRight, Crown, Lock } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export type LinhaRanking = {
   member_id: string;
@@ -44,7 +46,7 @@ export const COLUNAS_RANKING: { id: ColunaRanking; sigla: string; nome: string }
   { id: "aproveitamento", sigla: "%", nome: "aproveitamento" },
 ];
 
-export const formatarMedia = (media: number) => media.toFixed(1).replace(".", ",");
+export const formatarMedia = (media: number) => umaCasa(media);
 
 const valorDaColuna = (linha: LinhaRanking, coluna: ColunaRanking) =>
   coluna === "media" ? formatarMedia(linha.media) : String(linha[coluna]);
@@ -87,7 +89,7 @@ export function TabelaRanking({
               #
             </th>
             <th scope="col" className="py-2 pl-1 text-left font-semibold">
-              Jogador
+              {tr("Jogador")}
             </th>
             {COLUNAS_RANKING.map((c) => {
               const ativa = ordem === c.id;
@@ -102,7 +104,9 @@ export function TabelaRanking({
                   <button
                     type="button"
                     aria-label={
-                      trancada ? `Ordenar por ${c.nome}: Premium` : `Ordenar por ${c.nome}`
+                      trancada
+                        ? tr("Ordenar por {{nome}}: Premium", { nome: tr(c.nome) })
+                        : tr("Ordenar por {{nome}}", { nome: tr(c.nome) })
                     }
                     onClick={() => (trancada ? onBloqueado?.() : onOrdenar(c.id))}
                     className={cn(
@@ -110,7 +114,7 @@ export function TabelaRanking({
                       ativa ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    {c.sigla}
+                    {tr(c.sigla)}
                     {trancada ? (
                       <Lock className="size-2.5 text-tier-ouro" />
                     ) : (
@@ -149,16 +153,16 @@ export function TabelaRanking({
                       )}
                       aria-label={
                         variacao === null
-                          ? "novo no ranking"
+                          ? tr("novo no ranking")
                           : variacao > 0
-                            ? `subiu ${variacao}`
+                            ? tr("subiu {{variacao}}", { variacao })
                             : variacao < 0
-                              ? `caiu ${-variacao}`
-                              : "manteve"
+                              ? tr("caiu {{valor}}", { valor: -variacao })
+                              : tr("manteve")
                       }
                     >
                       {variacao === null
-                        ? "novo"
+                        ? tr("novo")
                         : variacao > 0
                           ? `▲${variacao}`
                           : variacao < 0
@@ -202,17 +206,17 @@ export function TabelaRanking({
         </tbody>
       </table>
       <p className="border-t border-border px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-        {COLUNAS_RANKING.map((c) => `${c.sigla} ${c.nome}`).join(" · ")}.{" "}
-        {posicoesAntes && "Setinhas: comparando com antes da última pelada. "}
+        {COLUNAS_RANKING.map((c) => `${tr(c.sigla)} ${tr(c.nome)}`).join(" · ")}.{" "}
+        {posicoesAntes && tr("Setinhas: comparando com antes da última pelada. ")}
         {premium ? (
-          "Toque numa coluna pra ordenar."
+          tr("Toque numa coluna pra ordenar.")
         ) : (
           <button
             type="button"
             onClick={onBloqueado}
             className="font-bold text-tier-ouro underline"
           >
-            Ordenar pelas outras colunas é Premium
+            {tr("Ordenar pelas outras colunas é Premium")}
           </button>
         )}
       </p>
@@ -254,7 +258,7 @@ export function PeriodosDoRanking<T extends string>({
               valor === o.id ? "bg-card text-foreground shadow-sm" : "text-muted-foreground",
             )}
           >
-            {o.rotulo}
+            {tr(o.rotulo)}
             {trancado && <Lock className="size-3 text-tier-ouro" />}
           </button>
         );
@@ -282,7 +286,7 @@ export function NavegadorDoPeriodo({
     <div className="flex items-center justify-between rounded-xl bg-card px-1 py-1 shadow-[var(--shadow-card)]">
       <button
         type="button"
-        aria-label="Período anterior"
+        aria-label={tr("Período anterior")}
         disabled={voltar >= maximo}
         onClick={() => onMudar(voltar + 1)}
         className="flex size-8 items-center justify-center rounded-lg text-foreground disabled:opacity-30"
@@ -292,12 +296,12 @@ export function NavegadorDoPeriodo({
       <span className="text-sm font-bold text-foreground capitalize">
         {rotulo}
         {voltar === 0 && (
-          <span className="ml-1 text-xs font-medium text-muted-foreground">(atual)</span>
+          <span className="ml-1 text-xs font-medium text-muted-foreground">{tr("(atual)")}</span>
         )}
       </span>
       <button
         type="button"
-        aria-label="Próximo período"
+        aria-label={tr("Próximo período")}
         disabled={voltar <= 0}
         onClick={() => onMudar(voltar - 1)}
         className="flex size-8 items-center justify-center rounded-lg text-foreground disabled:opacity-30"
@@ -331,7 +335,7 @@ export const COLUNAS_GOLEIRO: { id: ColunaGoleiro; sigla: string; nome: string }
   { id: "vitorias", sigla: "V", nome: "vitórias" },
   { id: "sofridos", sigla: "GS", nome: "gols sofridos" },
   { id: "media", sigla: "Média", nome: "gols sofridos por jogo" },
-  { id: "defesas", sigla: "D", nome: "defesas épicas" },
+  { id: "defesas", sigla: "D##defesas", nome: "defesas épicas" },
   { id: "sem_sofrer", sigla: "SG", nome: "jogos sem sofrer gol" },
 ];
 
@@ -390,7 +394,7 @@ export function TabelaGoleiros({
               #
             </th>
             <th scope="col" className="py-2 pl-1 text-left font-semibold">
-              Goleiro
+              {tr("Goleiro")}
             </th>
             {COLUNAS_GOLEIRO.map((c) => {
               const ativa = ordem === c.id;
@@ -405,14 +409,14 @@ export function TabelaGoleiros({
                 >
                   <button
                     type="button"
-                    aria-label={`Ordenar por ${c.nome}`}
+                    aria-label={tr("Ordenar por {{nome}}", { nome: tr(c.nome) })}
                     onClick={() => onOrdenar(c.id)}
                     className={cn(
                       "flex w-full flex-col items-center py-1.5 font-bold",
                       ativa ? "text-primary" : "text-muted-foreground",
                     )}
                   >
-                    {c.sigla}
+                    {tr(c.sigla)}
                     <ChevronDown className={cn("size-3", ativa ? "opacity-100" : "opacity-0")} />
                   </button>
                 </th>
@@ -453,7 +457,9 @@ export function TabelaGoleiros({
                     <span className="block truncate font-semibold text-foreground">{l.nome}</span>
                   )}
                   {l.poucosJogos && (
-                    <span className="block text-[10px] text-muted-foreground">poucos jogos</span>
+                    <span className="block text-[10px] text-muted-foreground">
+                      {tr("poucos jogos")}
+                    </span>
                   )}
                 </td>
                 {COLUNAS_GOLEIRO.map((c) => (
@@ -475,10 +481,12 @@ export function TabelaGoleiros({
         </tbody>
       </table>
       <p className="border-t border-border px-3 py-2 text-[10px] leading-relaxed text-muted-foreground">
-        {COLUNAS_GOLEIRO.map((c) => `${c.sigla} ${c.nome}`).join(" · ")}. Média: menor é melhor.
+        {tr("{{COLUNAS_GOLEIRO}}. Média: menor é melhor.", {
+          COLUNAS_GOLEIRO: COLUNAS_GOLEIRO.map((c) => `${tr(c.sigla)} ${tr(c.nome)}`).join(" · "),
+        })}
         {naDisputa < linhas.length &&
-          " Quem jogou menos que metade das peladas do período fica fora da disputa."}{" "}
-        Jogo com revezamento no gol não conta pra ninguém. Toque numa coluna pra ordenar.
+          tr(" Quem jogou menos que metade das peladas do período fica fora da disputa.")}{" "}
+        {tr("Jogo com revezamento no gol não conta pra ninguém. Toque numa coluna pra ordenar.")}
       </p>
     </div>
   );

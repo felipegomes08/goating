@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import type { LinhaDaLiga } from "@/hooks/use-ligas";
 import { CATEGORIAS, ORDEM_DAS_CATEGORIAS } from "@/lib/ligas";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export type ColunaDaLiga =
   "pontos" | "peladas" | "vitorias" | "empates" | "gols" | "assistencias" | "mvps";
@@ -44,7 +45,7 @@ export function TabelaDaLiga({
   if (linhas.length === 0) {
     return (
       <p className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-        Nenhuma pelada com placar na liga ainda. A tabela começa na primeira.
+        {tr("Nenhuma pelada com placar na liga ainda. A tabela começa na primeira.")}
       </p>
     );
   }
@@ -55,7 +56,7 @@ export function TabelaDaLiga({
         <thead>
           <tr className="text-[10px] text-muted-foreground uppercase">
             <th className="w-8 py-2 font-semibold">#</th>
-            <th className="text-left font-semibold">Jogador</th>
+            <th className="text-left font-semibold">{tr("Jogador")}</th>
             {COLUNAS_DA_LIGA.map((c) => (
               <th
                 key={c.id}
@@ -67,15 +68,15 @@ export function TabelaDaLiga({
                 {onOrdenar ? (
                   <button
                     type="button"
-                    aria-label={`Ordenar por ${c.nome}`}
+                    aria-label={tr("Ordenar por {{nome}}", { nome: tr(c.nome) })}
                     aria-pressed={ordem === c.id}
                     onClick={() => onOrdenar(c.id)}
                     className="w-full py-2 uppercase"
                   >
-                    {c.sigla}
+                    {tr(c.sigla)}
                   </button>
                 ) : (
-                  c.sigla
+                  tr(c.sigla)
                 )}
               </th>
             ))}
@@ -123,8 +124,10 @@ export function TabelaDaLiga({
         </tbody>
       </table>
       <p className="border-t border-border px-3 py-2 text-[10px] text-muted-foreground">
-        P pontos · J peladas jogadas · V vitórias · E empates · G gols · A assistências
-        {onOrdenar ? " · toque numa coluna pra ordenar" : ""}
+        {tr(
+          "P pontos · J peladas jogadas · V vitórias · E empates · G gols · A assistências{{toque}}",
+          { toque: onOrdenar ? tr(" · toque numa coluna pra ordenar") : "" },
+        )}
       </p>
     </div>
   );
@@ -149,7 +152,7 @@ export function LideresDaLiga({ linhas }: { linhas: LinhaDaLiga[] }) {
         return (
           <div key={categoria} className="rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
             <p className="flex items-center gap-1 text-[10px] font-extrabold tracking-wide text-muted-foreground uppercase">
-              <Icone className="size-3.5 text-primary" /> {rotulo}
+              <Icone className="size-3.5 text-primary" /> {tr(rotulo)}
             </p>
             <p className="mt-1 truncate text-sm font-extrabold text-foreground">
               {nomes.join(", ")}

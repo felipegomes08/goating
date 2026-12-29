@@ -19,6 +19,9 @@ import {
 import { TIERS, type TierNome, tierPorNome } from "@/lib/tiers";
 import { hostDoSite } from "@/lib/site";
 import { molduraPorId, type MolduraId } from "@/lib/molduras";
+import { localeAtual, umaCasa } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 export type DadosDoMvp = {
   nome: string;
@@ -243,7 +246,7 @@ export function efeitos(ctx: Ctx, brilho: string) {
  * "MVP" vazado gigante atrás, e a faixa inclinada na cor do tier com a manchete. Os destaques da
  * turma usam a mesma faixa com outro texto ("ARTILHEIRO DO MÊS") e outra palavra atrás.
  */
-export function manchete(ctx: Ctx, brilho: string, texto = "MVP DA PARTIDA", marca = "MVP") {
+export function manchete(ctx: Ctx, brilho: string, texto = tr("MVP DA PARTIDA"), marca = "MVP") {
   const centroY = 1010;
   ctx.save();
   ctx.translate(LARGURA / 2, centroY);
@@ -296,7 +299,7 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
   canvas.width = LARGURA;
   canvas.height = ALTURA;
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Esse navegador não desenha imagens.");
+  if (!ctx) throw new Error(tr("Esse navegador não desenha imagens."));
   ctx.textBaseline = "alphabetic";
   const util = LARGURA - MARGEM * 2;
   const meio = LARGURA / 2;
@@ -312,7 +315,7 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
   retrato(ctx, foto, dados.nome, cores.brilho);
   efeitos(ctx, cores.brilho);
   await desenharLogo(ctx);
-  const dia = new Date(`${dados.data}T12:00:00`).toLocaleDateString("pt-BR", {
+  const dia = new Date(`${dados.data}T12:00:00`).toLocaleDateString(localeAtual(), {
     day: "2-digit",
     month: "long",
     year: "numeric",
@@ -342,8 +345,8 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
 
   // tier (com o selo), posição e nick
   const identidade = [
-    (tier?.nome ?? "Em ascensão").toUpperCase(),
-    dados.posicao,
+    tr(tier?.nome ?? "Em ascensão").toUpperCase(),
+    siglaDaPosicao(dados.posicao),
     dados.nick ? `@${dados.nick}` : null,
   ]
     .filter(Boolean)
@@ -367,28 +370,34 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
     candidatos.push({
       peso: 2,
       ordem: 1,
-      item: [dados.gols === 1 ? "GOL" : "GOLS", String(dados.gols)],
+      item: [dados.gols === 1 ? tr("GOL") : tr("GOLS"), String(dados.gols)],
     });
   }
   if (dados.assistencias) {
     candidatos.push({
       peso: 4,
       ordem: 2,
-      item: [dados.assistencias === 1 ? "ASSISTÊNCIA" : "ASSISTÊNCIAS", String(dados.assistencias)],
+      item: [
+        dados.assistencias === 1 ? tr("ASSISTÊNCIA") : tr("ASSISTÊNCIAS"),
+        String(dados.assistencias),
+      ],
     });
   }
   if (dados.defesas) {
     candidatos.push({
       peso: 3,
       ordem: 3,
-      item: [dados.defesas === 1 ? "DEFESA ÉPICA" : "DEFESAS ÉPICAS", String(dados.defesas)],
+      item: [
+        dados.defesas === 1 ? tr("DEFESA ÉPICA") : tr("DEFESAS ÉPICAS"),
+        String(dados.defesas),
+      ],
     });
   }
   if (dados.nota !== null) {
     candidatos.push({
       peso: 1,
       ordem: 4,
-      item: ["NOTA DA PARTIDA", dados.nota.toFixed(1).replace(".", ",")],
+      item: [tr("NOTA DA PARTIDA"), umaCasa(dados.nota)],
     });
   }
   if (dados.vitorias !== null && dados.jogos) {
@@ -396,7 +405,9 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
       peso: 5,
       ordem: 5,
       item: [
-        dados.jogos === 1 ? "VITÓRIA EM 1 JOGO" : `VITÓRIAS EM ${dados.jogos} JOGOS`,
+        dados.jogos === 1
+          ? tr("VITÓRIA EM 1 JOGO")
+          : tr("VITÓRIAS EM {{jogos}} JOGOS", { jogos: dados.jogos }),
         String(dados.vitorias),
       ],
     });
@@ -407,9 +418,12 @@ export async function desenharCartaoMvp(dados: DadosDoMvp): Promise<HTMLCanvasEl
     .sort((a, b) => a.ordem - b.ordem)
     .map((c) => c.item);
   const daCarreira: [string, string][] = [
-    ["OVERALL", dados.overall > 0 ? String(Math.round(dados.overall)) : "—"],
-    [dados.mvps === 1 ? "VEZ MVP" : "VEZES MVP", `${Math.max(1, dados.mvps)}x`],
-    [dados.avaliacoes === 1 ? "NOTA RECEBIDA" : "NOTAS RECEBIDAS", String(dados.avaliacoes)],
+    [tr("OVERALL"), dados.overall > 0 ? String(Math.round(dados.overall)) : "—"],
+    [dados.mvps === 1 ? tr("VEZ MVP") : tr("VEZES MVP"), `${Math.max(1, dados.mvps)}x`],
+    [
+      dados.avaliacoes === 1 ? tr("NOTA RECEBIDA") : tr("NOTAS RECEBIDAS"),
+      String(dados.avaliacoes),
+    ],
   ];
 
   const vao = 18;

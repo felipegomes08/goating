@@ -1,5 +1,6 @@
 import { cn } from "@/lib/utils";
 import { corDoTime, type LinhaTime } from "@/lib/placar/estado";
+import { tr } from "@/lib/idioma";
 
 export function TabelaTimes({
   tabela,
@@ -13,16 +14,16 @@ export function TabelaTimes({
 }) {
   return (
     <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-      <h2 className="mb-2 text-sm font-bold text-foreground">Times no dia</h2>
+      <h2 className="mb-2 text-sm font-bold text-foreground">{tr("Times no dia")}</h2>
       <table className="w-full text-sm">
         <thead>
           <tr className="text-[10px] text-muted-foreground uppercase">
-            <th className="text-left font-semibold">Time</th>
-            <th className="w-8 font-semibold">J</th>
-            <th className="w-8 font-semibold">V</th>
-            <th className="w-8 font-semibold">E</th>
-            <th className="w-8 font-semibold">D</th>
-            <th className="w-12 font-semibold">Gols</th>
+            <th className="text-left font-semibold">{tr("Time")}</th>
+            <th className="w-8 font-semibold">{tr("J")}</th>
+            <th className="w-8 font-semibold">{tr("V")}</th>
+            <th className="w-8 font-semibold">{tr("E")}</th>
+            <th className="w-8 font-semibold">{tr("D")}</th>
+            <th className="w-12 font-semibold">{tr("Gols")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">

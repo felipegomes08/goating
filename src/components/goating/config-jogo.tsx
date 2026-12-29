@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Minus, Plus } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export type ConfigJogo = {
   numTimes: number;
@@ -75,19 +76,29 @@ export function ConfigJogoCampos({
 
   return (
     <div className="space-y-4">
-      <Passo rotulo="Quantos times" valor={valor.numTimes} min={2} max={6} onMudar={mudarTimes} />
+      <Passo
+        rotulo={tr("Quantos times")}
+        valor={valor.numTimes}
+        min={2}
+        max={6}
+        onMudar={mudarTimes}
+      />
 
       <div>
-        <Label>Formato</Label>
+        <Label>{tr("Formato")}</Label>
         <div className="mt-2 grid grid-cols-2 gap-3">
           {(
             [
               {
                 id: "unico",
-                titulo: "Jogo único",
-                texto: "Dois times, um jogo só, com tempo cheio.",
+                titulo: tr("Jogo único"),
+                texto: tr("Dois times, um jogo só, com tempo cheio."),
               },
-              { id: "rachao", titulo: "Rachão", texto: "Vários jogos curtos. Quem ganha fica." },
+              {
+                id: "rachao",
+                titulo: tr("Rachão"),
+                texto: tr("Vários jogos curtos. Quem ganha fica."),
+              },
             ] as const
           ).map((f) => (
             <button
@@ -108,10 +119,10 @@ export function ConfigJogoCampos({
       </div>
 
       <div className="divide-y divide-border rounded-2xl border border-border bg-card px-3">
-        <Linha rotulo="Tempos por jogo">
+        <Linha rotulo={tr("Tempos por jogo")}>
           <Contador valor={valor.tempos} min={1} max={4} onMudar={(tempos) => mudar({ tempos })} />
         </Linha>
-        <Linha rotulo="Minutos por tempo">
+        <Linha rotulo={tr("Minutos por tempo")}>
           <Contador
             valor={valor.minutosTempo}
             min={1}
@@ -120,8 +131,8 @@ export function ConfigJogoCampos({
           />
         </Linha>
         <Linha
-          rotulo="Acaba com quantos gols"
-          ajuda={valor.golsLimite === 0 ? "Sem limite: só acaba no tempo" : undefined}
+          rotulo={tr("Acaba com quantos gols")}
+          ajuda={valor.golsLimite === 0 ? tr("Sem limite: só acaba no tempo") : undefined}
         >
           <Contador
             valor={valor.golsLimite}
@@ -135,19 +146,19 @@ export function ConfigJogoCampos({
 
       {variosJogos && (
         <div>
-          <Label>Vitória de cada jogador</Label>
+          <Label>{tr("Vitória de cada jogador")}</Label>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {(
               [
                 {
                   id: "por_jogo",
-                  titulo: "Por jogo",
-                  texto: "Cada jogo ganho no dia vale uma vitória.",
+                  titulo: tr("Por jogo"),
+                  texto: tr("Cada jogo ganho no dia vale uma vitória."),
                 },
                 {
                   id: "por_dia",
-                  titulo: "Pelo dia",
-                  texto: "Só o time que mais ganhou no dia leva uma vitória.",
+                  titulo: tr("Pelo dia"),
+                  texto: tr("Só o time que mais ganhou no dia leva uma vitória."),
                 },
               ] as const
             ).map((c) => (
@@ -184,7 +195,7 @@ function Passo(props: {
       <Label>{props.rotulo}</Label>
       <div className="mt-1 flex items-center justify-between rounded-xl border border-input bg-card px-3 py-2">
         <BotaoPasso
-          rotulo={`Menos: ${props.rotulo}`}
+          rotulo={tr("Menos: {{rotulo}}", { rotulo: props.rotulo })}
           desligado={props.valor <= props.min}
           onClick={() => props.onMudar(props.valor - 1)}
         >
@@ -192,7 +203,7 @@ function Passo(props: {
         </BotaoPasso>
         <span className="text-lg font-extrabold">{props.valor}</span>
         <BotaoPasso
-          rotulo={`Mais: ${props.rotulo}`}
+          rotulo={tr("Mais: {{rotulo}}", { rotulo: props.rotulo })}
           desligado={props.valor >= props.max}
           onClick={() => props.onMudar(props.valor + 1)}
         >
@@ -233,7 +244,7 @@ function Contador(props: {
   return (
     <div className="flex items-center gap-2">
       <BotaoPasso
-        rotulo="Menos"
+        rotulo={tr("Menos")}
         desligado={props.valor <= props.min}
         onClick={() => props.onMudar(props.valor - 1)}
       >
@@ -243,7 +254,7 @@ function Contador(props: {
         {props.texto ?? props.valor}
       </span>
       <BotaoPasso
-        rotulo="Mais"
+        rotulo={tr("Mais")}
         desligado={props.valor >= props.max}
         onClick={() => props.onMudar(props.valor + 1)}
       >

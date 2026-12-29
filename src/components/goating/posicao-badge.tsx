@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 /**
  * Onde fica o jogador num campinho de 12×16 (o ataque é pra cima). O lateral leva dois
@@ -35,7 +37,7 @@ export function PosicaoBadge({
 
   return (
     <span
-      title={info?.nome}
+      title={info && tr(info.nome)}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-md bg-primary py-0.5 pr-1.5 pl-1 text-[10px] leading-none font-black tracking-wide text-primary-foreground",
         className,
@@ -52,8 +54,8 @@ export function PosicaoBadge({
           ))}
         </svg>
       )}
-      {posicao}
-      {info && <span className="sr-only"> ({info.nome})</span>}
+      {siglaDaPosicao(posicao)}
+      {info && <span className="sr-only"> ({tr(info.nome)})</span>}
     </span>
   );
 }

@@ -5,6 +5,8 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 type Comentario = {
   id: string;
@@ -27,7 +29,7 @@ type ErroDoBanco = { message: string } | null;
 
 /** As mensagens das funções do banco já vêm em português e explicam o motivo. */
 const mensagem = (erro: { message: string }, reserva: string) =>
-  /[áéíóúãõç]/i.test(erro.message) ? erro.message : reserva;
+  /[áéíóúãõç]/i.test(erro.message) ? tr(erro.message) : reserva;
 
 /**
  * Lista de comentários anônimos (de um jogador ou de uma turma): ninguém vê quem escreveu.
@@ -86,10 +88,10 @@ export function ListaDeComentarios({
     const { error } = await apagar(c.id);
     setOcupado(false);
     if (error) {
-      toast.error(mensagem(error, "Não deu pra apagar o comentário."));
+      toast.error(mensagem(error, tr("Não deu pra apagar o comentário.")));
       return;
     }
-    toast.success("Comentário apagado.");
+    toast.success(tr("Comentário apagado."));
     await queryClient.invalidateQueries({ queryKey: chave });
   }
 
@@ -103,10 +105,10 @@ export function ListaDeComentarios({
     });
     setOcupado(false);
     if (error) {
-      toast.error(mensagem(error, "Não deu pra enviar a denúncia."));
+      toast.error(mensagem(error, tr("Não deu pra enviar a denúncia.")));
       return;
     }
-    toast.success("Denúncia enviada. Obrigado por avisar.");
+    toast.success(tr("Denúncia enviada. Obrigado por avisar."));
     setDenunciando(null);
     setMotivo("");
     await queryClient.invalidateQueries({ queryKey: chave });
@@ -146,7 +148,7 @@ export function ListaDeComentarios({
           onClick={() => setVendoTodos(true)}
           className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl bg-secondary/60 py-2.5 text-sm font-bold text-primary active:scale-[0.98]"
         >
-          Ver todos os {total} comentários
+          {tr("Ver todos os {{total}} comentários", { total })}
           <ChevronRight className="size-4" />
         </button>
       )}
@@ -169,7 +171,7 @@ export function ListaDeComentarios({
               </h2>
               <button
                 type="button"
-                aria-label="Fechar"
+                aria-label={tr("Fechar")}
                 onClick={() => setVendoTodos(false)}
                 className="flex size-9 items-center justify-center rounded-full bg-secondary text-foreground"
               >
@@ -192,7 +194,7 @@ export function ListaDeComentarios({
                   onClick={() => void todos.fetchNextPage()}
                 >
                   {todos.isFetchingNextPage && <Loader2 className="mr-2 size-4 animate-spin" />}
-                  Carregar mais
+                  {tr("Carregar mais")}
                 </Button>
               )}
             </div>
@@ -209,23 +211,24 @@ export function ListaDeComentarios({
         >
           <div
             role="dialog"
-            aria-label="Denunciar comentário"
+            aria-label={tr("Denunciar comentário")}
             className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
-            <h2 className="text-lg font-extrabold text-foreground">Denunciar comentário</h2>
+            <h2 className="text-lg font-extrabold text-foreground">{tr("Denunciar comentário")}</h2>
             <p className="rounded-xl bg-secondary/60 p-3 text-sm text-foreground">
               “{denunciando.comentario}”
             </p>
             <p className="text-sm text-muted-foreground">
-              Use pra ofensa, mentira grave ou exposição de alguém. A denúncia é anônima: quem
-              escreveu não fica sabendo que foi você.
+              {tr(
+                "Use pra ofensa, mentira grave ou exposição de alguém. A denúncia é anônima: quem escreveu não fica sabendo que foi você.",
+              )}
             </p>
             <Textarea
               value={motivo}
               maxLength={200}
               rows={2}
               onChange={(e) => setMotivo(e.target.value)}
-              placeholder="O que tem de errado? (opcional)"
+              placeholder={tr("O que tem de errado? (opcional)")}
             />
             <Button
               variant="destructive"
@@ -233,7 +236,7 @@ export function ListaDeComentarios({
               disabled={ocupado}
               onClick={() => void denunciar()}
             >
-              Enviar denúncia
+              {tr("Enviar denúncia")}
             </Button>
             <Button
               variant="outline"
@@ -241,7 +244,7 @@ export function ListaDeComentarios({
               disabled={ocupado}
               onClick={() => setDenunciando(null)}
             >
-              Cancelar
+              {tr("Cancelar")}
             </Button>
           </div>
         </div>
@@ -265,8 +268,8 @@ function ItemDeComentario({
     <li className="py-3">
       <div className="flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate text-[11px] text-muted-foreground">
-          {c.meu && <span className="font-bold text-foreground">Você escreveu · </span>}
-          {new Date(c.criado_em).toLocaleDateString("pt-BR", {
+          {c.meu && <span className="font-bold text-foreground">{tr("Você escreveu ·")} </span>}
+          {new Date(c.criado_em).toLocaleDateString(localeAtual(), {
             month: "short",
             year: "numeric",
             // o mês vem fechado em UTC; no fuso do Brasil cairia no mês anterior
@@ -276,7 +279,7 @@ function ItemDeComentario({
         {c.meu ? (
           <button
             type="button"
-            aria-label="Apagar meu comentário"
+            aria-label={tr("Apagar meu comentário")}
             disabled={ocupado}
             onClick={onApagar}
             className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
@@ -285,12 +288,12 @@ function ItemDeComentario({
           </button>
         ) : c.denunciei ? (
           <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">
-            Denunciado
+            {tr("Denunciado")}
           </span>
         ) : (
           <button
             type="button"
-            aria-label="Denunciar esse comentário"
+            aria-label={tr("Denunciar esse comentário")}
             onClick={onDenunciar}
             className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
           >
@@ -303,7 +306,7 @@ function ItemDeComentario({
       </p>
       {c.oculto && (
         <p className="mt-1 text-[11px] font-medium text-destructive">
-          Escondido dos outros por denúncias. Só você está vendo.
+          {tr("Escondido dos outros por denúncias. Só você está vendo.")}
         </p>
       )}
     </li>
@@ -316,8 +319,8 @@ export function ComentariosDoJogador({ userId, proprio }: { userId: string; prop
     <ListaDeComentarios
       chave={["comentarios", userId]}
       tipo="comentario_jogador"
-      titulo={proprio ? "O que falam de você" : "O que falam desse jogador"}
-      subtitulo="Comentários anônimos de quem jogou junto, deixados na avaliação pós-pelada."
+      titulo={proprio ? tr("O que falam de você") : tr("O que falam desse jogador")}
+      subtitulo={tr("Comentários anônimos de quem jogou junto, deixados na avaliação pós-pelada.")}
       carregar={async (limite, pular) => {
         const { data, error } = await supabase.rpc("comentarios_do_jogador", {
           p_user_id: userId,

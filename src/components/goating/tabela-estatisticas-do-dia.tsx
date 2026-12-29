@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp, Crown } from "lucide-react";
 import { SeloPremium } from "@/components/goating/selo-premium";
 import { cn } from "@/lib/utils";
 import type { LinhaElenco } from "@/lib/placar/dados";
+import { tr } from "@/lib/idioma";
 
 type Coluna = "nome" | "jogos" | "vitorias" | "gols" | "assistencias" | "defesas" | "cartoes";
 
@@ -73,9 +74,9 @@ export function TabelaEstatisticasDoDia({
   if (jogadores.length === 0) {
     return (
       <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-        <h2 className="mb-1 text-sm font-bold text-foreground">Estatísticas do dia</h2>
+        <h2 className="mb-1 text-sm font-bold text-foreground">{tr("Estatísticas do dia")}</h2>
         <p className="text-sm text-muted-foreground">
-          Ninguém marcou (ou os gols ficaram sem autor).
+          {tr("Ninguém marcou (ou os gols ficaram sem autor).")}
         </p>
       </section>
     );
@@ -83,8 +84,10 @@ export function TabelaEstatisticasDoDia({
 
   return (
     <section className="rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
-      <h2 className="text-sm font-bold text-foreground">Estatísticas do dia</h2>
-      <p className="mb-2 text-xs text-muted-foreground">Toque no título da coluna pra ordenar.</p>
+      <h2 className="text-sm font-bold text-foreground">{tr("Estatísticas do dia")}</h2>
+      <p className="mb-2 text-xs text-muted-foreground">
+        {tr("Toque no título da coluna pra ordenar.")}
+      </p>
       <table className="w-full table-fixed text-sm">
         <thead>
           <tr className="text-[10px] text-muted-foreground uppercase">
@@ -97,22 +100,22 @@ export function TabelaEstatisticasDoDia({
                   coluna === "nome" && "text-foreground",
                 )}
               >
-                Jogador {seta("nome")}
+                {tr("Jogador")} {seta("nome")}
               </button>
             </th>
             {COLUNAS.map((c) => (
               <th key={c.id} aria-sort={ariaSort(c.id)} className="w-8 font-semibold">
                 <button
                   type="button"
-                  title={c.titulo}
-                  aria-label={`Ordenar por ${c.titulo.toLowerCase()}`}
+                  title={tr(c.titulo)}
+                  aria-label={tr("Ordenar por {{titulo}}", { titulo: tr(c.titulo).toLowerCase() })}
                   onClick={() => ordenarPor(c.id)}
                   className={cn(
                     "flex w-full items-center justify-center py-1 uppercase",
                     coluna === c.id && "font-extrabold text-foreground",
                   )}
                 >
-                  {c.rotulo}
+                  {tr(c.rotulo)}
                   {seta(c.id)}
                 </button>
               </th>
@@ -125,7 +128,10 @@ export function TabelaEstatisticasDoDia({
               <td className="py-2 text-left">
                 <span className="flex min-w-0 items-center gap-1">
                   {maisGols > 0 && j.gols === maisGols && (
-                    <Crown className="size-3.5 shrink-0 text-tier-ouro" aria-label="Artilheiro" />
+                    <Crown
+                      className="size-3.5 shrink-0 text-tier-ouro"
+                      aria-label={tr("Artilheiro")}
+                    />
                   )}
                   <span className="truncate font-semibold">{j.nome}</span>
                   {ehPremium(j.userId) && <SeloPremium />}
@@ -153,7 +159,11 @@ export function TabelaEstatisticasDoDia({
                   >
                     {c.id === "cartoes" && n > 0 ? (
                       <span
-                        title={`${j.amarelos} amarelo, ${j.azuis} azul, ${j.vermelhos} vermelho`}
+                        title={tr("{{amarelos}} amarelo, {{azuis}} azul, {{vermelhos}} vermelho", {
+                          amarelos: j.amarelos,
+                          azuis: j.azuis,
+                          vermelhos: j.vermelhos,
+                        })}
                         className={cn(
                           "inline-flex h-5 min-w-3.5 items-center justify-center rounded-sm px-0.5 text-[11px] text-white",
                           j.vermelhos > 0

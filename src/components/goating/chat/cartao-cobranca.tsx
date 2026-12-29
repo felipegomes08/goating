@@ -4,8 +4,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { formatarReais } from "@/lib/dinheiro";
+import { formatarDinheiro } from "@/lib/dinheiro";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 type Pessoa = { member_id: string; nome: string; user_id: string | null; pago_em: string | null };
 
@@ -56,6 +57,7 @@ function useCobranca(matchId: string) {
 export function CartaoCobranca({
   matchId,
   valor,
+  moeda,
   pix,
   userId,
   encerrada = false,
@@ -63,8 +65,9 @@ export function CartaoCobranca({
   matchId: string;
   /** o organizador encerrou a cobrança: fica só pra consulta */
   encerrada?: boolean;
-  /** em centavos */
+  /** em centésimos (veja lib/dinheiro) */
   valor: number;
+  moeda: string;
   pix: string | null;
   userId: string | null;
 }) {
@@ -78,7 +81,7 @@ export function CartaoCobranca({
   if (!cobranca.data) {
     return (
       <div className="rounded-2xl bg-card p-4 text-center text-sm text-muted-foreground shadow-sm">
-        Essa pelada não existe mais.
+        {tr("Essa pelada não existe mais.")}
       </div>
     );
   }
@@ -97,7 +100,7 @@ export function CartaoCobranca({
     });
     setMarcando(null);
     if (error) {
-      toast.error("Não deu pra marcar o pagamento.");
+      toast.error(tr("Não deu pra marcar o pagamento."));
       return;
     }
     await queryClient.invalidateQueries({ queryKey: ["cobranca-da-pelada", matchId] });
@@ -107,8 +110,8 @@ export function CartaoCobranca({
     <div className="w-full overflow-hidden rounded-2xl border border-tier-ouro/30 bg-card shadow-sm">
       <div className="bg-gradient-to-br from-tier-ouro/25 to-tier-ouro/5 px-4 py-3">
         <p className="flex items-center gap-1.5 text-[11px] font-extrabold tracking-wide text-amber-700 uppercase">
-          <Wallet className="size-3.5" /> Cobrança da pelada
-          {encerrada && <span className="ml-1 text-muted-foreground">· encerrada</span>}
+          <Wallet className="size-3.5" /> {tr("Cobrança da pelada")}
+          {encerrada && <span className="ml-1 text-muted-foreground">{tr("· encerrada")}</span>}
         </p>
         <Link
           to="/pelada/$id"
@@ -118,8 +121,8 @@ export function CartaoCobranca({
           {pelada.titulo}
         </Link>
         <p className="mt-1 text-2xl font-black text-foreground">
-          {formatarReais(valor)}{" "}
-          <span className="text-sm font-semibold text-muted-foreground">por pessoa</span>
+          {formatarDinheiro(valor, moeda)}{" "}
+          <span className="text-sm font-semibold text-muted-foreground">{tr("por pessoa")}</span>
         </p>
         {pix && (
           <button
@@ -127,13 +130,15 @@ export function CartaoCobranca({
             onClick={() =>
               void navigator.clipboard
                 ?.writeText(pix)
-                .then(() => toast.success("Chave Pix copiada."))
+                .then(() =>
+                  toast.success(moeda === "BRL" ? tr("Chave Pix copiada.") : tr("Copiado.")),
+                )
             }
             className="mt-2 flex w-full items-center gap-2 rounded-xl bg-card/80 px-3 py-2 text-left"
           >
             <span className="min-w-0 flex-1">
               <span className="block text-[10px] font-bold text-muted-foreground uppercase">
-                Pix
+                {moeda === "BRL" ? "Pix" : tr("Dados para pagamento")}
               </span>
               <span className="block truncate text-sm font-semibold text-foreground">{pix}</span>
             </span>
@@ -146,10 +151,13 @@ export function CartaoCobranca({
         <div>
           <div className="flex items-baseline justify-between text-xs">
             <span className="font-extrabold text-foreground">
-              {pagos}/{pessoas.length} pagaram
+              {pagos}/{pessoas.length} {tr("pagaram")}
             </span>
             <span className="text-muted-foreground">
-              {formatarReais(pagos * valor)} de {formatarReais(pessoas.length * valor)}
+              {tr("{{pagos}} de {{pessoas}}", {
+                pagos: formatarDinheiro(pagos * valor, moeda),
+                pessoas: formatarDinheiro(pessoas.length * valor, moeda),
+              })}
             </span>
           </div>
           <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-secondary">
@@ -168,13 +176,15 @@ export function CartaoCobranca({
             )}
           >
             {eu.pago_em
-              ? "Seu pagamento está confirmado ✓"
-              : "Falta o seu. Depois de pagar, avisa o organizador."}
+              ? tr("Seu pagamento está confirmado ✓")
+              : tr("Falta o seu. Depois de pagar, avisa o organizador.")}
           </p>
         )}
 
         {podeMarcar && (
-          <p className="text-[11px] text-muted-foreground">Toque no nome pra marcar quem pagou.</p>
+          <p className="text-[11px] text-muted-foreground">
+            {tr("Toque no nome pra marcar quem pagou.")}
+          </p>
         )}
         <ul className="divide-y divide-border rounded-xl border border-border">
           {pessoas.map((p) => {
@@ -198,7 +208,7 @@ export function CartaoCobranca({
                   {p.nome}
                 </span>
                 <span className="text-[11px] text-muted-foreground">
-                  {marcando === p.member_id ? "..." : p.pago_em ? "pago" : "falta"}
+                  {marcando === p.member_id ? "..." : p.pago_em ? tr("pago") : tr("falta")}
                 </span>
               </>
             );

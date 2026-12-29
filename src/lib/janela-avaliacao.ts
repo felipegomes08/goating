@@ -1,5 +1,7 @@
 import { compartilhar } from "@/lib/placar/dados";
 import { origemDoSite } from "@/lib/site";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 /**
  * Quanto tempo depois de finalizada a pelada aceita avaliações. Quando fecha, sai o MVP.
@@ -36,12 +38,14 @@ export function janelaAberta(pelada: ComJanela) {
 export function chamarPraAvaliar(pelada: ComJanela & { id: string; titulo: string }) {
   const fim = fimDaJanela(pelada);
   const ate = fim
-    ? ` A janela fecha às ${fim.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}.`
+    ? tr(" A janela fecha às {{fim}}.", {
+        fim: fim.toLocaleTimeString(localeAtual(), { hour: "2-digit", minute: "2-digit" }),
+      })
     : "";
   return compartilhar(
     [
-      `⭐ *Avaliações abertas: ${pelada.titulo}*`,
-      `Dá a sua nota pra quem jogou e ajuda a escolher o MVP.${ate}`,
+      tr("⭐ *Avaliações abertas: {{titulo}}*", { titulo: pelada.titulo }),
+      tr("Dá a sua nota pra quem jogou e ajuda a escolher o MVP.{{ate}}", { ate }),
       `${origemDoSite()}/pelada/${pelada.id}/avaliar`,
     ].join("\n"),
   );

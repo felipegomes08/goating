@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { createFileRoute, useNavigate, useSearch, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Check, Lock, Minus, Plus, Repeat, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession, usePerfil } from "@/hooks/use-session";
 import { CampoHorario } from "@/components/goating/campo-horario";
 import { CampoLocalizacao, problemaDoLink } from "@/components/goating/campo-localizacao";
-import { CidadeCombobox } from "@/components/goating/cidade-combobox";
+import { CampoCidade } from "@/components/goating/campo-cidade";
 import {
   CONFIG_PADRAO,
   ConfigJogoCampos,
@@ -18,10 +18,12 @@ import { chaveNome } from "@/lib/placar/lista";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FUSO_DO_BRASIL, fusoDaCidade } from "@/lib/cidades";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { origemDoSite } from "@/lib/site";
+import { tr } from "@/lib/idioma";
 
 function somarHora(hhmm: string, horas: number) {
   const [h = 0, m = 0] = hhmm.split(":").map(Number);
@@ -41,7 +43,7 @@ export const Route = createFileRoute("/criar")({
   }),
   head: () => ({
     meta: [
-      { title: "Criar pelada · Goating" },
+      { title: tr("Criar pelada · Goating") },
       {
         name: "description",
         content: "Monte sua pelada em menos de um minuto e chame a galera pelo link de convite.",
@@ -58,6 +60,7 @@ export const Route = createFileRoute("/criar")({
 
 function CriarPelada() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { userId, carregando } = useSession();
   const { data: perfil } = usePerfil(userId);
 
@@ -69,7 +72,8 @@ function CriarPelada() {
   const [descricao, setDescricao] = useState("");
   const [local, setLocal] = useState("");
   const [localLink, setLocalLink] = useState("");
-  const [cidade, setCidade] = useState("");
+  /** null = ainda não mexeu: vale a do perfil */
+  const [cidade, setCidade] = useState<string | null>(null);
   const [vagas, setVagas] = useState(10);
   const [tipo, setTipo] = useState<"aberta" | "fechada">("aberta");
   const [recorrente, setRecorrente] = useState(false);
@@ -105,7 +109,7 @@ function CriarPelada() {
     navigate({ to: "/auth", replace: true });
   }
 
-  const cidadeFinal = cidade || perfil?.cidade || "";
+  const cidadeFinal = cidade ?? perfil?.cidade ?? "";
   // Pelada agendada: não pode ser no passado, o término vem depois do início
   // e ela dura pelo menos 1 hora.
   const duracaoMin = emMinutos(horarioFim) - emMinutos(horario);
@@ -113,11 +117,11 @@ function CriarPelada() {
     modo !== "agendar"
       ? null
       : data && new Date(`${data}T${horario}`).getTime() < Date.now()
-        ? "Esse dia e horário já passaram."
+        ? tr("Esse dia e horário já passaram.")
         : duracaoMin <= 0
-          ? "O término precisa ser depois do início."
+          ? tr("O término precisa ser depois do início.")
           : duracaoMin < 60
-            ? "A pelada precisa ter pelo menos 1 hora."
+            ? tr("A pelada precisa ter pelo menos 1 hora.")
             : null;
 
   const valido =
@@ -136,13 +140,13 @@ function CriarPelada() {
   const turmaEscolhida = turmaManual ?? turmaDoTitulo?.id ?? "nova";
 
   const DIAS = [
-    "todo domingo",
-    "toda segunda",
-    "toda terça",
-    "toda quarta",
-    "toda quinta",
-    "toda sexta",
-    "todo sábado",
+    tr("todo domingo"),
+    tr("toda segunda"),
+    tr("toda terça"),
+    tr("toda quarta"),
+    tr("toda quinta"),
+    tr("toda sexta"),
+    tr("todo sábado"),
   ];
   const diaSemana = data ? DIAS[new Date(`${data}T12:00:00`).getDay()] : null;
 
@@ -156,9 +160,13 @@ function CriarPelada() {
     if (!valido || !userId) return;
     setEnviando(true);
     try {
+      // o banco compara o horário da pelada no fuso da cidade dela
+      const fuso = await fusoDaCidade(queryClient, cidadeFinal);
       const agora = new Date();
-      const hoje = agora.toLocaleDateString("sv-SE");
-      const horaAgora = agora.toTimeString().slice(0, 5);
+      // no Brasil vale o relógio do aparelho; fora, a hora da cidade
+      const relogio = fuso === FUSO_DO_BRASIL ? {} : { timeZone: fuso };
+      const hoje = agora.toLocaleDateString("sv-SE", relogio);
+      const horaAgora = agora.toLocaleTimeString("sv-SE", relogio).slice(0, 5);
       const total = modo === "agendar" && recorrente ? repeticoes : 1;
       const datas =
         modo === "agora" ? [hoje] : Array.from({ length: total }, (_, i) => somarSemanas(data, i));
@@ -181,13 +189,14 @@ function CriarPelada() {
             organizador_id: userId,
             titulo: titulo.trim(),
             crew_id: crewId,
+            fuso,
             ...configParaPelada(config),
             ...(modo === "agora"
               ? {
                   data: d,
                   horario: horaAgora,
                   horario_fim: somarHora(horaAgora, 2),
-                  local: local.trim() || "A combinar",
+                  local: local.trim() || tr("A combinar"),
                   cidade: cidadeFinal.trim() || "—",
                   quantidade_vagas: 30,
                   tipo: "fechada",
@@ -223,7 +232,7 @@ function CriarPelada() {
       await supabase.from("match_invite_links").insert(links);
 
       const primeira = peladas[0];
-      if (!primeira || !links[0]) throw new Error("Não deu para criar a pelada.");
+      if (!primeira || !links[0]) throw new Error(tr("Não deu para criar a pelada."));
       if (modo === "agora") {
         // já sai do feed: ninguém vai confirmar presença, a lista vem colada
         await supabase.from("matches").update({ status: "em_andamento" }).eq("id", primeira.id);
@@ -238,7 +247,7 @@ function CriarPelada() {
         total: peladas.length,
       });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Não deu para criar a pelada.");
+      toast.error(err instanceof Error ? tr(err.message) : tr("Não deu para criar a pelada."));
     } finally {
       setEnviando(false);
     }
@@ -252,38 +261,42 @@ function CriarPelada() {
           <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary-foreground/10">
             <Check className="size-8 text-mint" />
           </div>
-          <h1 className="mt-4 text-2xl font-extrabold text-primary-foreground">Pelada criada!</h1>
+          <h1 className="mt-4 text-2xl font-extrabold text-primary-foreground">
+            {tr("Pelada criada!")}
+          </h1>
           <p className="mt-1 text-sm text-mint">
             {criada.titulo} · {criada.cidade}
           </p>
           {criada.total > 1 && (
             <p className="mt-1 text-xs text-primary-foreground/70">
-              Recorrente: {criada.total} peladas já agendadas, uma por semana.
+              {tr("Recorrente: {{total}} peladas já agendadas, uma por semana.", {
+                total: criada.total,
+              })}
             </p>
           )}
         </header>
         <div className="flex-1 space-y-4 p-5">
           <div className="rounded-2xl border-2 border-dashed border-mint bg-mint-soft p-4 text-center">
-            <p className="text-xs font-medium text-muted-foreground">Link de convite</p>
+            <p className="text-xs font-medium text-muted-foreground">{tr("Link de convite")}</p>
             <p className="mt-1 text-sm font-bold break-all text-primary">{link}</p>
           </div>
           <Button
             className="w-full"
             onClick={() => {
               void navigator.clipboard.writeText(link);
-              toast.success("Link copiado!");
+              toast.success(tr("Link copiado!"));
             }}
           >
-            <Share2 className="mr-2 size-4" /> Compartilhar link
+            <Share2 className="mr-2 size-4" /> {tr("Compartilhar link")}
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link to="/pelada/$id" params={{ id: criada.id }} replace>
-              Abrir a pelada
+              {tr("Abrir a pelada")}
             </Link>
           </Button>
           <Button asChild variant="outline" className="w-full">
             <Link to="/" replace>
-              Ver no feed
+              {tr("Ver no feed")}
             </Link>
           </Button>
         </div>
@@ -294,18 +307,18 @@ function CriarPelada() {
   return (
     <div className="app-shell flex flex-col">
       <header className="flex items-center gap-3 bg-primary px-4 py-4">
-        <Link to="/" aria-label="Voltar">
+        <Link to="/" aria-label={tr("Voltar")}>
           <ArrowLeft className="size-5 text-primary-foreground" />
         </Link>
-        <h1 className="text-lg font-extrabold text-primary-foreground">Criar Pelada</h1>
+        <h1 className="text-lg font-extrabold text-primary-foreground">{tr("Criar Pelada")}</h1>
       </header>
 
       <div className="flex-1 space-y-4 p-5">
         <div data-tour="criar-pelada" className="flex gap-1 rounded-xl bg-secondary p-1">
           {(
             [
-              { id: "agendar", rotulo: "Agendar pelada" },
-              { id: "agora", rotulo: "Começar agora" },
+              { id: "agendar", rotulo: tr("Agendar pelada") },
+              { id: "agora", rotulo: tr("Começar agora") },
             ] as const
           ).map((m) => (
             <button
@@ -324,25 +337,26 @@ function CriarPelada() {
         </div>
         {modo === "agora" && (
           <p className="rounded-2xl bg-mint-soft p-3 text-xs text-foreground">
-            Já tem a lista do WhatsApp? Dá um nome, cria e cola a lista na próxima tela pra sortear
-            os times e abrir o placar. Ninguém precisa ter conta.
+            {tr(
+              "Já tem a lista do WhatsApp? Dá um nome, cria e cola a lista na próxima tela pra sortear os times e abrir o placar. Ninguém precisa ter conta.",
+            )}
           </p>
         )}
 
         <div>
-          <Label htmlFor="titulo">Título</Label>
+          <Label htmlFor="titulo">{tr("Título")}</Label>
           <Input
             id="titulo"
             value={titulo}
             onChange={(e) => setTitulo(e.target.value)}
-            placeholder="Pelada de quinta"
+            placeholder={tr("Pelada de quinta")}
             className="mt-1"
           />
         </div>
 
         {(turmas.data?.length ?? 0) > 0 && (
           <div>
-            <Label htmlFor="turma">Turma</Label>
+            <Label htmlFor="turma">{tr("Turma")}</Label>
             <select
               id="turma"
               value={turmaEscolhida}
@@ -354,10 +368,12 @@ function CriarPelada() {
                   {t.nome}
                 </option>
               ))}
-              <option value="nova">Nova turma{titulo.trim() ? `: ${titulo.trim()}` : ""}</option>
+              <option value="nova">
+                {tr("Nova turma{{valor}}", { valor: titulo.trim() ? `: ${titulo.trim()}` : "" })}
+              </option>
             </select>
             <p className="mt-1 text-xs text-muted-foreground">
-              Gols e vitórias somam no ranking da turma. Use a mesma turma toda semana.
+              {tr("Gols e vitórias somam no ranking da turma. Use a mesma turma toda semana.")}
             </p>
           </div>
         )}
@@ -365,7 +381,7 @@ function CriarPelada() {
         {modo === "agendar" && (
           <>
             <div>
-              <Label htmlFor="data">Data</Label>
+              <Label htmlFor="data">{tr("Data")}</Label>
               {/* no iPhone o campo de data tem largura própria e vazava pra cima do vizinho:
                   linha só dele, sem a aparência nativa que força essa largura */}
               <Input
@@ -381,10 +397,10 @@ function CriarPelada() {
             <div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="horario">Início</Label>
+                  <Label htmlFor="horario">{tr("Início")}</Label>
                   <CampoHorario
                     id="horario"
-                    rotulo="Início"
+                    rotulo={tr("Início")}
                     valor={horario}
                     onMudar={(novo) => {
                       setHorario(novo);
@@ -394,10 +410,10 @@ function CriarPelada() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="horarioFim">Término</Label>
+                  <Label htmlFor="horarioFim">{tr("Término")}</Label>
                   <CampoHorario
                     id="horarioFim"
-                    rotulo="Término"
+                    rotulo={tr("Término")}
                     valor={horarioFim}
                     onMudar={(novo) => {
                       setHorarioFim(novo);
@@ -413,7 +429,7 @@ function CriarPelada() {
                 </p>
               ) : (
                 <p className="mt-1 text-xs text-muted-foreground">
-                  O término já vem 1h depois do início. Muda se sua pelada for mais longa.
+                  {tr("O término já vem 1h depois do início. Muda se sua pelada for mais longa.")}
                 </p>
               )}
             </div>
@@ -423,11 +439,11 @@ function CriarPelada() {
                 <div className="flex items-start gap-2">
                   <Repeat className="mt-0.5 size-4 shrink-0 text-primary" />
                   <div>
-                    <Label htmlFor="recorrente">Pelada recorrente</Label>
+                    <Label htmlFor="recorrente">{tr("Pelada recorrente")}</Label>
                     <p className="mt-0.5 text-xs text-muted-foreground">
                       {diaSemana
-                        ? `Cria uma pelada nova ${diaSemana}, toda semana`
-                        : "Repete automaticamente toda semana, no mesmo dia e horário"}
+                        ? tr("Cria uma pelada nova {{diaSemana}}, toda semana", { diaSemana })
+                        : tr("Repete automaticamente toda semana, no mesmo dia e horário")}
                     </p>
                   </div>
                 </div>
@@ -435,11 +451,11 @@ function CriarPelada() {
               </div>
               {recorrente && (
                 <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-                  <span className="text-sm text-muted-foreground">Por quantas semanas</span>
+                  <span className="text-sm text-muted-foreground">{tr("Por quantas semanas")}</span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
-                      aria-label="Menos semanas"
+                      aria-label={tr("Menos semanas")}
                       onClick={() => setRepeticoes((r) => Math.max(2, r - 1))}
                       className="flex size-7 items-center justify-center rounded-lg bg-secondary"
                     >
@@ -448,7 +464,7 @@ function CriarPelada() {
                     <span className="w-6 text-center text-sm font-extrabold">{repeticoes}</span>
                     <button
                       type="button"
-                      aria-label="Mais semanas"
+                      aria-label={tr("Mais semanas")}
                       onClick={() => setRepeticoes((r) => Math.min(12, r + 1))}
                       className="flex size-7 items-center justify-center rounded-lg bg-secondary"
                     >
@@ -460,12 +476,12 @@ function CriarPelada() {
             </div>
 
             <div>
-              <Label htmlFor="local">Local</Label>
+              <Label htmlFor="local">{tr("Local")}</Label>
               <Input
                 id="local"
                 value={local}
                 onChange={(e) => setLocal(e.target.value)}
-                placeholder="Arena Gol Society"
+                placeholder={tr("Arena Gol Society")}
                 className="mt-1"
               />
             </div>
@@ -473,21 +489,18 @@ function CriarPelada() {
             <CampoLocalizacao valor={localLink} onMudar={setLocalLink} cidade={cidadeFinal} />
 
             <div>
-              <Label>Cidade</Label>
-              <div className="mt-1">
-                <CidadeCombobox value={cidadeFinal || null} onChange={setCidade} />
-              </div>
+              <CampoCidade value={cidadeFinal || null} onMudar={setCidade} />
               <p className="mt-1 text-xs text-muted-foreground">
-                Usada para mostrar essa pelada no feed de quem está nessa cidade.
+                {tr("Usada para mostrar essa pelada no feed de quem está nessa cidade.")}
               </p>
             </div>
 
             <div>
-              <Label>Quantidade de vagas</Label>
+              <Label>{tr("Quantidade de vagas")}</Label>
               <div className="mt-1 flex items-center justify-between rounded-xl border border-input bg-card px-3 py-2">
                 <button
                   type="button"
-                  aria-label="Menos vagas"
+                  aria-label={tr("Menos vagas")}
                   onClick={() => setVagas((v) => Math.max(2, v - 1))}
                   className="flex size-8 items-center justify-center rounded-lg bg-secondary"
                 >
@@ -496,7 +509,7 @@ function CriarPelada() {
                 <span className="text-lg font-extrabold">{vagas}</span>
                 <button
                   type="button"
-                  aria-label="Mais vagas"
+                  aria-label={tr("Mais vagas")}
                   onClick={() => setVagas((v) => Math.min(30, v + 1))}
                   className="flex size-8 items-center justify-center rounded-lg bg-secondary"
                 >
@@ -506,7 +519,7 @@ function CriarPelada() {
             </div>
 
             <div>
-              <Label>Tipo de pelada</Label>
+              <Label>{tr("Tipo de pelada")}</Label>
               <div className="mt-2 grid grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -517,9 +530,9 @@ function CriarPelada() {
                   )}
                 >
                   <Check className="size-5 text-primary" />
-                  <p className="mt-2 text-sm font-bold text-foreground">Aberta</p>
+                  <p className="mt-2 text-sm font-bold text-foreground">{tr("Aberta")}</p>
                   <p className="mt-1 text-[11px] text-muted-foreground">
-                    Qualquer jogador entra direto até lotar as vagas.
+                    {tr("Qualquer jogador entra direto até lotar as vagas.")}
                   </p>
                 </button>
                 <button
@@ -535,26 +548,26 @@ function CriarPelada() {
                   <Lock
                     className={cn("size-5", tipo === "fechada" ? "text-mint" : "text-primary")}
                   />
-                  <p className="mt-2 text-sm font-bold">Fechada</p>
+                  <p className="mt-2 text-sm font-bold">{tr("Fechada")}</p>
                   <p
                     className={cn(
                       "mt-1 text-[11px]",
                       tipo === "fechada" ? "text-mint" : "text-muted-foreground",
                     )}
                   >
-                    Jogador solicita entrada e o organizador aprova manualmente.
+                    {tr("Jogador solicita entrada e o organizador aprova manualmente.")}
                   </p>
                 </button>
               </div>
             </div>
 
             <div>
-              <Label htmlFor="descricao">Descrição (opcional)</Label>
+              <Label htmlFor="descricao">{tr("Descrição (opcional)")}</Label>
               <Textarea
                 id="descricao"
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder="Ex: R$15 por pessoa via Pix · link do grupo: wa.me/..."
+                placeholder={tr("Ex: R$15 por pessoa via Pix · link do grupo: wa.me/...")}
                 className="mt-1"
                 rows={3}
               />
@@ -563,7 +576,7 @@ function CriarPelada() {
         )}
 
         <div>
-          <h2 className="mb-3 text-sm font-bold text-foreground">Como vai ser o jogo</h2>
+          <h2 className="mb-3 text-sm font-bold text-foreground">{tr("Como vai ser o jogo")}</h2>
           <ConfigJogoCampos valor={config} onMudar={setConfig} />
         </div>
       </div>
@@ -574,7 +587,7 @@ function CriarPelada() {
           disabled={!valido || enviando}
           onClick={criar}
         >
-          {modo === "agora" ? "Criar e montar os times" : "Criar Pelada"}
+          {modo === "agora" ? tr("Criar e montar os times") : tr("Criar Pelada")}
         </Button>
       </div>
     </div>

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { FolhaPremium } from "@/components/goating/cadeado";
 import { carregarMedias, type AtributoExibido } from "@/lib/atributos";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 /**
  * Botão "Comparar comigo" do perfil de outro jogador (Premium): as notas dos dois lado a lado,
@@ -45,11 +46,11 @@ export function CompararJogadores({
         onClick={() => setAberto(true)}
         className="mx-auto mt-2 flex text-xs font-semibold text-mint hover:bg-mint/10 hover:text-mint"
       >
-        <GitCompareArrows className="size-4" /> Comparar comigo
+        <GitCompareArrows className="size-4" /> {tr("Comparar comigo")}
       </Button>
 
       {aberto && !premium && (
-        <FolhaPremium recurso="Comparar jogadores" onFechar={() => setAberto(false)} />
+        <FolhaPremium recurso={tr("Comparar jogadores")} onFechar={() => setAberto(false)} />
       )}
 
       {aberto && premium && (
@@ -61,12 +62,16 @@ export function CompararJogadores({
         >
           <div
             role="dialog"
-            aria-label={`Comparar com ${nome}`}
+            aria-label={tr("Comparar com {{nome}}", { nome })}
             className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
           >
-            <h2 className="text-lg font-extrabold text-foreground">Você × {nome}</h2>
+            <h2 className="text-lg font-extrabold text-foreground">
+              {tr("Você × {{nome}}", { nome })}
+            </h2>
             <div className="grid grid-cols-[1fr_auto_auto] items-center gap-x-4 gap-y-2 text-sm">
-              <span className="text-xs font-bold text-muted-foreground uppercase">Overall</span>
+              <span className="text-xs font-bold text-muted-foreground uppercase">
+                {tr("Overall")}
+              </span>
               <span className="w-12 text-center text-lg font-black tabular-nums">{meuOverall}</span>
               <span className="w-12 text-center text-lg font-black tabular-nums">{overall}</span>
               {atributos.map((a) => {
@@ -80,11 +85,13 @@ export function CompararJogadores({
             </div>
             {ocultas && (
               <p className="text-xs text-muted-foreground">
-                {nome} não é Premium: as notas de cada habilidade dele ficam escondidas.
+                {tr("{{nome}} não é Premium: as notas de cada habilidade dele ficam escondidas.", {
+                  nome,
+                })}
               </p>
             )}
             <Button className="w-full" onClick={() => setAberto(false)}>
-              Fechar
+              {tr("Fechar")}
             </Button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { paraEscalaCard } from "@/lib/tiers";
+import { tr, idiomaAtual, type Idioma } from "@/lib/idioma";
 
 /**
  * As notas de uma avaliação. Cada posição tem seis habilidades próprias (as que aparecem
@@ -29,6 +30,19 @@ export const NOME_DA_POSICAO: Record<Posicao, string> = {
   MEI: "Meia",
   ATA: "Atacante",
 };
+
+/** Siglas fora do português; o banco e o código usam sempre as de cima. */
+const SIGLAS: Record<Exclude<Idioma, "pt">, Record<Posicao, string>> = {
+  en: { GOL: "GK", ZAG: "CB", LAT: "FB", VOL: "DM", MEI: "MF", ATA: "FW" },
+  es: { GOL: "ARQ", ZAG: "DEF", LAT: "LAT", VOL: "VOL", MEI: "MED", ATA: "DEL" },
+};
+
+/** Sigla da posição pra mostrar na tela. Sem posição, vazio. */
+export function siglaDaPosicao(posicao: string | null | undefined) {
+  const idioma = idiomaAtual();
+  if (!posicao || idioma === "pt") return posicao ?? "";
+  return SIGLAS[idioma][posicao as Posicao] ?? posicao;
+}
 
 const NOTA = {
   marcacao: { chave: "marcacao", nome: "Marcação", radar: "Marcação", sigla: "MAR" },
@@ -88,7 +102,8 @@ const HABILIDADES: Record<Posicao, Definicao[]> = {
 
 /** Nome de uma coluna de nota ("jogo_aereo" vira "Jogo aéreo"); null se não for uma nota do app. */
 export function nomeDaNota(chave: string): string | null {
-  return Object.values(NOTA).find((n) => n.chave === chave)?.nome ?? null;
+  const nota = Object.values(NOTA).find((n) => n.chave === chave);
+  return nota ? tr(nota.nome) : null;
 }
 
 /** Quantas notas cabem na cartinha (as habilidades da posição; o comportamento fica de fora). */
@@ -106,10 +121,13 @@ export const posicaoDe = (posicao: string | null | undefined): Posicao =>
 export const ehGoleiro = (posicao: string | null | undefined) => posicao === "GOL";
 
 /** As notas de uma posição: as cinco habilidades e o comportamento. */
-export const atributosDe = (posicao: string | null | undefined): Definicao[] => [
-  ...HABILIDADES[posicaoDe(posicao)],
-  NOTA.comportamento,
-];
+export const atributosDe = (posicao: string | null | undefined): Definicao[] =>
+  [...HABILIDADES[posicaoDe(posicao)], NOTA.comportamento].map((n) => ({
+    chave: n.chave,
+    nome: tr(n.nome),
+    radar: tr(n.radar),
+    sigla: tr(n.sigla),
+  }));
 
 /** Um atributo pronto pra mostrar, já na escala 0–100 da cartinha. */
 export type AtributoExibido = Definicao & { valor: number };

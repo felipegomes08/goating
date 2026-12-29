@@ -30,6 +30,7 @@ import {
   FolhaAdicionarNomes,
   type ModoDeAdicionar,
 } from "@/components/goating/folha-adicionar-nomes";
+import { FolhaConfirmar } from "@/components/goating/folha-confirmar";
 import { FolhaNome } from "@/components/goating/folha-nome";
 import { FolhaTimes } from "@/components/goating/folha-times";
 import { FolhaVincular } from "@/components/goating/folha-vincular";
@@ -55,12 +56,15 @@ import {
   sortearTimes,
   type BaseDoSorteio,
 } from "@/lib/placar/sorteio";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
+import { juntarNomes } from "@/lib/formato";
 
 const CHAVE_BASE = "goating-sorteio-base";
 
 export const Route = createFileRoute("/pelada/$id_/times")({
   ssr: false,
-  head: () => ({ meta: [{ title: "Times · Goating" }] }),
+  head: () => ({ meta: [{ title: tr("Times · Goating") }] }),
   component: TimesDaPelada,
 });
 
@@ -110,6 +114,8 @@ function TimesDaPelada() {
   const [ocupado, setOcupado] = useState(false);
   // jogador do elenco que o aviso mandou olhar: pisca por um instante
   const [realce, setRealce] = useState<string | null>(null);
+  /** jogador que o X marcou pra sair, esperando a confirmação */
+  const [tirando, setTirando] = useState<JogadorDoDia | null>(null);
   const [renomeando, setRenomeando] = useState<{ memberId: string; nome: string } | null>(null);
 
   const dados = consulta.data;
@@ -146,7 +152,11 @@ function TimesDaPelada() {
     setNumTimes(dados.pelada.num_times);
     setPorTime(dados.pelada.jogadores_por_time);
     setFixosEscolha(dados.pelada.goleiros_fixos);
-    setNomes(dados.pelada.nomes_times ?? NOMES_PADRAO(dados.pelada.num_times));
+    setNomes(
+      (dados.pelada.nomes_times ?? NOMES_PADRAO(dados.pelada.num_times)).map((_, i, todos) =>
+        nomeDoTime(todos, i),
+      ),
+    );
     setCores(dados.pelada.cores_times ?? []);
   }, [dados]);
 
@@ -163,12 +173,12 @@ function TimesDaPelada() {
       <div className="app-shell flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
         <p className="text-sm text-muted-foreground">
           {consulta.isError
-            ? "Não conseguimos carregar os times."
-            : "Só o organizador ou um administrador da turma monta os times."}
+            ? tr("Não conseguimos carregar os times.")
+            : tr("Só o organizador ou um administrador da turma monta os times.")}
         </p>
         <Button asChild>
           <Link to="/pelada/$id" params={{ id }}>
-            Voltar pra pelada
+            {tr("Voltar pra pelada")}
           </Link>
         </Button>
       </div>
@@ -211,7 +221,7 @@ function TimesDaPelada() {
       lista.map((j, ordem) => ({ match_id: id, member_id: j.memberId, time: j.time, ordem })),
       { onConflict: "match_id,member_id" },
     );
-    if (error) toast.error("Não deu pra salvar os times. Confere a internet.");
+    if (error) toast.error(tr("Não deu pra salvar os times. Confere a internet."));
   }
 
   async function gravarConfig(n: number, nomesTimes: string[]) {
@@ -221,7 +231,7 @@ function TimesDaPelada() {
       .from("matches")
       .update({ num_times: n, nomes_times: nomesTimes })
       .eq("id", id);
-    if (error) toast.error("Não deu pra salvar a quantidade de times.");
+    if (error) toast.error(tr("Não deu pra salvar a quantidade de times."));
   }
 
   async function gravarNomesECores(nomesTimes: string[], coresTimes: string[]) {
@@ -230,7 +240,7 @@ function TimesDaPelada() {
       .update({ nomes_times: nomesTimes, cores_times: coresTimes })
       .eq("id", id);
     if (error) {
-      toast.error("Não deu pra salvar os nomes e as cores dos times.");
+      toast.error(tr("Não deu pra salvar os nomes e as cores dos times."));
       return false;
     }
     setNomes(nomesTimes);
@@ -246,21 +256,21 @@ function TimesDaPelada() {
       .from("matches")
       .update({ jogadores_por_time: valor })
       .eq("id", id);
-    if (error) toast.error("Não deu pra salvar o limite por time.");
+    if (error) toast.error(tr("Não deu pra salvar o limite por time."));
   }
 
   async function mudarGoleirosFixos(ligar: boolean) {
     setFixosEscolha(ligar);
     const { error } = await supabase.from("matches").update({ goleiros_fixos: ligar }).eq("id", id);
     if (error) {
-      toast.error("Não deu pra salvar a opção dos goleiros.");
+      toast.error(tr("Não deu pra salvar a opção dos goleiros."));
       return;
     }
     if (ligar && goleirosDoElenco.some((j) => j.time !== null)) {
       // saem dos times na hora: não jogam por time nenhum
       await gravarTimes(jogadores.map((j) => (j.posicao === "GOL" ? { ...j, time: null } : j)));
     } else if (!ligar && goleirosDoElenco.length > 0) {
-      toast("Sorteie de novo pra colocar os goleiros nos times.");
+      toast(tr("Sorteie de novo pra colocar os goleiros nos times."));
     }
   }
 
@@ -376,14 +386,14 @@ function TimesDaPelada() {
       ),
     );
     const { error } = await supabase.from("crew_members").update(mudanca).eq("id", memberId);
-    if (error) toast.error("Não deu pra salvar esse jogador.");
+    if (error) toast.error(tr("Não deu pra salvar esse jogador."));
   }
 
   /** Corrige o nome (lista colada veio com erro). Vale pra turma inteira. */
   async function renomear(memberId: string, nome: string) {
     const { error } = await supabase.from("crew_members").update({ nome }).eq("id", memberId);
     if (error) {
-      toast.error("Não deu pra mudar o nome.");
+      toast.error(tr("Não deu pra mudar o nome."));
       return false;
     }
     setJogadores((lista) => lista.map((j) => (j.memberId === memberId ? { ...j, nome } : j)));
@@ -398,7 +408,7 @@ function TimesDaPelada() {
       p_destino: destino.id,
     });
     if (error) {
-      toast.error(error.message || "Não deu pra vincular esse jogador.");
+      toast.error(tr(error.message || tr("Não deu pra vincular esse jogador.")));
       return false;
     }
     setJogadores((lista) =>
@@ -422,7 +432,7 @@ function TimesDaPelada() {
         .map((m) => (m.id === destino.id ? { ...m, removido_em: null } : m)),
     );
     if (selecionado === origem) setSelecionado(null);
-    toast.success(`Vinculado a ${destino.nome}.`);
+    toast.success(tr("Vinculado a {{nome}}.", { nome: destino.nome }));
     return true;
   }
 
@@ -435,7 +445,7 @@ function TimesDaPelada() {
       ? await supabase.rpc("tirar_da_pelada", { p_match_id: id, p_user_id: removido.userId })
       : await supabase.from("match_players").delete().eq("match_id", id).eq("member_id", memberId);
     if (error) {
-      toast.error("Não deu pra tirar esse jogador.");
+      toast.error(tr("Não deu pra tirar esse jogador."));
       if (removido) setJogadores((lista) => [...lista, removido]);
     }
   }
@@ -494,7 +504,7 @@ function TimesDaPelada() {
   async function adicionarDaLista(texto: string) {
     const lida = lerLista(texto);
     if (lida.nomes.length === 0) {
-      toast.error("Não achei nenhum nome nessa lista.");
+      toast.error(tr("Não achei nenhum nome nessa lista."));
       return false;
     }
     setOcupado(true);
@@ -508,18 +518,23 @@ function TimesDaPelada() {
         const total = await adicionarNomes(
           lida.times.slice(0, n).flatMap((t, i) => t.jogadores.map((nome) => ({ nome, time: i }))),
         );
-        toast.success(`Lista já veio com ${n} times. ${total} jogadores novos no elenco.`);
+        toast.success(
+          tr("Lista já veio com {{n}} times. {{total}} jogadores novos no elenco.", { n, total }),
+        );
       } else {
         const total = await adicionarNomes(lida.nomes.map((nome) => ({ nome, time: null })));
         toast.success(
           total === 0
-            ? "Todo mundo dessa lista já estava no elenco."
-            : `${total} ${total === 1 ? "jogador entrou" : "jogadores entraram"} no elenco.`,
+            ? tr("Todo mundo dessa lista já estava no elenco.")
+            : tr("{{total}} {{jogador}} no elenco.", {
+                total,
+                jogador: total === 1 ? tr("jogador entrou") : tr("jogadores entraram"),
+              }),
         );
       }
       return true;
     } catch {
-      toast.error("Não deu pra adicionar a lista. Confere a internet.");
+      toast.error(tr("Não deu pra adicionar a lista. Confere a internet."));
       return false;
     } finally {
       setOcupado(false);
@@ -533,11 +548,11 @@ function TimesDaPelada() {
     setOcupado(true);
     try {
       const total = await adicionarNomes([{ nome, time: null }]);
-      if (total === 0) toast(`${nome} já está no elenco.`);
-      else toast.success(`${nome} entrou no elenco.`);
+      if (total === 0) toast(tr("{{nome}} já está no elenco.", { nome }));
+      else toast.success(tr("{{nome}} entrou no elenco.", { nome }));
       setAvulso("");
     } catch {
-      toast.error("Não deu pra adicionar esse jogador. Confere a internet.");
+      toast.error(tr("Não deu pra adicionar esse jogador. Confere a internet."));
     } finally {
       setOcupado(false);
     }
@@ -572,9 +587,9 @@ function TimesDaPelada() {
       };
       setConfirmadosFora((fora) => fora.filter((f) => f.memberId !== novo.memberId));
       await gravarTimes([...jogadores.filter((j) => j.memberId !== novo.memberId), novo]);
-      toast.success(`${novo.nome} entrou no elenco.`);
+      toast.success(tr("{{nome}} entrou no elenco.", { nome: novo.nome }));
     } catch {
-      toast.error("Não deu pra adicionar esse jogador.");
+      toast.error(tr("Não deu pra adicionar esse jogador."));
     } finally {
       setOcupado(false);
     }
@@ -596,7 +611,7 @@ function TimesDaPelada() {
         espera: naEspera.map((j) => j.nome),
       }),
     );
-    if (resultado === "copiado") toast.success("Times copiados. Cola no grupo!");
+    if (resultado === "copiado") toast.success(tr("Times copiados. Cola no grupo!"));
   }
 
   async function iniciar() {
@@ -609,23 +624,26 @@ function TimesDaPelada() {
     <div className="app-shell flex min-h-dvh flex-col">
       <header className="bg-primary px-4 pt-4 pb-5">
         <div className="flex items-center gap-3">
-          <button type="button" aria-label="Voltar" onClick={voltar}>
+          <button type="button" aria-label={tr("Voltar")} onClick={voltar}>
             <ArrowLeft className="size-5 text-primary-foreground" />
           </button>
           <span className="text-xs font-semibold tracking-wide text-mint uppercase">
-            Montar os times
+            {tr("Montar os times")}
           </span>
         </div>
         <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">{pelada.titulo}</h1>
         <p className="mt-1 text-sm text-mint">
-          {jogadores.length} {jogadores.length === 1 ? "jogador" : "jogadores"} no elenco de hoje
+          {tr("{{jogadores}} {{jogador}} no elenco de hoje", {
+            jogadores: jogadores.length,
+            jogador: jogadores.length === 1 ? tr("jogador") : tr("jogadores"),
+          })}
         </p>
       </header>
 
       <div className="space-y-5 p-4">
         <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-            <Passo n={1} /> Quem vai jogar
+            <Passo n={1} /> {tr("Quem vai jogar")}
           </h2>
           {/* um nome só: quem chegou depois ou não estava na lista */}
           <form
@@ -639,14 +657,14 @@ function TimesDaPelada() {
               value={avulso}
               maxLength={40}
               onChange={(e) => setAvulso(e.target.value)}
-              placeholder="Nome do jogador"
-              aria-label="Nome do jogador"
+              placeholder={tr("Nome do jogador")}
+              aria-label={tr("Nome do jogador")}
               enterKeyHint="done"
             />
             <Button
               type="submit"
               size="icon"
-              aria-label="Adicionar jogador"
+              aria-label={tr("Adicionar jogador")}
               disabled={ocupado || !avulso.trim()}
               className="shrink-0"
             >
@@ -655,11 +673,11 @@ function TimesDaPelada() {
           </form>
           <div className={cn("grid gap-2", podeDitar ? "grid-cols-2" : "grid-cols-1")}>
             <Button variant="outline" onClick={() => setFolhaNomes("colar")}>
-              <ClipboardPaste className="mr-2 size-4" /> Colar lista do Zap
+              <ClipboardPaste className="mr-2 size-4" /> {tr("Colar lista do Zap")}
             </Button>
             {podeDitar && (
               <Button variant="outline" onClick={() => setFolhaNomes("falar")}>
-                <Mic className="mr-2 size-4" /> Falar os nomes
+                <Mic className="mr-2 size-4" /> {tr("Falar os nomes")}
               </Button>
             )}
           </div>
@@ -670,8 +688,13 @@ function TimesDaPelada() {
           />
           {confirmadosFora.length > 0 && (
             <Button variant="outline" className="w-full" onClick={adicionarConfirmados}>
-              Trazer {confirmadosFora.length} confirmado{confirmadosFora.length === 1 ? "" : "s"}{" "}
-              que {confirmadosFora.length === 1 ? "falta" : "faltam"}
+              {tr("Trazer {{confirmadosFora}} {{confirmado}}", {
+                confirmadosFora: confirmadosFora.length,
+                confirmado:
+                  confirmadosFora.length === 1
+                    ? tr("confirmado que falta")
+                    : tr("confirmados que faltam"),
+              })}
             </Button>
           )}
         </section>
@@ -679,24 +702,28 @@ function TimesDaPelada() {
         {jogadores.length > 0 && (
           <section>
             <h2 className="mb-2 flex items-center gap-2 text-sm font-bold text-foreground">
-              <Passo n={2} /> Elenco ({jogadores.length})
+              <Passo n={2} /> {tr("Elenco ({{jogadores}})", { jogadores: jogadores.length })}
             </h2>
             {(semPosicao.length > 0 || comNotaPadrao.length > 0) && (
               <div className="mb-2 space-y-1.5">
                 {semPosicao.length > 0 && (
                   <AvisoDoElenco onClick={() => irPara(semPosicao[0]!.memberId)}>
                     {semPosicao.length === 1
-                      ? `${semPosicao[0]!.nome} está sem posição.`
-                      : `${semPosicao.length} jogadores sem posição.`}{" "}
-                    Marque pra dividir bem defesa, meio e ataque.
+                      ? tr("{{nome}} está sem posição.", { nome: semPosicao[0]!.nome })
+                      : tr("{{semPosicao}} jogadores sem posição.", {
+                          semPosicao: semPosicao.length,
+                        })}{" "}
+                    {tr("Marque pra dividir bem defesa, meio e ataque.")}
                   </AvisoDoElenco>
                 )}
                 {comNotaPadrao.length > 0 && base === "estrelas" && (
                   <AvisoDoElenco onClick={() => irPara(comNotaPadrao[0]!.memberId)}>
                     {comNotaPadrao.length === 1
-                      ? `${comNotaPadrao[0]!.nome} está com 3★ de padrão.`
-                      : `${comNotaPadrao.length} jogadores com 3★ de padrão.`}{" "}
-                    Ajuste as estrelas pra deixar os times justos.
+                      ? tr("{{nome}} está com 3★ de padrão.", { nome: comNotaPadrao[0]!.nome })
+                      : tr("{{comNotaPadrao}} jogadores com 3★ de padrão.", {
+                          comNotaPadrao: comNotaPadrao.length,
+                        })}{" "}
+                    {tr("Ajuste as estrelas pra deixar os times justos.")}
                   </AvisoDoElenco>
                 )}
               </div>
@@ -704,8 +731,8 @@ function TimesDaPelada() {
             <div className="mb-2 flex gap-1 rounded-xl bg-foreground/[0.06] p-1">
               {(
                 [
-                  { id: "estrelas", rotulo: "Equilibrar por estrelas" },
-                  { id: "overall", rotulo: "Equilibrar por overall" },
+                  { id: "estrelas", rotulo: tr("Equilibrar por estrelas") },
+                  { id: "overall", rotulo: tr("Equilibrar por overall") },
                 ] as const
               ).map((o) => (
                 <button
@@ -725,13 +752,16 @@ function TimesDaPelada() {
             </div>
             <p className="mb-2 text-xs text-muted-foreground">
               {base === "estrelas"
-                ? "Posição e estrelas equilibram o sorteio. Ficam salvas pra próxima pelada."
+                ? tr("Posição e estrelas equilibram o sorteio. Ficam salvas pra próxima pelada.")
                 : comOverall === jogadores.length
-                  ? "Todo mundo tem overall liberado: o sorteio usa a nota do Goating."
-                  : `${comOverall} de ${jogadores.length} têm overall liberado. Pros outros valem as estrelas (cada estrela = 20).`}
+                  ? tr("Todo mundo tem overall liberado: o sorteio usa a nota do Goating.")
+                  : tr(
+                      "{{comOverall}} de {{jogadores}} têm overall liberado. Pros outros valem as estrelas (cada estrela = 20).",
+                      { comOverall, jogadores: jogadores.length },
+                    )}
               {base === "estrelas" &&
                 comOverall === 0 &&
-                " Ninguém aqui tem overall liberado ainda."}
+                tr(" Ninguém aqui tem overall liberado ainda.")}
             </p>
             <div className="divide-y divide-border rounded-2xl bg-card shadow-[var(--shadow-card)]">
               {[...jogadores]
@@ -749,7 +779,7 @@ function TimesDaPelada() {
                       <div className="min-w-0 flex-1">
                         <button
                           type="button"
-                          aria-label={`Corrigir o nome de ${j.nome}`}
+                          aria-label={tr("Corrigir o nome de {{nome}}", { nome: j.nome })}
                           onClick={() => setRenomeando({ memberId: j.memberId, nome: j.nome })}
                           className="flex max-w-full items-center gap-1.5 text-left"
                         >
@@ -764,14 +794,14 @@ function TimesDaPelada() {
                             onClick={() => setVinculando({ memberId: j.memberId, nome: j.nome })}
                             className="mt-0.5 flex items-center gap-1 rounded-full bg-tier-ouro/15 px-2 py-0.5 text-[10px] font-bold text-amber-700"
                           >
-                            <Link2 className="size-3" /> Novo na turma · já é da turma?
+                            <Link2 className="size-3" /> {tr("Novo na turma · já é da turma?")}
                           </button>
                         )}
                       </div>
                       {base === "overall" && j.overall !== null ? (
                         <span
                           className="text-base font-extrabold text-primary tabular-nums"
-                          aria-label={`Overall de ${j.nome}`}
+                          aria-label={tr("Overall de {{nome}}", { nome: j.nome })}
                         >
                           {j.overall}
                         </span>
@@ -782,13 +812,13 @@ function TimesDaPelada() {
                             j.notaPadrao && "ring-1 ring-tier-ouro ring-offset-1",
                           )}
                           role="group"
-                          aria-label={`Estrelas de ${j.nome}`}
+                          aria-label={tr("Estrelas de {{nome}}", { nome: j.nome })}
                         >
                           {[1, 2, 3, 4, 5].map((n) => (
                             <button
                               key={n}
                               type="button"
-                              aria-label={`${n} estrela${n === 1 ? "" : "s"}`}
+                              aria-label={n === 1 ? tr("1 estrela") : tr("{{n}} estrelas", { n })}
                               onClick={() => atualizarMembro(j.memberId, { estrelas: n })}
                               className="p-0.5"
                             >
@@ -808,15 +838,19 @@ function TimesDaPelada() {
                       )}
                       <button
                         type="button"
-                        aria-label={`Tirar ${j.nome} do elenco`}
-                        onClick={() => remover(j.memberId)}
-                        className="flex size-8 items-center justify-center rounded-lg text-muted-foreground"
+                        aria-label={tr("Tirar {{nome}} do elenco", { nome: j.nome })}
+                        onClick={() => setTirando(j)}
+                        className="ml-1.5 flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground"
                       >
                         <X className="size-4" />
                       </button>
                     </div>
                     {/* posição num toque; tocar de novo na marcada tira */}
-                    <div className="flex gap-1" role="group" aria-label={`Posição de ${j.nome}`}>
+                    <div
+                      className="flex gap-1"
+                      role="group"
+                      aria-label={tr("Posição de {{nome}}", { nome: j.nome })}
+                    >
                       {POSICOES.map((p) => (
                         <button
                           key={p}
@@ -834,7 +868,7 @@ function TimesDaPelada() {
                                 : "border-tier-ouro/50 text-foreground/70",
                           )}
                         >
-                          {p}
+                          {siglaDaPosicao(p)}
                         </button>
                       ))}
                     </div>
@@ -847,29 +881,32 @@ function TimesDaPelada() {
         {jogadores.length >= 2 && (
           <section className="space-y-3">
             <h2 className="flex items-center gap-2 text-sm font-bold text-foreground">
-              <Passo n={3} /> Times
+              <Passo n={3} /> {tr("Times")}
             </h2>
 
             {/* como vai ser: já vem preenchido, só mexe quem quiser */}
             <div className="divide-y divide-border rounded-2xl bg-card px-3 shadow-[var(--shadow-card)]">
               <LinhaDeAjuste
-                rotulo="Times"
+                rotulo={tr("Times")}
                 valor={numTimes}
                 min={2}
                 max={6}
                 onMudar={(n) => void mudarNumTimes(n)}
               />
               <LinhaDeAjuste
-                rotulo="Jogadores por time"
+                rotulo={tr("Jogadores por time")}
                 valor={porTimeMostrado}
                 min={1}
                 max={porTimeAuto}
                 onMudar={(n) => void mudarPorTime(n)}
                 detalhe={
                   ficamDeFora > 0
-                    ? `${ficamDeFora} ${ficamDeFora === 1 ? "fica" : "ficam"} na espera no sorteio`
+                    ? tr("{{ficamDeFora}} {{fica}} na espera no sorteio", {
+                        ficamDeFora,
+                        fica: ficamDeFora === 1 ? tr("fica") : tr("ficam"),
+                      })
                     : porTime === null
-                      ? "Todo mundo joga. Diminua pra limitar e deixar gente na espera."
+                      ? tr("Todo mundo joga. Diminua pra limitar e deixar gente na espera.")
                       : undefined
                 }
               />
@@ -877,28 +914,36 @@ function TimesDaPelada() {
                 <label className="flex items-center gap-3 py-3">
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-foreground">
-                      🧤 Goleiros fixos
+                      {tr("🧤 Goleiros fixos")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
                       {fixos
-                        ? `${goleirosDoElenco.map((j) => j.nome).join(" e ")} ${goleirosDoElenco.length === 1 ? "fica" : "ficam"} no gol e ${goleirosDoElenco.length === 1 ? "pega" : "pegam"} pra todo mundo, sem time.`
-                        : "Goleiro entra no sorteio como os outros, um por time."}
+                        ? tr(
+                            "{{goleirosDoElenco}} {{fica}} no gol e {{pega}} pra todo mundo, sem time.",
+                            {
+                              goleirosDoElenco: juntarNomes(goleirosDoElenco.map((j) => j.nome)),
+                              fica: goleirosDoElenco.length === 1 ? tr("fica") : tr("ficam"),
+                              pega: goleirosDoElenco.length === 1 ? tr("pega") : tr("pegam"),
+                            },
+                          )
+                        : tr("Goleiro entra no sorteio como os outros, um por time.")}
                     </span>
                   </span>
                   <Switch
                     checked={fixos}
                     onCheckedChange={(v) => void mudarGoleirosFixos(v)}
-                    aria-label="Goleiros fixos"
+                    aria-label={tr("Goleiros fixos")}
                   />
                 </label>
               )}
             </div>
 
             <Button variant={temTimes ? "outline" : "default"} className="w-full" onClick={sortear}>
-              <Shuffle className="mr-2 size-4" /> {temTimes ? "Sortear de novo" : "Sortear times"}
+              <Shuffle className="mr-2 size-4" />{" "}
+              {temTimes ? tr("Sortear de novo") : tr("Sortear times")}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => setEditandoTimes(true)}>
-              <Palette className="mr-2 size-4" /> Nome e cor dos times
+              <Palette className="mr-2 size-4" /> {tr("Nome e cor dos times")}
             </Button>
 
             {(temTimes || selecionado) && (
@@ -934,10 +979,10 @@ function TimesDaPelada() {
           disabled={!temTimes}
           onClick={compartilharTimes}
         >
-          <Share2 className="mr-2 size-4" /> Compartilhar
+          <Share2 className="mr-2 size-4" /> {tr("Compartilhar")}
         </Button>
         <Button className="flex-1" disabled={!prontoPraJogar} onClick={iniciar}>
-          <Play className="mr-2 size-4" /> Iniciar partida
+          <Play className="mr-2 size-4" /> {tr("Iniciar partida")}
         </Button>
       </div>
 
@@ -967,6 +1012,23 @@ function TimesDaPelada() {
           cores={cores}
           onSalvar={gravarNomesECores}
           onFechar={() => setEditandoTimes(false)}
+        />
+      )}
+
+      {tirando && (
+        <FolhaConfirmar
+          titulo={tr("Tirar {{nome}} do elenco?", { nome: tirando.nome })}
+          texto={
+            tirando.userId
+              ? tr("Sai da lista de confirmados e dos times de hoje. Continua na turma.")
+              : tr("Sai do elenco e dos times de hoje. Continua na turma.")
+          }
+          acao={tr("Tirar do elenco")}
+          onConfirmar={() => {
+            void remover(tirando.memberId);
+            setTirando(null);
+          }}
+          onFechar={() => setTirando(null)}
         />
       )}
 
@@ -1008,7 +1070,7 @@ function LinhaDeAjuste({
       </div>
       <button
         type="button"
-        aria-label={`Diminuir ${rotulo.toLowerCase()}`}
+        aria-label={tr("Diminuir {{rotulo}}", { rotulo: rotulo.toLowerCase() })}
         disabled={valor <= min}
         onClick={() => onMudar(valor - 1)}
         className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"
@@ -1018,7 +1080,7 @@ function LinhaDeAjuste({
       <span className="w-6 text-center text-base font-extrabold tabular-nums">{valor}</span>
       <button
         type="button"
-        aria-label={`Aumentar ${rotulo.toLowerCase()}`}
+        aria-label={tr("Aumentar {{rotulo}}", { rotulo: rotulo.toLowerCase() })}
         disabled={valor >= max}
         onClick={() => onMudar(valor + 1)}
         className="flex size-8 items-center justify-center rounded-lg bg-secondary disabled:opacity-40"

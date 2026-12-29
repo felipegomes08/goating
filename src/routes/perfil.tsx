@@ -22,10 +22,11 @@ import { salvarCelular, useCelular } from "@/hooks/use-celular";
 import { useNumerosDoJogador } from "@/hooks/use-numeros-do-jogador";
 import { BottomNav } from "@/components/goating/bottom-nav";
 import { Sino } from "@/components/goating/sino";
-import { CidadeCombobox } from "@/components/goating/cidade-combobox";
+import { CampoCidade } from "@/components/goating/campo-cidade";
 import { CampoCelular } from "@/components/goating/campo-celular";
 import { ComentariosDoJogador } from "@/components/goating/comentarios-do-jogador";
 import { ExcluirConta } from "@/components/goating/excluir-conta";
+import { SeletorDeIdioma } from "@/components/goating/seletor-de-idioma";
 import { useTutorial } from "@/hooks/use-tutorial";
 import { FolhaCartao } from "@/components/goating/folha-cartao";
 import { AuraTier } from "@/components/goating/aura-tier";
@@ -43,7 +44,7 @@ import { AtributosDoJogador } from "@/components/goating/atributos-do-jogador";
 import { NumerosDaCarreira } from "@/components/goating/numeros-da-carreira";
 import { CardDaRetrospectiva } from "@/components/goating/card-da-retrospectiva";
 import { RaioXDoJogador } from "@/components/goating/raio-x";
-import { atributosZerados, carregarMedias } from "@/lib/atributos";
+import { atributosZerados, carregarMedias, siglaDaPosicao } from "@/lib/atributos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,14 +52,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NICK_MAX, normalizarNick, problemaDoNick } from "@/lib/nick";
 import { POSICOES } from "@/lib/cadastro";
-import { formatarCelular, problemaDoCelular } from "@/lib/celular";
+import { mostrarCelular, problemaDoCelular } from "@/lib/celular";
+import { paisDaCidade } from "@/lib/cidades";
 import { type TierNome, avaliacoesFaltando, overallLiberado, tierPorNome } from "@/lib/tiers";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/perfil")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Meu perfil · Goating" },
+      { title: tr("Meu perfil · Goating") },
       {
         name: "description",
         content:
@@ -156,10 +159,10 @@ function Perfil() {
     nickMudou && problemaNick
       ? problemaNick
       : nickOcupado
-        ? "Esse nick já tem dono. Tenta outro."
+        ? tr("Esse nick já tem dono. Tenta outro.")
         : nickMudou && nickLivre.data === true && nickConsultado === nick
-          ? `@${nick} está livre.`
-          : "Único no Goating. É por ele que a galera te acha na busca.";
+          ? tr("@{{nick}} está livre.", { nick })
+          : tr("Único no Goating. É por ele que a galera te acha na busca.");
 
   useEffect(() => {
     let ativo = true;
@@ -226,19 +229,19 @@ function Perfil() {
       !error && celularMudou ? (await salvarCelular(userId, celular)).error : null;
     setSalvando(false);
     if (erroCelular) {
-      toast.error("Salvei o perfil, mas não consegui salvar o celular.");
+      toast.error(tr("Salvei o perfil, mas não consegui salvar o celular."));
       return;
     }
     if (error) {
       // 23505 = alguém pegou o mesmo nick entre a checagem e o salvar
       toast.error(
         error.code === "23505"
-          ? "Esse nick acabou de ser pego. Tenta outro."
-          : "Não consegui salvar suas informações.",
+          ? tr("Esse nick acabou de ser pego. Tenta outro.")
+          : tr("Não consegui salvar suas informações."),
       );
       return;
     }
-    toast.success("Perfil atualizado!");
+    toast.success(tr("Perfil atualizado!"));
     await queryClient.invalidateQueries({ queryKey: ["perfil", userId] });
     await queryClient.invalidateQueries({ queryKey: ["nick-livre"] });
     await queryClient.invalidateQueries({ queryKey: ["medias", userId] });
@@ -251,10 +254,10 @@ function Perfil() {
     try {
       await trocarFotoDePerfil(userId, arquivo, perfil?.foto_url);
     } catch {
-      toast.error("Não consegui enviar a foto.");
+      toast.error(tr("Não consegui enviar a foto."));
       return;
     }
-    toast.success("Foto atualizada!");
+    toast.success(tr("Foto atualizada!"));
     await queryClient.invalidateQueries({ queryKey: ["perfil", userId] });
   }
 
@@ -294,7 +297,7 @@ function Perfil() {
     const suspense = new Promise((resolve) => setTimeout(resolve, 1300));
     const [{ data, error }] = await Promise.all([chamada, suspense]);
     if (error || !data) {
-      toast.error("Não deu pra revelar sua recompensa agora.");
+      toast.error(tr("Não deu pra revelar sua recompensa agora."));
       setAbrindo(false);
       return;
     }
@@ -341,7 +344,7 @@ function Perfil() {
       <header className="relative isolate overflow-hidden bg-primary px-4 pt-6 pb-8">
         <AuraTier tier={tier} fundo={capa?.fundo} />
         <div className="relative flex items-center justify-between">
-          <h1 className="text-lg font-bold text-primary-foreground">Meu perfil</h1>
+          <h1 className="text-lg font-bold text-primary-foreground">{tr("Meu perfil")}</h1>
           <span className="ml-auto mr-1">
             <Sino />
           </span>
@@ -351,7 +354,7 @@ function Perfil() {
             onClick={sair}
             className="text-mint hover:bg-mint/10 hover:text-mint"
           >
-            <LogOut className="size-4" /> Sair
+            <LogOut className="size-4" /> {tr("Sair")}
           </Button>
         </div>
 
@@ -376,7 +379,7 @@ function Perfil() {
         <div className="relative mt-4 flex flex-wrap justify-center gap-2">
           <label className="flex cursor-pointer items-center gap-2 rounded-full bg-mint/15 px-3 py-1.5 text-xs font-semibold text-mint">
             <Camera className="size-4" />
-            Trocar foto
+            {tr("Trocar foto")}
             <input
               type="file"
               accept="image/*"
@@ -395,7 +398,7 @@ function Perfil() {
               className="flex items-center gap-2 rounded-full bg-mint px-3 py-1.5 text-xs font-bold text-mint-foreground"
             >
               <Share2 className="size-4" />
-              Compartilhar
+              {tr("Compartilhar")}
             </button>
           )}
           <button
@@ -404,14 +407,14 @@ function Perfil() {
             className="flex items-center gap-1.5 rounded-full bg-tier-ouro/20 px-3 py-1.5 text-xs font-bold text-tier-ouro"
           >
             <Sparkles className="size-4" />
-            Personalizar
+            {tr("Personalizar")}
           </button>
           <Link
             to="/premium"
             className="flex items-center gap-1.5 rounded-full bg-tier-ouro/20 px-3 py-1.5 text-xs font-bold text-tier-ouro"
           >
             <Crown className="size-4 fill-tier-ouro" />
-            Premium
+            {tr("Premium")}
           </Link>
         </div>
       </header>
@@ -430,10 +433,10 @@ function Perfil() {
 
         <section className="grid grid-cols-2 gap-2">
           {[
-            ["Peladas", perfil.peladas_jogadas],
+            [tr("Peladas"), perfil.peladas_jogadas],
             ["XP", perfil.xp],
             ["MVPs", perfil.vezes_mvp],
-            ["Avaliações", perfil.avaliacoes_recebidas],
+            [tr("Avaliações"), perfil.avaliacoes_recebidas],
           ].map(([label, valor]) =>
             label === "XP" ? (
               // o XP abre a explicação de como ele é ganho
@@ -445,7 +448,9 @@ function Perfil() {
               >
                 <Info className="absolute top-2 right-2 size-3.5 text-muted-foreground" />
                 <p className="text-xl font-extrabold text-foreground">{valor}</p>
-                <p className="text-[11px] font-medium text-muted-foreground">XP · como ganhar</p>
+                <p className="text-[11px] font-medium text-muted-foreground">
+                  {tr("XP · como ganhar")}
+                </p>
               </button>
             ) : (
               <div
@@ -469,18 +474,20 @@ function Perfil() {
             <span className="font-bold text-foreground">
               {seguidores.data?.seguidores ?? 0}
             </span>{" "}
-            seguidores
+            {tr("seguidores")}
           </Link>
           <Link to="/rede" search={{ aba: "seguindo" }} className="text-sm text-muted-foreground">
             <span className="font-bold text-foreground">{seguidores.data?.seguindo ?? 0}</span>{" "}
-            seguindo
+            {tr("seguindo")}
           </Link>
         </section>
 
         {!overallLiberado(perfil.avaliacoes_recebidas) && (
           <p className="rounded-2xl bg-mint-soft p-4 text-xs font-medium text-primary">
-            Faltam {avaliacoesFaltando(perfil.avaliacoes_recebidas)} avaliações pós-pelada para
-            liberar seu overall e sua cartinha.
+            {tr(
+              "Faltam {{avaliacoes_recebidas}} avaliações pós-pelada para liberar seu overall e sua cartinha.",
+              { avaliacoes_recebidas: avaliacoesFaltando(perfil.avaliacoes_recebidas) },
+            )}
           </p>
         )}
 
@@ -511,10 +518,10 @@ function Perfil() {
 
         <section className="space-y-3 rounded-2xl bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="flex items-center justify-between">
-            <h2 className="text-sm font-bold text-foreground">Informações</h2>
+            <h2 className="text-sm font-bold text-foreground">{tr("Informações")}</h2>
             {!editando && (
               <Button variant="outline" size="sm" onClick={() => setEditando(true)}>
-                <Pencil className="size-3.5" /> Editar
+                <Pencil className="size-3.5" /> {tr("Editar")}
               </Button>
             )}
           </div>
@@ -522,15 +529,15 @@ function Perfil() {
           {!editando ? (
             <dl className="divide-y divide-border text-sm">
               {[
-                ["Nome", perfil.nome_exibicao],
-                ["Nick", perfil.handle ? `@${perfil.handle}` : "sem nick"],
-                ["Cidade", perfil.cidade ?? "não informada"],
-                ["Posição", perfil.posicao_preferida ?? "não informada"],
+                [tr("Nome"), perfil.nome_exibicao],
+                [tr("Nick"), perfil.handle ? `@${perfil.handle}` : tr("sem nick")],
+                [tr("Cidade"), perfil.cidade ?? tr("não informada")],
+                [tr("Posição"), perfil.posicao_preferida ?? tr("não informada")],
                 [
-                  "Celular",
-                  celularSalvo.data ? formatarCelular(celularSalvo.data) : "não informado",
+                  tr("Celular"),
+                  celularSalvo.data ? mostrarCelular(celularSalvo.data) : tr("não informado"),
                 ],
-                ["Bio", perfil.bio ?? "—"],
+                [tr("Bio"), perfil.bio ?? "—"],
               ].map(([rotulo, valor]) => (
                 <div key={rotulo} className="flex gap-3 py-2">
                   <dt className="w-16 shrink-0 text-muted-foreground">{rotulo}</dt>
@@ -543,11 +550,11 @@ function Perfil() {
           ) : (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="nome">Nome de exibição</Label>
+                <Label htmlFor="nome">{tr("Nome de exibição")}</Label>
                 <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="nick">Nick</Label>
+                <Label htmlFor="nick">{tr("Nick")}</Label>
                 <div className="relative">
                   <span className="absolute top-1/2 left-3 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
                     @
@@ -573,12 +580,9 @@ function Perfil() {
                   {avisoDoNick}
                 </p>
               </div>
+              <CampoCidade value={cidade || null} onMudar={setCidade} />
               <div className="space-y-1.5">
-                <Label>Cidade</Label>
-                <CidadeCombobox value={cidade || null} onChange={setCidade} />
-              </div>
-              <div className="space-y-1.5">
-                <Label>Posição preferida</Label>
+                <Label>{tr("Posição preferida")}</Label>
                 <div className="flex flex-wrap gap-2">
                   {POSICOES.map((p) => (
                     <button
@@ -591,22 +595,26 @@ function Perfil() {
                           : "rounded-full bg-muted px-3 py-1.5 text-xs font-semibold text-muted-foreground"
                       }
                     >
-                      {p}
+                      {siglaDaPosicao(p)}
                     </button>
                   ))}
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="bio">Bio</Label>
+                <Label htmlFor="bio">{tr("Bio")}</Label>
                 <Textarea
                   id="bio"
                   value={bio}
                   maxLength={160}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Joga onde? Qual seu estilo?"
+                  placeholder={tr("Joga onde? Qual seu estilo?")}
                 />
               </div>
-              <CampoCelular value={celular} onChange={setCelular} />
+              <CampoCelular
+                value={celular}
+                onChange={setCelular}
+                paisPadrao={paisDaCidade(cidade).codigo}
+              />
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -614,7 +622,7 @@ function Perfil() {
                   disabled={salvando}
                   onClick={cancelarEdicao}
                 >
-                  Cancelar
+                  {tr("Cancelar")}
                 </Button>
                 <Button
                   onClick={salvar}
@@ -629,7 +637,7 @@ function Perfil() {
                   }
                   className="flex-1"
                 >
-                  {salvando ? "Salvando..." : "Salvar"}
+                  {salvando ? tr("Salvando...") : tr("Salvar")}
                 </Button>
               </div>
             </>
@@ -644,11 +652,13 @@ function Perfil() {
             void navigate({ to: "/" });
           }}
         >
-          <GraduationCap className="mr-2 size-4" /> Rever tutorial
+          <GraduationCap className="mr-2 size-4" /> {tr("Rever tutorial")}
         </Button>
 
+        <SeletorDeIdioma />
+
         <Button asChild variant="secondary" className="w-full">
-          <Link to="/">Voltar ao feed</Link>
+          <Link to="/">{tr("Voltar ao feed")}</Link>
         </Button>
 
         {userId && <ExcluirConta userId={userId} />}
@@ -695,7 +705,7 @@ function Perfil() {
       {conquista && tier && !perfil.tier_pendente && (
         <div
           role="dialog"
-          aria-label={`Você subiu pra ${tier.nome}`}
+          aria-label={tr("Você subiu pra {{nome}}", { nome: tr(tier.nome) })}
           className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 overflow-hidden bg-black/90 px-6 pt-6 pb-8"
         >
           {/* clarão na cor do tier, atrás da carta */}
@@ -732,10 +742,10 @@ function Perfil() {
           )}
           <div className="animate-surgir relative text-center" style={{ animationDelay: "900ms" }}>
             <p className="text-xs font-bold tracking-[0.2em] text-white/60 uppercase">
-              Novo tier desbloqueado
+              {tr("Novo tier desbloqueado")}
             </p>
             <p className="mt-1 text-3xl font-black text-white">
-              Você agora é <span className={tier.textClass}>{tier.nome}</span>
+              {tr("Você agora é")} <span className={tier.textClass}>{tr(tier.nome)}</span>
             </p>
           </div>
           <div className="animate-carta-sobe relative w-full max-w-[min(280px,38dvh)]">
@@ -757,7 +767,7 @@ function Perfil() {
             style={{ animationDelay: "1300ms" }}
           >
             <Button className="w-full" onClick={() => setCompartilhandoConquista(true)}>
-              <Share2 className="mr-2 size-4" /> Compartilhar conquista
+              <Share2 className="mr-2 size-4" /> {tr("Compartilhar conquista")}
             </Button>
             <Button
               variant="ghost"
@@ -772,7 +782,7 @@ function Perfil() {
 
       {conquista && compartilhandoConquista && (
         <FolhaCartao
-          titulo="Sua conquista"
+          titulo={tr("Sua conquista")}
           dados={{ ...dadosDoCartao, conquista }}
           noGoating={
             userId

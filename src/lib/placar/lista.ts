@@ -1,3 +1,5 @@
+import { tr } from "@/lib/idioma";
+
 /** Leitura da lista colada do WhatsApp: nomes soltos ou já separados por time. */
 
 export type TimeDaLista = { nome: string; jogadores: string[] };
@@ -25,16 +27,19 @@ function limparNome(bruto: string) {
 
 function ehCabecalhoDeTime(linha: string) {
   const semMarcador = linha.replace(EMOJI, "").replace(/^[^\p{L}\p{N}]+/u, "");
-  return /^(time|equipe|colete|sem colete|team|lado)\b/i.test(semMarcador);
+  return /^(time|equipe|equipo|colete|sem colete|team|lado|bibs|no bibs|pecheras?|sin pecheras?)\b/i.test(
+    semMarcador,
+  );
 }
 
 /** Linhas que claramente não são jogador: data, horário, valor, local, títulos. */
 function ehRuido(linha: string, nome: string) {
   if (!nome || nome.length > 40) return true;
   if (!/\p{L}/u.test(nome)) return true;
-  if (/\d{1,2}[:h]\d{2}|\d{1,2}\/\d{1,2}|r\$|pix\b|https?:/i.test(linha)) return true;
+  if (/\d{1,2}[:h]\d{2}|\d{1,2}\/\d{1,2}|\d\s?[ap]m\b|[$€£]\s?\d|r\$|pix\b|https?:/i.test(linha))
+    return true;
   if (
-    /^(lista|confirmados?|presen[cç]a|reservas?|espera|goleiros?|local|data|hor[aá]rio|valor|pelada|fut|futebol|racha|rach[aã]o)\b/i.test(
+    /^(lista|confirmados?|presen[cç]a|reservas?|espera|goleiros?|local|data|hor[aá]rio|valor|pelada|fut|futebol|racha|rach[aã]o|list|confirmed|subs|waiting|goalkeepers?|keepers|venue|location|date|kick-?off|match|football|soccer|suplentes|arqueros?|porteros?|lugar|fecha|hora|cancha|precio|partido|f[uú]tbol)\b/i.test(
       nome,
     )
   ) {
@@ -75,7 +80,10 @@ export function lerLista(texto: string): ListaLida {
     if (!linha) continue;
     if (ehCabecalhoDeTime(linha)) {
       const [cabeca = "", ...resto] = linha.split(":");
-      atual = { nome: limparNome(cabeca) || `Time ${times.length + 1}`, jogadores: [] };
+      atual = {
+        nome: limparNome(cabeca) || tr("Time {{n}}", { n: times.length + 1 }),
+        jogadores: [],
+      };
       times.push(atual);
       // "Time 1: João, Pedro" — jogadores na mesma linha do cabeçalho
       for (const parte of resto.join(":").split(/[,;]/)) adicionar(parte, parte);

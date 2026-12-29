@@ -9,6 +9,8 @@ import { TierBadge } from "@/components/goating/tier-badge";
 import { PosicaoBadge } from "@/components/goating/posicao-badge";
 import { SeloPremium } from "@/components/goating/selo-premium";
 import { ehPremium } from "@/lib/premium";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
 
 export type JogadorResumo = {
   id: string;
@@ -72,13 +74,13 @@ export function JogadorItem({
   // (onde joga vai no selo ao lado do nome)
   const detalhes = [
     // no ranking por cartinha o XP é o desempate: fica à vista
-    comXp ? `${jogador.xp.toLocaleString("pt-BR")} XP` : null,
+    comXp ? tr("{{xp}} XP", { xp: jogador.xp.toLocaleString(localeAtual()) }) : null,
     // no ranking por overall a quantidade de notas explica a posição
     comNotas
-      ? `${jogador.avaliacoes_recebidas} ${jogador.avaliacoes_recebidas === 1 ? "nota" : "notas"}`
+      ? `${jogador.avaliacoes_recebidas} ${jogador.avaliacoes_recebidas === 1 ? tr("nota") : tr("notas")}`
       : null,
-    `${jogador.peladas_jogadas} ${jogador.peladas_jogadas === 1 ? "pelada" : "peladas"}`,
-    jogador.vezes_mvp ? `${jogador.vezes_mvp} MVP` : null,
+    `${jogador.peladas_jogadas} ${jogador.peladas_jogadas === 1 ? tr("pelada") : tr("peladas")}`,
+    jogador.vezes_mvp ? tr("{{vezes_mvp}} MVP", { vezes_mvp: jogador.vezes_mvp }) : null,
   ].filter(Boolean);
 
   return (
@@ -137,7 +139,7 @@ export function JogadorItem({
           <span className="block truncate text-xs text-muted-foreground">
             {[jogador.handle ? `@${jogador.handle}` : null, jogador.cidade]
               .filter(Boolean)
-              .join(" · ") || "Cidade não informada"}
+              .join(" · ") || tr("Cidade não informada")}
           </span>
           <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-foreground/70">
             <span className="truncate">{detalhes.join(" · ")}</span>
@@ -148,7 +150,7 @@ export function JogadorItem({
                   <span
                     role="button"
                     tabIndex={0}
-                    aria-label="Por que poucas notas?"
+                    aria-label={tr("Por que poucas notas?")}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -162,7 +164,7 @@ export function JogadorItem({
                     }}
                     className="shrink-0 rounded-full bg-amber-100 px-1.5 py-px text-[9px] font-extrabold text-amber-800 uppercase active:scale-95"
                   >
-                    Poucas notas ⓘ
+                    {tr("Poucas notas ⓘ")}
                   </span>
                 </PopoverTrigger>
                 <PopoverContent
@@ -171,15 +173,21 @@ export function JogadorItem({
                   // o conteúdo é portal, mas o clique ainda subiria pro link da linha
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <p className="font-extrabold text-foreground">Por que essa posição?</p>
+                  <p className="font-extrabold text-foreground">{tr("Por que essa posição?")}</p>
                   <p className="text-muted-foreground">
-                    {jogador.nome_exibicao.split(" ")[0]} tem {jogador.avaliacoes_recebidas}{" "}
-                    {jogador.avaliacoes_recebidas === 1 ? "nota" : "notas"} até agora. Com poucas
-                    notas, a posição no ranking fica perto da média do app, pra quem foi bem num dia
-                    só não passar na frente de quem mantém a nota há muitas peladas.
+                    {tr(
+                      "{{nome_exibicao}} tem {{avaliacoes_recebidas}} {{nota}} até agora. Com poucas notas, a posição no ranking fica perto da média do app, pra quem foi bem num dia só não passar na frente de quem mantém a nota há muitas peladas.",
+                      {
+                        nome_exibicao: jogador.nome_exibicao.split(" ")[0],
+                        avaliacoes_recebidas: jogador.avaliacoes_recebidas,
+                        nota: jogador.avaliacoes_recebidas === 1 ? tr("nota") : tr("notas"),
+                      },
+                    )}
                   </p>
                   <p className="text-muted-foreground">
-                    A cada pelada avaliada, pesa mais a nota real. A nota da carta é sempre a real.
+                    {tr(
+                      "A cada pelada avaliada, pesa mais a nota real. A nota da carta é sempre a real.",
+                    )}
                   </p>
                 </PopoverContent>
               </Popover>
@@ -193,7 +201,7 @@ export function JogadorItem({
             <>
               <TierBadge tier={cartinha} overall={overall} size={42} />
               <span className="mt-0.5 text-[9px] font-extrabold text-muted-foreground uppercase">
-                {tier?.nome ?? "overall"}
+                {tr(tier?.nome ?? "overall")}
               </span>
             </>
           ) : (
@@ -202,7 +210,7 @@ export function JogadorItem({
                 —
               </span>
               <span className="mt-0.5 text-[9px] font-bold text-muted-foreground uppercase">
-                sem nota
+                {tr("sem nota")}
               </span>
             </>
           )}
@@ -216,8 +224,8 @@ export function JogadorItem({
           onClick={onAlternarSeguir}
           aria-label={
             seguindo
-              ? `Deixar de seguir ${jogador.nome_exibicao}`
-              : `Seguir ${jogador.nome_exibicao}`
+              ? tr("Deixar de seguir {{nome_exibicao}}", { nome_exibicao: jogador.nome_exibicao })
+              : tr("Seguir {{nome_exibicao}}", { nome_exibicao: jogador.nome_exibicao })
           }
           className={cn(
             "flex size-9 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-50",

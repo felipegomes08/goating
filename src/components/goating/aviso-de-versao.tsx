@@ -4,6 +4,7 @@ import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { noApp } from "@/lib/nativo";
+import { tr } from "@/lib/idioma";
 
 /** Onde atualizar: abre direto o app da loja (o WebView passa esses links pro sistema). */
 const LOJA = {
@@ -88,24 +89,27 @@ export function AvisoDeVersao() {
     <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/50">
       <div
         role="dialog"
-        aria-label="Nova versão disponível"
+        aria-label={tr("Nova versão disponível")}
         className="w-full max-w-[480px] space-y-3 rounded-t-3xl bg-card p-5 pb-[max(var(--sa-bottom),1.5rem)] text-center"
       >
         <span className="mx-auto flex size-14 items-center justify-center rounded-full bg-mint-soft">
           <Download className="size-6 text-primary" />
         </span>
-        <h2 className="text-lg font-extrabold text-foreground">Nova versão disponível</h2>
+        <h2 className="text-lg font-extrabold text-foreground">{tr("Nova versão disponível")}</h2>
         <p className="text-sm text-muted-foreground">
           {aviso.obrigatoria
-            ? "Essa versão do Goating parou de funcionar. Atualiza pra continuar usando."
-            : `O Goating ${aviso.nova} já está na ${plataforma === "ios" ? "App Store" : "Google Play"}, com correções e novidades.`}
+            ? tr("Essa versão do Goating parou de funcionar. Atualiza pra continuar usando.")
+            : tr("O Goating {{nova}} já está na {{app}}, com correções e novidades.", {
+                nova: aviso.nova,
+                app: plataforma === "ios" ? "App Store" : "Google Play",
+              })}
         </p>
         <Button className="w-full" onClick={() => (window.location.href = LOJA[plataforma])}>
-          Atualizar agora
+          {tr("Atualizar agora")}
         </Button>
         {!aviso.obrigatoria && (
           <Button variant="ghost" className="w-full" onClick={depois}>
-            Depois
+            {tr("Depois")}
           </Button>
         )}
       </div>

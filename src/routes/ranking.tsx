@@ -25,6 +25,9 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { MIN_AVALIACOES, TIERS, avaliacoesFaltando, tierPorNome } from "@/lib/tiers";
 import { cn } from "@/lib/utils";
+import { localeAtual } from "@/lib/formato";
+import { tr } from "@/lib/idioma";
+import { siglaDaPosicao } from "@/lib/atributos";
 
 type Aba = "cidade" | "seguindo" | "geral" | "turma";
 /** cartinha = tier, depois XP (o padrão); overall = só a nota, pra ver quem joga mais */
@@ -77,7 +80,7 @@ export const Route = createFileRoute("/ranking")({
   }),
   head: () => ({
     meta: [
-      { title: "Ranking · Goating" },
+      { title: tr("Ranking · Goating") },
       {
         name: "description",
         content:
@@ -272,7 +275,9 @@ function Ranking() {
       return novo;
     });
     if (error) {
-      toast.error(jaSegue ? "Não deu pra deixar de seguir agora." : "Não deu pra seguir agora.");
+      toast.error(
+        jaSegue ? tr("Não deu pra deixar de seguir agora.") : tr("Não deu pra seguir agora."),
+      );
       return;
     }
     await Promise.all([
@@ -333,16 +338,16 @@ function Ranking() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-background">
-      <TituloGrande titulo="Ranking">
+      <TituloGrande titulo={tr("Ranking")}>
         {!naTurma && (
           <div className="relative">
             <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-primary-foreground/55" />
             <Input
               value={termo}
               onChange={(e) => setTermo(e.target.value)}
-              placeholder="Buscar jogador pelo nome ou @nick"
+              placeholder={tr("Buscar jogador pelo nome ou @nick")}
               className={CAMPO_NO_VERDE}
-              aria-label="Buscar por nome de exibição"
+              aria-label={tr("Buscar por nome de exibição")}
             />
           </div>
         )}
@@ -351,10 +356,10 @@ function Ranking() {
           <Segmentos colunas={4}>
             {(
               [
-                ["cidade", "Cidade"],
-                ["seguindo", "Seguindo"],
-                ["geral", "Geral"],
-                ["turma", "Turma"],
+                ["cidade", tr("Cidade")],
+                ["seguindo", tr("Seguindo")],
+                ["geral", tr("Geral")],
+                ["turma", tr("Turma")],
               ] as const
             ).map(([a, rotulo]) => (
               <Link
@@ -389,13 +394,16 @@ function Ranking() {
             {aba === "cidade" && cidade && !buscando && (
               <div className="flex items-center justify-between gap-3 px-1">
                 <p className="min-w-0 truncate text-xs font-semibold text-muted-foreground">
-                  {vendoTurmas ? "Turmas" : "Jogadores"} de {cidade}
+                  {tr("{{turmas}} de {{cidade}}", {
+                    turmas: vendoTurmas ? tr("Turmas") : tr("Jogadores"),
+                    cidade,
+                  })}
                 </p>
                 <div className="flex shrink-0 gap-1 rounded-full bg-secondary p-0.5">
                   {(
                     [
-                      [undefined, "Jogadores"],
-                      ["turmas", "Turmas"],
+                      [undefined, tr("Jogadores")],
+                      ["turmas", tr("Turmas")],
                     ] as const
                   ).map(([valor, rotulo]) => (
                     <Link
@@ -440,13 +448,17 @@ function Ranking() {
                 )}
                 {!buscando && !liberado && (
                   <p className="rounded-2xl bg-mint-soft p-3 text-xs font-medium text-primary">
-                    Faltam {avaliacoesFaltando(perfil?.avaliacoes_recebidas ?? 0)} avaliações
-                    pós-pelada pra você aparecer no ranking.
+                    {tr(
+                      "Faltam {{avaliacoes_recebidas}} avaliações pós-pelada pra você aparecer no ranking.",
+                      {
+                        avaliacoes_recebidas: avaliacoesFaltando(perfil?.avaliacoes_recebidas ?? 0),
+                      },
+                    )}
                   </p>
                 )}
                 {!buscando && liberado && !euApareco && aba === "cidade" && !cidade && (
                   <p className="rounded-2xl bg-mint-soft p-3 text-xs font-medium text-primary">
-                    Complete sua cidade no perfil pra ver seu ranking local.
+                    {tr("Complete sua cidade no perfil pra ver seu ranking local.")}
                   </p>
                 )}
 
@@ -460,16 +472,18 @@ function Ranking() {
                   <div className="space-y-3 pt-10 text-center">
                     <p className="text-sm text-muted-foreground">
                       {buscando
-                        ? "Nenhum jogador encontrado com esse nome."
+                        ? tr("Nenhum jogador encontrado com esse nome.")
                         : filtrando
-                          ? `Ninguém no ranking com a posição ${posicoes.join(", ")} por aqui ainda.`
+                          ? tr("Ninguém no ranking com a posição {{posicoes}} por aqui ainda.", {
+                              posicoes: posicoes.map(siglaDaPosicao).join(", "),
+                            })
                           : aba === "seguindo"
-                            ? "Ninguém que você segue tem ranking ainda."
-                            : "Ainda não tem ninguém no ranking por aqui."}
+                            ? tr("Ninguém que você segue tem ranking ainda.")
+                            : tr("Ainda não tem ninguém no ranking por aqui.")}
                     </p>
                     {!buscando && aba === "seguindo" && (
                       <p className="text-xs text-muted-foreground">
-                        Busca pelo nome de um jogador aí em cima pra começar a seguir.
+                        {tr("Busca pelo nome de um jogador aí em cima pra começar a seguir.")}
                       </p>
                     )}
                   </div>
@@ -496,16 +510,18 @@ function Ranking() {
                             <div className="absolute inset-0 flex items-center justify-center">
                               <button
                                 type="button"
-                                onClick={() => setConvite("Ranking completo")}
+                                onClick={() => setConvite(tr("Ranking completo"))}
                                 className="flex flex-col items-center gap-1 rounded-2xl bg-card/95 px-5 py-4 text-center shadow-[var(--shadow-card)]"
                               >
                                 <Lock className="size-5 text-tier-ouro" />
                                 <span className="text-sm font-extrabold text-foreground">
-                                  Ver ranking completo
+                                  {tr("Ver ranking completo")}
                                 </span>
                                 <span className="text-xs text-muted-foreground">
-                                  {resto.length} {resto.length === 1 ? "jogador" : "jogadores"}{" "}
-                                  depois do top 3 · Premium
+                                  {tr("{{resto}} {{jogador}} depois do top 3 · Premium", {
+                                    resto: resto.length,
+                                    jogador: resto.length === 1 ? tr("jogador") : tr("jogadores"),
+                                  })}
                                 </span>
                               </button>
                             </div>
@@ -523,7 +539,9 @@ function Ranking() {
                   jogadores.length === 1 &&
                   jogadores[0]?.id === userId && (
                     <p className="pt-2 text-center text-xs text-muted-foreground">
-                      Busca pelo nome de um jogador aí em cima pra seguir e se comparar com ele.
+                      {tr(
+                        "Busca pelo nome de um jogador aí em cima pra seguir e se comparar com ele.",
+                      )}
                     </p>
                   )}
 
@@ -533,14 +551,17 @@ function Ranking() {
                       <span className="text-2xl font-black tabular-nums">{minhaPosicao}º</span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm font-bold">
-                          Você está em {minhaPosicao}º
+                          {tr("Você está em {{minhaPosicao}}º", { minhaPosicao })}
                         </span>
                         {porOverall || filtrando ? (
                           // a foto semanal é do ranking completo por cartinha: aqui não tem subiu/caiu
                           <span className="block truncate text-xs text-mint">
                             {filtrando
-                              ? `Entre ${posicoes.join(", ")}${porOverall ? ", por overall" : ""}`
-                              : "No ranking por overall"}
+                              ? tr("Entre {{posicoes}}{{por}}", {
+                                  posicoes: posicoes.map(siglaDaPosicao).join(", "),
+                                  por: porOverall ? tr(", por overall") : "",
+                                })
+                              : tr("No ranking por overall")}
                           </span>
                         ) : premium ? (
                           <span className="block truncate text-xs text-mint">
@@ -551,10 +572,10 @@ function Ranking() {
                                 .filter((p): p is number => p != null);
                               const texto =
                                 v == null || v === 0
-                                  ? "Mesma posição da semana passada"
+                                  ? tr("Mesma posição da semana passada")
                                   : v > 0
-                                    ? `Subiu ${v} desde a semana passada`
-                                    : `Caiu ${-v} desde a semana passada`;
+                                    ? tr("Subiu {{v}} desde a semana passada", { v })
+                                    : tr("Caiu {{valor}} desde a semana passada", { valor: -v });
                               return semanas.length > 1
                                 ? `${texto} · ${semanas.map((p) => `${p}º`).join(" → ")}`
                                 : texto;
@@ -563,11 +584,11 @@ function Ranking() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => setConvite("Subiu ou caiu")}
+                            onClick={() => setConvite(tr("Subiu ou caiu"))}
                             className="flex items-center gap-1 text-xs text-mint"
                           >
-                            <Lock className="size-3 text-tier-ouro" /> Veja se subiu ou caiu na
-                            semana
+                            <Lock className="size-3 text-tier-ouro" />{" "}
+                            {tr("Veja se subiu ou caiu na semana")}
                           </button>
                         )}
                       </span>
@@ -611,12 +632,12 @@ function OrdemDoRanking({
   return (
     <div className="space-y-2 rounded-2xl bg-card p-3 shadow-[var(--shadow-card)]">
       <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-muted-foreground">Ordenar por</span>
+        <span className="text-xs font-semibold text-muted-foreground">{tr("Ordenar por")}</span>
         <div className="flex flex-1 gap-1 rounded-full bg-secondary p-0.5">
           {(
             [
-              ["cartinha", "Cartinha"],
-              ["overall", "Overall"],
+              ["cartinha", tr("Cartinha")],
+              ["overall", tr("Overall")],
             ] as const
           ).map(([valor, rotulo]) => (
             <button
@@ -638,7 +659,9 @@ function OrdemDoRanking({
       </div>
       {/* filtro por posição: dá pra escolher mais de uma (ex.: só goleiros, ou zagueiros e laterais) */}
       <div className="flex items-center gap-2">
-        <span className="shrink-0 text-xs font-semibold text-muted-foreground">Posição</span>
+        <span className="shrink-0 text-xs font-semibold text-muted-foreground">
+          {tr("Posição")}
+        </span>
         <div className="-mr-1 flex flex-1 gap-1 overflow-x-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <button
             type="button"
@@ -651,14 +674,14 @@ function OrdemDoRanking({
                 : "bg-secondary text-muted-foreground",
             )}
           >
-            Todas
+            {tr("Todas")}
           </button>
           {POSICOES_DO_FILTRO.map(([sigla, nome]) => (
             <button
               key={sigla}
               type="button"
-              title={nome}
-              aria-label={nome}
+              title={tr(nome)}
+              aria-label={tr(nome)}
               aria-pressed={posicoes.includes(sigla)}
               onClick={() => alternar(sigla)}
               className={cn(
@@ -668,46 +691,51 @@ function OrdemDoRanking({
                   : "bg-secondary text-muted-foreground",
               )}
             >
-              {sigla}
+              {siglaDaPosicao(sigla)}
             </button>
           ))}
         </div>
       </div>
       <p className="text-[11px] leading-snug text-muted-foreground">
         {ordem === "cartinha"
-          ? "A cartinha sobe com overall e XP juntos: jogando e sendo avaliado. Por isso um 90 com pouco XP pode ficar atrás de um 70 que já subiu de cartinha. Mesma cartinha: mais XP na frente."
-          : "Pela nota (overall), da maior pra menor, pesando quantas notas a pessoa já recebeu: quem foi bem em poucas peladas (etiqueta “poucas notas”) fica perto da média até jogar mais. A nota na carta é sempre a real."}
+          ? tr(
+              "A cartinha sobe com overall e XP juntos: jogando e sendo avaliado. Por isso um 90 com pouco XP pode ficar atrás de um 70 que já subiu de cartinha. Mesma cartinha: mais XP na frente.",
+            )
+          : tr(
+              "Pela nota (overall), da maior pra menor, pesando quantas notas a pessoa já recebeu: quem foi bem em poucas peladas (etiqueta “poucas notas”) fica perto da média até jogar mais. A nota na carta é sempre a real.",
+            )}
       </p>
       {ordem === "cartinha" && (
         <details>
           <summary className="cursor-pointer list-none text-[11px] font-bold text-primary [&::-webkit-details-marker]:hidden">
-            Como a cartinha sobe?
+            {tr("Como a cartinha sobe?")}
           </summary>
           <table className="mt-2 w-full text-[11px]">
             <thead>
               <tr className="text-muted-foreground">
-                <th className="py-1 text-left font-semibold">Cartinha</th>
-                <th className="py-1 text-center font-semibold">Overall</th>
+                <th className="py-1 text-left font-semibold">{tr("Cartinha")}</th>
+                <th className="py-1 text-center font-semibold">{tr("Overall")}</th>
                 <th className="py-1 text-right font-semibold">XP</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {TIERS.map((t) => (
                 <tr key={t.nome}>
-                  <td className="py-1 font-bold text-foreground">{t.nome}</td>
+                  <td className="py-1 font-bold text-foreground">{tr(t.nome)}</td>
                   <td className="py-1 text-center tabular-nums">
                     {t.overallMinimo > 0 ? `${t.overallMinimo}+` : "–"}
                   </td>
                   <td className="py-1 text-right tabular-nums">
-                    {t.xpMinimo > 0 ? `${t.xpMinimo.toLocaleString("pt-BR")}+` : "–"}
+                    {t.xpMinimo > 0 ? `${t.xpMinimo.toLocaleString(localeAtual())}+` : "–"}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
           <p className="mt-1 text-[10px] text-muted-foreground">
-            XP vem de cada pelada jogada, das notas recebidas e de ser MVP. Precisa dos dois:
-            overall e XP.
+            {tr(
+              "XP vem de cada pelada jogada, das notas recebidas e de ser MVP. Precisa dos dois: overall e XP.",
+            )}
           </p>
         </details>
       )}

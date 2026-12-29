@@ -8,6 +8,7 @@ import { FolhaPremium } from "@/components/goating/cadeado";
 import { CAPAS, type CapaId } from "@/lib/capas";
 import { MOLDURAS, type MolduraId } from "@/lib/molduras";
 import { cn } from "@/lib/utils";
+import { tr } from "@/lib/idioma";
 
 export type Previa = { moldura: MolduraId | null; capa: CapaId | null };
 
@@ -41,7 +42,7 @@ export function FolhaPersonalizar({
     if (!premium) return;
     const { error } = await supabase.from("profiles").update(mudanca).eq("id", userId);
     if (error) {
-      toast.error("Não deu pra salvar agora.");
+      toast.error(tr("Não deu pra salvar agora."));
       onPrevia(atual);
       return;
     }
@@ -65,24 +66,26 @@ export function FolhaPersonalizar({
     >
       <div
         role="dialog"
-        aria-label="Personalizar carta"
+        aria-label={tr("Personalizar carta")}
         className="w-full max-w-[480px] space-y-4 rounded-t-3xl bg-card p-4 pb-[max(var(--sa-bottom),1.5rem)]"
       >
         <div className="flex items-center gap-2">
           <Crown className="size-5 fill-tier-ouro text-tier-ouro" />
-          <h2 className="flex-1 text-lg font-extrabold text-foreground">Personalizar carta</h2>
+          <h2 className="flex-1 text-lg font-extrabold text-foreground">
+            {tr("Personalizar carta")}
+          </h2>
           {!premium && <Lock className="size-4 text-tier-ouro" />}
         </div>
 
         {!premium && (
           <p className="rounded-xl bg-tier-ouro/15 px-3 py-2 text-xs text-foreground">
-            Toque pra experimentar. Molduras e capas são do Premium.
+            {tr("Toque pra experimentar. Molduras e capas são do Premium.")}
           </p>
         )}
 
         <section className="space-y-2">
           <h3 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Moldura
+            {tr("Moldura")}
           </h3>
           <div className="grid grid-cols-6 gap-1">
             <button
@@ -93,7 +96,7 @@ export function FolhaPersonalizar({
               <span className="flex size-10 items-center justify-center rounded-full bg-secondary">
                 <Ban className="size-4 text-muted-foreground" />
               </span>
-              Nenhuma
+              {tr("Nenhuma")}
             </button>
             {MOLDURAS.map((m) => (
               <button
@@ -114,7 +117,7 @@ export function FolhaPersonalizar({
                 >
                   {marca(previa.moldura === m.id)}
                 </span>
-                {m.nome}
+                {tr(m.nome)}
               </button>
             ))}
           </div>
@@ -122,7 +125,7 @@ export function FolhaPersonalizar({
 
         <section className="space-y-2">
           <h3 className="text-xs font-bold tracking-wide text-muted-foreground uppercase">
-            Capa do perfil
+            {tr("Capa do perfil")}
           </h3>
           <div className="grid grid-cols-6 gap-1">
             <button
@@ -133,7 +136,7 @@ export function FolhaPersonalizar({
               <span className="flex size-10 items-center justify-center rounded-xl bg-primary">
                 <Ban className="size-4 text-mint/60" />
               </span>
-              Padrão
+              {tr("Padrão")}
             </button>
             {CAPAS.map((c) => (
               <button
@@ -145,7 +148,7 @@ export function FolhaPersonalizar({
                 <span className="relative size-10 rounded-xl" style={{ background: c.fundo }}>
                   {marca(previa.capa === c.id)}
                 </span>
-                {c.nome}
+                {tr(c.nome)}
               </button>
             ))}
           </div>
@@ -153,7 +156,7 @@ export function FolhaPersonalizar({
 
         {premium ? (
           <Button className="w-full" onClick={onFechar}>
-            Pronto
+            {tr("Pronto")}
           </Button>
         ) : (
           <div className="flex gap-2">
@@ -165,16 +168,16 @@ export function FolhaPersonalizar({
                 onFechar();
               }}
             >
-              Fechar
+              {tr("Fechar")}
             </Button>
             <Button className="flex-1" onClick={() => setConvite(true)}>
-              Quero essa
+              {tr("Quero essa")}
             </Button>
           </div>
         )}
       </div>
       {convite && (
-        <FolhaPremium recurso="Personalizar a carta" onFechar={() => setConvite(false)} />
+        <FolhaPremium recurso={tr("Personalizar a carta")} onFechar={() => setConvite(false)} />
       )}
     </div>
   );

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 import { useNotificacoes } from "@/hooks/use-notificacoes";
+import { tr } from "@/lib/idioma";
 
 /** Sino do topo: abre as notificações e mostra quantas ainda não foram lidas. */
 export function Sino() {
@@ -10,7 +11,9 @@ export function Sino() {
   return (
     <Link
       to="/notificacoes"
-      aria-label={naoLidas ? `Notificações: ${naoLidas} novas` : "Notificações"}
+      aria-label={
+        naoLidas ? tr("Notificações: {{naoLidas}} novas", { naoLidas }) : tr("Notificações")
+      }
       className="relative flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-primary-foreground active:opacity-60"
     >
       <Bell className="size-[18px]" />

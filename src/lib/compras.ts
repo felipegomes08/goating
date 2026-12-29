@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import type { PurchasesPackage } from "@revenuecat/purchases-capacitor";
 import { abrirForaDoApp, noApp } from "@/lib/nativo";
+import { tr } from "@/lib/idioma";
 
 /**
  * Premium comprado dentro do app, pela Google Play ou pela App Store, através do RevenueCat.
@@ -29,7 +30,7 @@ let contaConfigurada: string | null = null;
 /** Falha se a promessa não terminar em `ms` milissegundos. */
 function comLimiteDeTempo<T>(promessa: Promise<T>, ms: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
-    const id = setTimeout(() => reject(new Error("A loja demorou demais pra responder.")), ms);
+    const id = setTimeout(() => reject(new Error(tr("A loja demorou demais pra responder."))), ms);
     promessa.then(
       (valor) => {
         clearTimeout(id);

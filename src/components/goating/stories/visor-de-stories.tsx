@@ -6,6 +6,7 @@ import {
 } from "@/lib/placar/cartao-destaque";
 import { VisorDeArtes, type TelaDoVisor } from "@/components/goating/stories/visor-de-artes";
 import { PublicarNoGoating } from "@/components/goating/feed/publicar-no-goating";
+import { tr } from "@/lib/idioma";
 
 /**
  * As artes de um grupo de destaques da turma (capa + uma por categoria) no visor dos stories.
@@ -28,7 +29,7 @@ export function VisorDeStories({
   const base = { tipo: grupo.tipo, titulo: grupo.titulo, turma };
   const telas: TelaDoVisor[] = [
     {
-      nome: "Destaques",
+      nome: tr("Destaques"),
       arquivo: "goating-destaques.png",
       gerar: () =>
         gerarCapaDosDestaques({
@@ -41,7 +42,7 @@ export function VisorDeStories({
         }),
     },
     ...grupo.itens.map((item) => ({
-      nome: categoriaDeDestaque(item.categoria).nome,
+      nome: tr(categoriaDeDestaque(item.categoria).nome),
       arquivo: `goating-${item.categoria}.png`,
       gerar: () =>
         gerarDestaque({

@@ -8,12 +8,13 @@ import { GoatingLogo } from "@/components/goating/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { tr } from "@/lib/idioma";
 
 export const Route = createFileRoute("/redefinir-senha")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Redefinir senha · Goating" },
+      { title: tr("Redefinir senha · Goating") },
       { name: "description", content: "Crie uma nova senha para sua conta no Goating." },
     ],
   }),
@@ -63,14 +64,14 @@ function RedefinirSenha() {
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (senha !== confirmarSenha) {
-      toast.error("As senhas não são iguais.");
+      toast.error(tr("As senhas não são iguais."));
       return;
     }
     setEnviando(true);
     try {
       const { error } = await supabase.auth.updateUser({ password: senha });
       if (error) throw error;
-      toast.success("Senha atualizada! Faça login com a nova senha.");
+      toast.success(tr("Senha atualizada! Faça login com a nova senha."));
       await supabase.auth.signOut();
       navigate({ to: "/auth", replace: true });
     } catch (err) {
@@ -95,19 +96,19 @@ function RedefinirSenha() {
         {invalido && !pronto ? (
           <div className="space-y-4 text-center">
             <p className="text-sm text-muted-foreground">
-              Esse link de redefinição expirou ou já foi usado.
+              {tr("Esse link de redefinição expirou ou já foi usado.")}
             </p>
             <Button asChild className="w-full">
-              <Link to="/auth">Pedir um novo link</Link>
+              <Link to="/auth">{tr("Pedir um novo link")}</Link>
             </Button>
           </div>
         ) : !pronto ? (
-          <p className="text-center text-sm text-muted-foreground">Confirmando o link...</p>
+          <p className="text-center text-sm text-muted-foreground">{tr("Confirmando o link...")}</p>
         ) : (
           <form onSubmit={salvar} className="space-y-4">
-            <p className="text-sm text-muted-foreground">Escolha sua nova senha.</p>
+            <p className="text-sm text-muted-foreground">{tr("Escolha sua nova senha.")}</p>
             <div>
-              <Label htmlFor="senha-nova">Nova senha</Label>
+              <Label htmlFor="senha-nova">{tr("Nova senha")}</Label>
               <CampoSenha
                 id="senha-nova"
                 value={senha}
@@ -118,7 +119,7 @@ function RedefinirSenha() {
               />
             </div>
             <div>
-              <Label htmlFor="senha-confirmar">Confirmar nova senha</Label>
+              <Label htmlFor="senha-confirmar">{tr("Confirmar nova senha")}</Label>
               <CampoSenha
                 id="senha-confirmar"
                 value={confirmarSenha}
@@ -129,7 +130,7 @@ function RedefinirSenha() {
               />
             </div>
             <Button type="submit" disabled={enviando} className="w-full">
-              Salvar nova senha
+              {tr("Salvar nova senha")}
             </Button>
           </form>
         )}
