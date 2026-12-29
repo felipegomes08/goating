@@ -238,7 +238,7 @@ function ResumoDaPelada() {
           {tr("Resumo da pelada")}
         </span>
         <h1 className="mt-3 text-2xl font-extrabold text-primary-foreground">{pelada.titulo}</h1>
-        <p className="mt-1 text-sm text-mint capitalize">{dataTexto}</p>
+        <p className="mt-1 text-sm text-mint first-letter:uppercase">{dataTexto}</p>
 
         {jogoUnico ? (
           <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-center text-primary-foreground">

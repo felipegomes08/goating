@@ -27,8 +27,11 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Conta:** seu e-mail e sua senha (a senha fica protegida, nós não conseguimos lê-la).",
           "**Entrar com Google:** se você entrar com a sua conta Google, recebemos do Google só o seu nome, e-mail e foto de perfil. Usamos isso pra criar sua conta e preencher o perfil (a foto do Google vira a foto do perfil, se você ainda não tiver uma; dá pra trocar quando quiser). Não temos acesso à sua senha do Google, nem aos seus contatos, e-mails ou arquivos.",
-          "**Assinatura Premium:** se você assinar, guardamos o plano, a situação da assinatura e até quando ela vale. Os dados do cartão vão direto pro Stripe, que processa o pagamento: o Goating não vê nem guarda o número do cartão.",
+          "**Entrar com a Apple:** se você entrar com a sua conta Apple, recebemos só o seu nome e e-mail (ou o e-mail escondido que a Apple cria, se você preferir). Não temos acesso à sua senha da Apple.",
+          "**Assinatura Premium:** se você assinar, guardamos o plano, a situação da assinatura e até quando ela vale. Na assinatura pelo site, os dados do cartão vão direto pro Stripe, que processa o pagamento: o Goating não vê nem guarda o número do cartão.",
+          "**Assinatura pelo app:** a compra é feita pela App Store ou pelo Google Play, que cuidam do pagamento. O RevenueCat confirma pra nós se a assinatura está valendo, usando o código da sua conta no Goating. Não recebemos os dados do seu cartão. Pra cancelar, use as assinaturas da loja no celular.",
           "**Avisos no celular:** se você permitir as notificações no app, guardamos o código do aparelho que serve pra entregar os avisos (convites, conquistas, peladas).",
+          "**Falar os nomes:** quando você toca no microfone, o reconhecimento de voz do seu celular ou navegador transforma a fala em texto, e pode usar os servidores da Apple ou do Google pra isso. O Goating recebe só o texto e não guarda o áudio.",
           "**Perfil:** nome de exibição, nick, cidade, posição, bio e foto, se você preencher, e o idioma em que você usa o app.",
           "**Celular (opcional):** se você informar, guardamos o número pra o Goating poder falar com você. Ele não aparece no seu perfil e outros usuários não veem.",
           "**Uso do app:** peladas que você cria ou confirma presença, turmas de que participa, gols, vitórias e demais números dos jogos.",
@@ -76,8 +79,10 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Cloudflare Turnstile:** a verificação “não sou um robô” do login e do cadastro. Ela analisa sinais do seu navegador pra barrar acessos automáticos.",
           "**Google:** o login com a conta Google, se você escolher entrar assim.",
-          "**Stripe:** o pagamento da assinatura Premium.",
+          "**Stripe:** o pagamento da assinatura Premium feita pelo site.",
+          "**App Store, Google Play e RevenueCat:** a assinatura Premium feita pelo app.",
           "**Firebase (Google):** a entrega dos avisos no celular Android.",
+          "**Apple:** a entrega dos avisos no iPhone, como o Firebase faz no Android, e o login com a conta Apple, se você escolher entrar assim.",
           "**Resend:** o envio dos e-mails da conta.",
           "**OpenStreetMap:** as imagens do mapa, quando alguém abre “Marcar no mapa”.",
           "**Google Maps e Waze:** só se você tocar em “Como chegar”; aí o app abre o endereço da pelada neles.",
@@ -86,7 +91,7 @@ export const POLITICA: Record<Idioma, Politica> = {
       {
         titulo: "Como excluir sua conta",
         texto:
-          "No app, vá em **Perfil** e toque em **Excluir minha conta**, no fim da tela. A exclusão é imediata e apaga perfil, foto, avaliações e seguidores. Nas turmas em que você jogou, os gols e vitórias continuam no ranking apenas com o nome, sem ligação com você. Se você tiver uma assinatura Premium, cancele antes no próprio app (tela do Premium). Se entrou com Google, também pode tirar o acesso do Goating em myaccount.google.com, na parte de apps conectados.",
+          "No app, vá em **Perfil** e toque em **Excluir minha conta**, no fim da tela. A exclusão é imediata e apaga perfil, foto, avaliações e seguidores. Nas turmas em que você jogou, os gols e vitórias continuam no ranking apenas com o nome, sem ligação com você. Se você tiver uma assinatura Premium, cancele antes: a feita pelo site, na tela do Premium; a feita pelo app, nas assinaturas da loja no celular. Se entrou com Google, também pode tirar o acesso do Goating em myaccount.google.com, na parte de apps conectados.",
       },
     ],
     contato: {
@@ -107,8 +112,11 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Account:** your email and your password (the password is protected, we can't read it).",
           "**Signing in with Google:** if you sign in with your Google account, we receive only your name, email and profile picture from Google. We use them to create your account and fill in your profile (your Google picture becomes your profile picture if you don't have one yet; you can change it whenever you want). We have no access to your Google password, or to your contacts, emails or files.",
-          "**Premium subscription:** if you subscribe, we keep the plan, the status of the subscription and how long it is valid. Your card details go straight to Stripe, which processes the payment: Goating never sees or keeps the card number.",
+          "**Signing in with Apple:** if you sign in with your Apple account, we receive only your name and email (or the hidden email Apple creates, if you prefer). We have no access to your Apple password.",
+          "**Premium subscription:** if you subscribe, we keep the plan, the status of the subscription and how long it is valid. If you subscribe on the website, your card details go straight to Stripe, which processes the payment: Goating never sees or keeps the card number.",
+          "**Subscribing in the app:** the purchase is made through the App Store or Google Play, which handle the payment. RevenueCat confirms to us whether the subscription is active, using your Goating account code. We don't receive your card details. To cancel, use the store's subscriptions on your phone.",
           "**Phone notifications:** if you allow notifications in the app, we keep the device code used to deliver them (invites, achievements, games).",
+          "**Saying the names:** when you tap the microphone, your phone's or browser's speech recognition turns speech into text, and it may use Apple's or Google's servers for that. Goating receives only the text and doesn't keep the audio.",
           "**Profile:** display name, nick, city, position, bio and photo, if you fill them in, and the language you use the app in.",
           "**Phone number (optional):** if you give it, we keep the number so Goating can talk to you. It doesn't show on your profile and other users can't see it.",
           "**App usage:** games you create or confirm you're going to, crews you're part of, goals, wins and the other numbers from your matches.",
@@ -156,8 +164,10 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Cloudflare Turnstile:** the “I'm not a robot” check when signing in and signing up. It analyzes signals from your browser to block automated access.",
           "**Google:** signing in with your Google account, if you choose to.",
-          "**Stripe:** the payment for the Premium subscription.",
+          "**Stripe:** the payment for a Premium subscription made on the website.",
+          "**App Store, Google Play and RevenueCat:** a Premium subscription made in the app.",
           "**Firebase (Google):** delivery of notifications on Android phones.",
+          "**Apple:** delivery of notifications on iPhone, as Firebase does on Android, and signing in with your Apple account, if you choose to.",
           "**Resend:** sending the account emails.",
           "**OpenStreetMap:** the map images, when someone opens “Mark on the map”.",
           "**Google Maps and Waze:** only if you tap “Directions”; the app then opens the game's address in them.",
@@ -166,7 +176,7 @@ export const POLITICA: Record<Idioma, Politica> = {
       {
         titulo: "How to delete your account",
         texto:
-          "In the app, go to **Profile** and tap **Delete my account**, at the bottom of the screen. Deletion is immediate and erases your profile, photo, ratings and followers. In the crews you played in, your goals and wins stay in the ranking with just the name, with no link to you. If you have a Premium subscription, cancel it first in the app (Premium screen). If you signed in with Google, you can also remove Goating's access at myaccount.google.com, under connected apps.",
+          "In the app, go to **Profile** and tap **Delete my account**, at the bottom of the screen. Deletion is immediate and erases your profile, photo, ratings and followers. In the crews you played in, your goals and wins stay in the ranking with just the name, with no link to you. If you have a Premium subscription, cancel it first: if you subscribed on the website, on the Premium screen; if you subscribed in the app, in the store's subscriptions on your phone. If you signed in with Google, you can also remove Goating's access at myaccount.google.com, under connected apps.",
       },
     ],
     contato: {
@@ -187,8 +197,11 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Cuenta:** tu e-mail y tu contraseña (la contraseña queda protegida, nosotros no podemos leerla).",
           "**Entrar con Google:** si entras con tu cuenta de Google, recibimos de Google solo tu nombre, tu e-mail y tu foto de perfil. Los usamos para crear tu cuenta y completar el perfil (la foto de Google pasa a ser la foto del perfil, si todavía no tienes una; puedes cambiarla cuando quieras). No tenemos acceso a tu contraseña de Google, ni a tus contactos, e-mails o archivos.",
-          "**Suscripción Premium:** si te suscribes, guardamos el plan, la situación de la suscripción y hasta cuándo vale. Los datos de la tarjeta van directo a Stripe, que procesa el pago: Goating no ve ni guarda el número de la tarjeta.",
+          "**Entrar con Apple:** si entras con tu cuenta de Apple, recibimos solo tu nombre y tu e-mail (o el e-mail oculto que crea Apple, si lo prefieres). No tenemos acceso a tu contraseña de Apple.",
+          "**Suscripción Premium:** si te suscribes, guardamos el plan, la situación de la suscripción y hasta cuándo vale. En la suscripción por el sitio, los datos de la tarjeta van directo a Stripe, que procesa el pago: Goating no ve ni guarda el número de la tarjeta.",
+          "**Suscripción por la app:** la compra se hace por la App Store o por Google Play, que se encargan del pago. RevenueCat nos confirma si la suscripción está vigente, usando el código de tu cuenta en Goating. No recibimos los datos de tu tarjeta. Para cancelar, usa las suscripciones de la tienda en el celular.",
           "**Avisos en el celular:** si permites las notificaciones en la app, guardamos el código del aparato que sirve para entregar los avisos (invitaciones, logros, partidos).",
+          "**Decir los nombres:** cuando tocas el micrófono, el reconocimiento de voz de tu celular o navegador convierte lo que dices en texto, y puede usar los servidores de Apple o de Google para eso. Goating recibe solo el texto y no guarda el audio.",
           "**Perfil:** nombre visible, nick, ciudad, posición, bio y foto, si los completas, y el idioma en que usas la app.",
           "**Celular (opcional):** si lo informas, guardamos el número para que Goating pueda hablar contigo. No aparece en tu perfil y los demás usuarios no lo ven.",
           "**Uso de la app:** partidos que creas o en los que confirmas asistencia, grupos en los que participas, goles, victorias y demás números de los juegos.",
@@ -236,8 +249,10 @@ export const POLITICA: Record<Idioma, Politica> = {
         texto: [
           "**Cloudflare Turnstile:** la verificación “no soy un robot” al entrar y al crear la cuenta. Analiza señales de tu navegador para frenar accesos automáticos.",
           "**Google:** el ingreso con la cuenta de Google, si eliges entrar así.",
-          "**Stripe:** el pago de la suscripción Premium.",
+          "**Stripe:** el pago de la suscripción Premium hecha por el sitio.",
+          "**App Store, Google Play y RevenueCat:** la suscripción Premium hecha por la app.",
           "**Firebase (Google):** la entrega de los avisos en celulares Android.",
+          "**Apple:** la entrega de los avisos en el iPhone, como Firebase hace en Android, y el ingreso con la cuenta de Apple, si eliges entrar así.",
           "**Resend:** el envío de los e-mails de la cuenta.",
           "**OpenStreetMap:** las imágenes del mapa, cuando alguien abre “Marcar en el mapa”.",
           "**Google Maps y Waze:** solo si tocas “Cómo llegar”; ahí la app abre la dirección del partido en ellos.",
@@ -246,7 +261,7 @@ export const POLITICA: Record<Idioma, Politica> = {
       {
         titulo: "Cómo eliminar tu cuenta",
         texto:
-          "En la app, ve a **Perfil** y toca **Eliminar mi cuenta**, al final de la pantalla. La eliminación es inmediata y borra perfil, foto, calificaciones y seguidores. En los grupos en los que jugaste, los goles y victorias siguen en el ranking solo con el nombre, sin conexión contigo. Si tienes una suscripción Premium, cancélala antes en la propia app (pantalla de Premium). Si entraste con Google, también puedes quitar el acceso de Goating en myaccount.google.com, en la parte de apps conectadas.",
+          "En la app, ve a **Perfil** y toca **Eliminar mi cuenta**, al final de la pantalla. La eliminación es inmediata y borra perfil, foto, calificaciones y seguidores. En los grupos en los que jugaste, los goles y victorias siguen en el ranking solo con el nombre, sin conexión contigo. Si tienes una suscripción Premium, cancélala antes: la hecha por el sitio, en la pantalla de Premium; la hecha por la app, en las suscripciones de la tienda en el celular. Si entraste con Google, también puedes quitar el acceso de Goating en myaccount.google.com, en la parte de apps conectadas.",
       },
     ],
     contato: {

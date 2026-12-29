@@ -446,7 +446,7 @@ function DetalhePelada() {
         <div className="divide-y divide-border rounded-2xl bg-card shadow-[var(--shadow-card)]">
           <p className="flex items-center gap-2 px-4 py-3 text-sm text-foreground">
             <CalendarDays className="size-4 text-muted-foreground" />
-            <span className="capitalize">
+            <span className="first-letter:uppercase">
               {dataLonga(pelada.data, pelada.horario, pelada.horario_fim)}
             </span>
           </p>

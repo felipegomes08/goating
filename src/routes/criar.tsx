@@ -18,7 +18,7 @@ import { chaveNome } from "@/lib/placar/lista";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { FUSO_DO_BRASIL, fusoDaCidade } from "@/lib/cidades";
+import { FUSO_DO_BRASIL, fusoDaCidade, paisDaCidade } from "@/lib/cidades";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -175,7 +175,8 @@ function CriarPelada() {
       if (crewId === "nova") {
         const { data: turma, error: erroTurma } = await supabase
           .from("crews")
-          .insert({ dono_id: userId, nome: titulo.trim() })
+          // a turma nasce na cidade da pelada: dela saem a moeda da cobrança e o ranking da cidade
+          .insert({ dono_id: userId, nome: titulo.trim(), cidade: cidadeFinal.trim() || null })
           .select("id")
           .single();
         if (erroTurma) throw erroTurma;
@@ -567,7 +568,11 @@ function CriarPelada() {
                 id="descricao"
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
-                placeholder={tr("Ex: R$15 por pessoa via Pix · link do grupo: wa.me/...")}
+                placeholder={
+                  paisDaCidade(cidadeFinal).codigo === "BR"
+                    ? tr("Ex: R$15 por pessoa via Pix · link do grupo: wa.me/...")
+                    : tr("Ex: valor por pessoa · link do grupo: wa.me/...")
+                }
                 className="mt-1"
                 rows={3}
               />

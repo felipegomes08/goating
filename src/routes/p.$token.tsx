@@ -195,9 +195,11 @@ function Convite() {
         )}
 
         <div className="mt-3 divide-y divide-border rounded-xl bg-secondary/60">
-          <p className="flex items-center gap-2 px-3 py-2 text-xs text-foreground capitalize">
+          <p className="flex items-center gap-2 px-3 py-2 text-xs text-foreground">
             <CalendarDays className="size-4 text-muted-foreground" />
-            {dataFormatada(info.data, info.horario, info.horario_fim)}
+            <span className="first-letter:uppercase">
+              {dataFormatada(info.data, info.horario, info.horario_fim)}
+            </span>
           </p>
           <p className="flex items-center gap-2 px-3 py-2 text-xs text-foreground">
             <MapPin className="size-4 text-muted-foreground" />

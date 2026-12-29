@@ -1,6 +1,6 @@
 # Ficha das lojas em inglês e espanhol (1.1.0)
 
-Rascunho para o Felipe aprovar antes de publicar. Vale para a Play Store e a App Store. As palavras
+Aprovado pelo Felipe em 29/12/2026; publicar junto com a 1.1.0. Vale para a Play Store e a App Store. As palavras
 seguem o glossário do app (pelada = pickup game / partido, turma = crew / grupo).
 
 Idiomas nas lojas: Play `en-US` e `es-419`; App Store `English (U.S.)` e `Spanish (Mexico)`.
@@ -174,3 +174,9 @@ Goating no tiene anuncios.
 ## O que continua em português
 
 As capturas de tela. As lojas mostram as do idioma padrão quando o outro idioma não tem as suas.
+
+## App Store: o que vai a mais
+
+A descrição da App Store sai do `release_notes.json`, com uma frase sobre a renovação automática e os
+links dos termos (o padrão da Apple) e da privacidade, que a Apple exige pra assinatura. O nome e o
+subtítulo em cada idioma são preenchidos no App Store Connect, antes do envio.

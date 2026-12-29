@@ -293,7 +293,7 @@ export function NavegadorDoPeriodo({
       >
         <ChevronLeft className="size-5" />
       </button>
-      <span className="text-sm font-bold text-foreground capitalize">
+      <span className="text-sm font-bold text-foreground first-letter:uppercase">
         {rotulo}
         {voltar === 0 && (
           <span className="ml-1 text-xs font-medium text-muted-foreground">{tr("(atual)")}</span>

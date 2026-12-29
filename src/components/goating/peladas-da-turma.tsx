@@ -189,7 +189,7 @@ export function PeladasDaTurma({
                     <span className="block truncate text-sm font-extrabold text-foreground">
                       {p.titulo}
                     </span>
-                    <span className="block text-[11px] text-muted-foreground capitalize">
+                    <span className="block text-[11px] text-muted-foreground first-letter:uppercase">
                       {quando(p.data)} · {p.horario.slice(0, 5)}
                     </span>
                   </span>
@@ -269,7 +269,9 @@ export function PeladasDaTurma({
               className="group overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-card)]"
             >
               <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 [&::-webkit-details-marker]:hidden">
-                <span className="text-sm font-bold text-foreground capitalize">{m.rotulo}</span>
+                <span className="text-sm font-bold text-foreground first-letter:uppercase">
+                  {m.rotulo}
+                </span>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   {m.peladas.length} {m.peladas.length === 1 ? tr("pelada") : tr("peladas")}
                   <ChevronDown className="size-4 transition-transform group-open:rotate-180" />
@@ -328,7 +330,7 @@ function Lista({
               <span className="block truncate text-sm font-semibold text-foreground">
                 {p.titulo}
               </span>
-              <span className="block text-[11px] text-muted-foreground capitalize">
+              <span className="block text-[11px] text-muted-foreground first-letter:uppercase">
                 {diaCurto(p.data)} · {p.horario.slice(0, 5)}
               </span>
             </span>
